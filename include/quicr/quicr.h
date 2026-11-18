@@ -1017,10 +1017,11 @@ extern "C"
          * @param reply Borrowed responder that must be completed before return.
          * @param user_data Callback table's opaque user data.
          */
-        quicr_request_reply_t (*subscribe_tracks_received)(quicr_session_t* session,
-                                                           const quicr_track_namespace_t* prefix_namespace,
-                                                           const quicr_subscribe_namespace_attributes_t* attributes,
-                                                           void* user_data);
+        void (*subscribe_tracks_received)(quicr_session_t* session,
+                                          const quicr_track_namespace_t* prefix_namespace,
+                                          const quicr_subscribe_namespace_attributes_t* attributes,
+                                          quicr_reply_t* reply,
+                                          void* user_data);
 
         /**
          * @brief Inbound track subscription.

@@ -84,6 +84,7 @@ namespace {
         kTrackStatus,
         kSubscribe,
         kTrackNamespaces,
+        kRequest,
         kError,
     };
 
@@ -92,6 +93,7 @@ namespace {
         switch (kind) {
             case CReplyKind::kSetup:
             case CReplyKind::kPublishNamespace:
+            case CReplyKind::kRequest:
             case CReplyKind::kError:
                 return true;
             default:
@@ -1367,41 +1369,19 @@ namespace {
     }
 
     template<>
-    Reply<void, RequestErrorCode> ToCppType<Reply<void, RequestErrorCode>, quicr_request_reply>(
-      const quicr_request_reply& reply)
+    Reply<void, RequestErrorCode> ToCppType<Reply<void, RequestErrorCode>, quicr_reply_t>(const quicr_reply_t& reply)
     {
-        if (reply.result == QUICR_REPLY_RESULT_ACCEPT) {
+        if (!IsCompletedReply(reply, CReplyKind::kRequest)) {
+            return MakeError(RequestErrorCode::kInternalError, "Request callback did not complete its reply");
+        }
+        if (reply.accepted) {
             return {};
         }
 
-        if (reply.result == QUICR_REPLY_RESULT_REJECT) {
-            const auto code = ToCppType<RequestErrorCode>(reply.error.code);
-            return MakeRedirectableError(code,
-                                         reply.error.reason,
-                                         reply.error.redirect,
-                                         RequestErrorCode::kRedirect,
-                                         RequestErrorCode::kInternalError);
-        }
-        return MakeError(RequestErrorCode::kInternalError, "Invalid request reply result");
-    }
-
-    template<>
-    Reply<void, RequestErrorCode> ToCppType<Reply<void, RequestErrorCode>, quicr_request_reply>(
-      const quicr_request_reply& reply)
-    {
-        if (reply.result == QUICR_REPLY_RESULT_ACCEPT) {
-            return {};
-        }
-
-        if (reply.result == QUICR_REPLY_RESULT_REJECT) {
-            const auto code = ToCppType<RequestErrorCode>(reply.error.code);
-            return MakeRedirectableError(code,
-                                         reply.error.reason,
-                                         reply.error.redirect,
-                                         RequestErrorCode::kRedirect,
-                                         RequestErrorCode::kInternalError);
-        }
-        return MakeError(RequestErrorCode::kInternalError, "Invalid request reply result");
+        const auto error_code = static_cast<quicr_request_error_code_t>(reply.error_code);
+        const auto code = ToCppType<RequestErrorCode>(error_code);
+        return MakeRedirectableError(
+          code, reply.reason, reply.redirect, RequestErrorCode::kRedirect, RequestErrorCode::kInternalError);
     }
 
     template<>
@@ -1956,8 +1936,9 @@ class SessionCallbacksAdapter : public DerivedSessionCallbacks
         const auto c_attributes = ToCType<quicr_subscribe_attributes>(attributes);
         return SafeCallback(
           [&] {
-              const auto reply = callbacks.subscribe_received(
-                GetSessionHandle(session), request_id, &c_full_track_name, &c_attributes, callbacks.user_data);
+              quicr_reply_t reply{ .kind = CReplyKind::kSubscribe };
+              callbacks.subscribe_received(
+                GetSessionHandle(session), request_id, &c_full_track_name, &c_attributes, &reply, callbacks.user_data);
               return ToCppType<Reply<SubscribeResponse, RequestErrorCode>>(reply);
           },
           CallbackInternalError<RequestErrorCode>());
@@ -2054,30 +2035,10 @@ class ServerCallbacksAdapter final
         const auto c_attributes = ToCType<quicr_subscribe_namespace_attributes>(attributes);
         return SafeCallback(
           [&] {
-              const auto reply = callbacks.subscribe_tracks_received(
-                GetSessionHandle(session), &c_prefix_namespace, &c_attributes, callbacks.user_data);
+              quicr_reply_t reply{ .kind = CReplyKind::kRequest };
+              callbacks.subscribe_tracks_received(
+                GetSessionHandle(session), &c_prefix_namespace, &c_attributes, &reply, callbacks.user_data);
               return ToCppType<Reply<void, RequestErrorCode>>(reply);
-          },
-          CallbackInternalError<RequestErrorCode>());
-    }
-
-    Reply<SubscribeResponse, RequestErrorCode> SubscribeReceived(const std::shared_ptr<Session>& session,
-                                                                 std::uint64_t request_id,
-                                                                 const FullTrackName& full_track_name,
-                                                                 const SubscribeAttributes& attributes) override
-    {
-        if (!callbacks.subscribe_received) {
-            return Session::ServerCallbacks::SubscribeReceived(session, request_id, full_track_name, attributes);
-        }
-
-        const auto c_full_track_name = ToCType<quicr_full_track_name_t>(full_track_name);
-        const auto c_attributes = ToCType<quicr_subscribe_attributes>(attributes);
-        return SafeCallback(
-          [&] {
-              quicr_reply_t reply{ .kind = CReplyKind::kSubscribe };
-              callbacks.subscribe_received(
-                GetSessionHandle(session), request_id, &c_full_track_name, &c_attributes, &reply, callbacks.user_data);
-              return ToCppType<Reply<SubscribeResponse, RequestErrorCode>>(reply);
           },
           CallbackInternalError<RequestErrorCode>());
     }
@@ -2969,6 +2930,7 @@ extern "C"
             case CReplyKind::kTrackStatus:
             case CReplyKind::kSubscribe:
             case CReplyKind::kTrackNamespaces:
+            case CReplyKind::kRequest:
                 valid =
                   error_code >= QUICR_REQUEST_ERROR_INTERNAL_ERROR && error_code <= QUICR_REQUEST_ERROR_GOING_AWAY;
                 redirect_supported = true;
