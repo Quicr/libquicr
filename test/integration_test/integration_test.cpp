@@ -2916,9 +2916,8 @@ TEST_CASE("Integration - Subscribe Tracks with matching track")
 
         // Existing track.
         const FullTrackName existing_track{ prefix_namespace, { 0x01 } };
-        const auto existing_track_hash = TrackHash(existing_track);
 
-        // Set up promise to verify client received matching PUBLISH_NAMESPACE.
+        // Set up a promise for the matching PUBLISH.
         std::promise<FullTrackName> publish_promise;
         auto publish_future = publish_promise.get_future();
 
@@ -2931,9 +2930,10 @@ TEST_CASE("Integration - Subscribe Tracks with matching track")
         auto publish_ok_future = publish_ok_promise.get_future();
         server->SetPublishAcceptedPromise(std::move(publish_ok_promise));
 
-        // SUBSCRIBE_NAMESPACE to prefix.
-        CHECK_NOTHROW(session->SubscribeNamespace(
-          SubscribeNamespaceHandler::Create(prefix_namespace, SubscribeNamespaceHandler::Mode::kTracks)));
+        // Draft-18 §10.19: the matching PUBLISH uses its own bidirectional stream.
+        auto subscription =
+          SubscribeNamespaceHandler::Create(prefix_namespace, SubscribeNamespaceHandler::Mode::kTracks);
+        session->SubscribeNamespace(subscription);
 
         // Client should receive matched PUBLISH for existing track.
         auto publish_status = publish_future.wait_for(kDefaultTimeout);
@@ -2941,6 +2941,10 @@ TEST_CASE("Integration - Subscribe Tracks with matching track")
         const auto& received_name = publish_future.get();
         CHECK_EQ(received_name.name_space, existing_track.name_space);
         CHECK_EQ(received_name.name, existing_track.name);
+        const auto track = callbacks->GetLastPublishReceivedSubHandler();
+        REQUIRE(track);
+        const auto track_request_id = track->GetRequestId();
+        REQUIRE(track_request_id);
 
         // Client accepts, server should receive PUBLISH_OK (wired to SubscribeReceived).
         auto publish_ok_status = publish_ok_future.wait_for(kDefaultTimeout);
@@ -2948,6 +2952,23 @@ TEST_CASE("Integration - Subscribe Tracks with matching track")
         const auto& received_publish_ok = publish_ok_future.get();
         CHECK_EQ(received_publish_ok.name_space, existing_track.name_space);
         CHECK_EQ(received_publish_ok.name, existing_track.name);
+        auto open_streams = GetOpenRequestStreamIds(session);
+        REQUIRE(open_streams.size() == 2);
+        // The client initiated SUBSCRIBE_TRACKS and the server initiated PUBLISH.
+        const auto request = std::ranges::find_if(open_streams, [](std::uint64_t id) { return (id & 1) == 0; });
+        REQUIRE(request != open_streams.end());
+        const auto request_stream_id = *request;
+        open_streams.erase(request);
+        CHECK((*open_streams.begin() & 1) == 1);
+
+        // Draft-23 §3.6 makes the lifetime of the already-established PUBLISH explicit.
+        session->UnsubscribeNamespace(subscription);
+        REQUIRE(WaitFor([&] {
+            const auto flags = callbacks->CheckStreamState(request_stream_id);
+            return flags && flags->contains(StreamClosedFlag::kReset);
+        }));
+        CHECK(WaitFor([&] { return GetOpenRequestStreamIds(session) == open_streams; }));
+        CHECK(track->GetRequestId() == track_request_id);
     };
 
     SUBCASE("Raw QUIC")
@@ -4358,8 +4379,7 @@ TEST_CASE("Integration - PUBLISH_DONE Stream Count")
     // The server unbinds the handler it bound for a subscribing client.
     const auto server_ends = [&](const std::string& protocol_scheme, const std::uint64_t nb_streams) {
         CAPTURE(nb_streams);
-        const auto subscriber_client = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
-        const auto& subscriber = subscriber_client.first;
+        const auto [subscriber, callbacks] = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
         const auto ftn = make_track("server");
         const auto track_alias = TrackHash(ftn).track_fullname_hash;
 
@@ -4373,10 +4393,17 @@ TEST_CASE("Integration - PUBLISH_DONE Stream Count")
         }));
         publish_groups(pub_handler, nb_streams);
 
+        const auto streams = GetOpenRequestStreamIds(subscriber);
+        REQUIRE(streams.size() == 1);
+        const auto id = *streams.begin();
         REQUIRE(server->UnbindSubscriberPublishTrack(track_alias, true));
 
         REQUIRE(WaitFor([&sub_handler] { return sub_handler->GetPublishDoneStreamCount().has_value(); }));
         CHECK_EQ(*sub_handler->GetPublishDoneStreamCount(), nb_streams);
+        REQUIRE(WaitFor([&] {
+            const auto flags = callbacks->CheckStreamState(id);
+            return flags && flags->contains(StreamClosedFlag::kFin);
+        }));
         CHECK(WaitFor([&subscriber] { return GetOpenRequestStreamIds(subscriber).empty(); }));
     };
 
@@ -4395,7 +4422,7 @@ TEST_CASE("Integration - PUBLISH_DONE Stream Count")
         const auto ftn = make_track("client");
         const auto track_alias = TrackHash(ftn).track_fullname_hash;
         const auto subscription = subscribe_first(protocol_scheme, ftn);
-        auto [publisher, _] = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
+        auto [publisher, callbacks] = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
 
         const auto pub_handler = PublishTrackHandler::Create(ftn, TrackMode::kStream, 3, 3, 5000, { 0, 0 });
         publisher->PublishTrack(pub_handler);
@@ -4405,10 +4432,17 @@ TEST_CASE("Integration - PUBLISH_DONE Stream Count")
         REQUIRE(sub_handler != nullptr);
         publish_groups(pub_handler, nb_streams);
 
+        const auto streams = GetOpenRequestStreamIds(publisher);
+        REQUIRE(streams.size() == 1);
+        const auto id = *streams.begin();
         publisher->UnpublishTrack(pub_handler);
 
         REQUIRE(WaitFor([&sub_handler] { return sub_handler->GetPublishDoneStreamCount().has_value(); }));
         CHECK_EQ(*sub_handler->GetPublishDoneStreamCount(), nb_streams);
+        REQUIRE(WaitFor([&] {
+            const auto flags = callbacks->CheckStreamState(id);
+            return flags && flags->contains(StreamClosedFlag::kFin);
+        }));
     };
 
     const auto run_all = [&](const std::string& protocol_scheme) {
