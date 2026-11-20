@@ -8,7 +8,6 @@
 #include "quicr/track_name.h"
 
 #include <memory>
-#include <mutex>
 
 namespace quicr {
 

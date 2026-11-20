@@ -1627,7 +1627,6 @@ struct quicr_publish_track_handler
 {
     std::shared_ptr<PublishTrackHandlerAdapter> impl;
     std::atomic_uint64_t* callback_state{ nullptr };
-    std::weak_ptr<PublishNamespaceHandler> publish_namespace;
     std::optional<std::uint64_t> bound_source_id;
 };
 
@@ -2896,19 +2895,6 @@ void
 DetachHandler(CHandler* handler) noexcept
 {
     try {
-        if constexpr (std::is_same_v<CHandler, quicr_publish_track_handler>) {
-            if (const auto publish_namespace = handler->publish_namespace.lock()) {
-                publish_namespace->UnPublishTrack(handler->impl);
-                if (!handler->impl->IsRegistered()) {
-                    return;
-                }
-            }
-        }
-
-        if (!handler->impl->IsRegistered()) {
-            return;
-        }
-
         const auto session = GetHandlerSession(handler);
         if (!session) {
             return;
@@ -4843,7 +4829,6 @@ namespace {
                 return QUICR_STATUS_INVALID_ARGUMENT;
             }
             if constexpr (std::is_same_v<CHandler, quicr_publish_track_handler>) {
-                handler->publish_namespace.reset();
                 handler->bound_source_id.reset();
             }
 
@@ -4880,13 +4865,7 @@ namespace {
 
             try {
                 if constexpr (std::is_same_v<CHandler, quicr_publish_track_handler>) {
-                    if (const auto publish_namespace = handler->publish_namespace.lock()) {
-                        publish_namespace->UnPublishTrack(handler->impl);
-                    }
-                    if (handler->impl->IsRegistered()) {
-                        session_impl->UnpublishTrack(handler->impl);
-                    }
-                    handler->publish_namespace.reset();
+                    session_impl->UnpublishTrack(handler->impl);
                 } else if constexpr (std::is_same_v<CHandler, quicr_subscribe_track_handler>) {
                     session_impl->UnsubscribeTrack(handler->impl);
                 } else if constexpr (std::is_same_v<CHandler, quicr_fetch_track_handler>) {
@@ -4900,9 +4879,6 @@ namespace {
                 }
             } catch (...) {
                 if (!handler->impl->IsRegistered()) {
-                    if constexpr (std::is_same_v<CHandler, quicr_publish_track_handler>) {
-                        handler->publish_namespace.reset();
-                    }
                     DisableCallbacks(*handler->callback_state);
                 }
                 throw;

@@ -1649,7 +1649,6 @@ namespace quicr {
 
     void Session::PublishNamespaceDone(const std::shared_ptr<PublishNamespaceHandler>& track_handler)
     {
-        track_handler->UnPublishAllTracks();
         track_handler->UnregisterSession(GetSharedPtr());
 
         const auto& prefix = track_handler->GetPrefix();
@@ -1827,7 +1826,6 @@ namespace quicr {
             } else if (const auto h = handler->Get<SubscribeNamespaceHandler>()) {
                 h->SetStatus(SubscribeNamespaceHandler::Status::kNotSubscribed);
             } else if (const auto h = handler->Get<PublishNamespaceHandler>()) {
-                h->UnPublishAllTracks();
                 h->SetStatus(PublishNamespaceHandler::Status::kNotConnected);
             }
 
