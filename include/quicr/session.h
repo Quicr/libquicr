@@ -135,20 +135,6 @@ namespace quicr {
             uint16_t port;  ///< remote port
         };
 
-        /// Subscribe Context by received subscribe IDs
-        /// Used to map published tracks to subscribes in client mode and to handle joining fetch lookups
-        struct SubscribeContext
-        {
-            FullTrackName track_full_name; ///< Full name of the subscribed or published track.
-
-            TrackHash track_hash{ 0, 0 }; ///< Cached hashes used to index the track.
-
-            /// @brief Largest object location advertised for the request, when present.
-            std::optional<messages::Location> largest_location{ std::nullopt };
-
-            std::shared_ptr<Stream> stream; ///< Bidirectional request stream associated with the context.
-        };
-
       public:
         /**
          * @brief Create a client-mode endpoint
@@ -630,6 +616,10 @@ namespace quicr {
         // Publish Namespace
         /*===================================================================*/
 
+        bool SendPublishNamespace(const std::shared_ptr<Connection>& connection,
+                                  const TrackNamespace& track_namespace,
+                                  std::optional<std::pair<std::uint64_t, std::uint64_t>> source_request = std::nullopt);
+
         bool SendPublishNamespace(const std::shared_ptr<Stream>& stream,
                                   std::uint64_t request_id,
                                   const TrackNamespace& track_namespace);
@@ -696,7 +686,8 @@ namespace quicr {
         // Fetch
         /*===================================================================*/
 
-        void ResolveFetch(uint64_t request_id,
+        void ResolveFetch(const std::shared_ptr<Stream>& stream,
+                          uint64_t request_id,
                           std::optional<messages::GroupOrder> group_order,
                           const FetchResponse& response);
 
@@ -744,6 +735,9 @@ namespace quicr {
           QUICR_REQUIRES(state_mutex_);
 
         bool RemoveRequest(const std::shared_ptr<Request>& request) QUICR_REQUIRES(state_mutex_);
+
+        std::vector<std::shared_ptr<Stream>> RemoveForwardedPublishNamespaces(const RequestKey& source)
+          QUICR_REQUIRES(state_mutex_);
 
         bool UnbindHandler(const std::shared_ptr<Request>& request, TrackHandler& handler) QUICR_REQUIRES(state_mutex_);
 
@@ -900,8 +894,6 @@ namespace quicr {
          */
         std::atomic<uint64_t> next_request_id_;
 
-        std::map<std::uint64_t, SubscribeContext> recv_req_id;
-
         struct StreamRequest
         {
             std::uint64_t request_id;
@@ -916,11 +908,14 @@ namespace quicr {
         using StreamKey = std::pair<std::uint64_t, std::uint64_t>;
         std::map<StreamKey, StreamRequest> request_by_stream QUICR_GUARDED_BY(state_mutex_);
 
-        std::vector<std::uint64_t>
+        std::vector<RequestKey>
           recv_publish_namespaces; ///< Active inbound publish namespace notifications (not handler based).
 
-        /// Inbound SUBSCRIBE_NAMESPACE request IDs. The prefix and request stream live in recv_req_id.
-        std::vector<std::uint64_t> recv_subscribe_namespaces;
+        /// Active inbound SUBSCRIBE_NAMESPACE requests.
+        std::vector<RequestKey> recv_subscribe_namespaces;
+
+        /// Outbound PUBLISH_NAMESPACE requests generated while forwarding an inbound request.
+        std::multimap<RequestKey, RequestKey> forwarded_publish_namespaces QUICR_GUARDED_BY(state_mutex_);
 
         std::map<RequestKey, std::shared_ptr<Request>> requests QUICR_GUARDED_BY(state_mutex_);
 
