@@ -1041,15 +1041,6 @@ namespace quicr {
         handler->RegisterSession(GetSharedPtr());
 
         const auto& prefix = handler->GetPrefix();
-        const auto request = std::make_shared<Request>(Request{
-          .request_id = GetNextRequestID(),
-          .type = Request::Type::kSubscribeNamespace,
-          .stream = quic_transport_->CreateRequestStream(connection),
-          .name = { prefix, {} },
-          .handlers = {},
-          .is_locally_initiated = true,
-        });
-
         [[maybe_unused]] auto th = TrackHash({ prefix, {} });
 
         QUICR_LOGGER_INFO(logger_,
@@ -1058,8 +1049,22 @@ namespace quicr {
                           th.track_namespace_hash,
                           handler->GetMode() == SubscribeNamespaceHandler::Mode::kNamespaces ? "namespaces" : "tracks");
 
+        std::shared_ptr<Request> request;
         {
             std::lock_guard _(state_mutex_);
+            const auto status = connection->GetStatus();
+            if (status != Connection::Status::kReady && status != Connection::Status::kConnecting) {
+                throw std::logic_error("Cannot create a request on a closing connection");
+            }
+
+            request = std::make_shared<Request>(Request{
+              .request_id = GetNextRequestID(),
+              .type = Request::Type::kSubscribeNamespace,
+              .stream = quic_transport_->CreateRequestStream(connection),
+              .name = { prefix, {} },
+              .handlers = {},
+              .is_locally_initiated = true,
+            });
             AddRequest(request);
             BindHandlerToRequest(request, handler);
         }
@@ -1219,27 +1224,32 @@ namespace quicr {
             throw std::logic_error("Session has no default connection");
         }
 
-        handler->RegisterSession(GetSharedPtr());
-
         const auto ftn = handler->GetFullTrackName();
         QUICR_LOGGER_INFO(logger_,
                           "Requesting track status conn_id: {} tfn: {} ({})",
                           connection->GetID(),
                           ftn.NamespaceStr(),
                           ftn.NameStr());
-        handler->SetStatus(TrackStatusHandler::Status::kPendingResponse);
 
-        const auto request = std::make_shared<Request>(Request{
-          .request_id = GetNextRequestID(),
-          .type = Request::Type::kTrackStatus,
-          .stream = quic_transport_->CreateRequestStream(connection),
-          .name = ftn,
-          .handlers = {},
-          .is_locally_initiated = true,
-        });
-
+        std::shared_ptr<Request> request;
         {
             std::lock_guard _(state_mutex_);
+            const auto status = connection->GetStatus();
+            if (status != Connection::Status::kReady && status != Connection::Status::kConnecting) {
+                throw std::logic_error("Cannot create a request on a closing connection");
+            }
+
+            handler->RegisterSession(GetSharedPtr());
+            handler->SetStatus(TrackStatusHandler::Status::kPendingResponse);
+
+            request = std::make_shared<Request>(Request{
+              .request_id = GetNextRequestID(),
+              .type = Request::Type::kTrackStatus,
+              .stream = quic_transport_->CreateRequestStream(connection),
+              .name = ftn,
+              .handlers = {},
+              .is_locally_initiated = true,
+            });
             AddRequest(request);
             BindHandlerToRequest(request, handler);
         }
@@ -1707,6 +1717,12 @@ namespace quicr {
                           tfn.NamespaceStr(),
                           tfn.NameStr());
 
+        std::lock_guard lock(state_mutex_);
+        const auto status = connection->GetStatus();
+        if (status != Connection::Status::kReady && status != Connection::Status::kConnecting) {
+            throw std::logic_error("Cannot create a request on a closing connection");
+        }
+
         const auto request = std::make_shared<Request>(Request{
           .request_id = GetNextRequestID(),
           .type = Request::Type::kPublish,
@@ -1715,8 +1731,6 @@ namespace quicr {
           .handlers = {},
           .is_locally_initiated = true,
         });
-
-        std::lock_guard _(state_mutex_);
 
         if (!track_handler->GetTrackAlias().has_value()) {
             track_handler->SetTrackAlias(th.track_fullname_hash);
@@ -1835,6 +1849,12 @@ namespace quicr {
 
         QUICR_LOGGER_INFO(logger_, "Fetch track conn_id: {} hash: {}", connection->GetID(), th.track_fullname_hash);
 
+        std::lock_guard lock(state_mutex_);
+        const auto status = connection->GetStatus();
+        if (status != Connection::Status::kReady && status != Connection::Status::kConnecting) {
+            throw std::logic_error("Cannot create a request on a closing connection");
+        }
+
         const auto request = std::make_shared<Request>(Request{
           .request_id = GetNextRequestID(),
           .type = Request::Type::kFetch,
@@ -1843,9 +1863,6 @@ namespace quicr {
           .handlers = {},
           .is_locally_initiated = true,
         });
-
-        std::lock_guard<std::mutex> _(state_mutex_);
-
         QUICR_LOGGER_DEBUG(logger_, "subscribe id (from fetch) to add to memory: {}", request->request_id);
 
         auto priority = track_handler->GetSubscriberPriority();
@@ -2941,10 +2958,7 @@ namespace quicr {
 
     std::uint64_t Session::GetNextRequestID()
     {
-        std::uint64_t rid = next_request_id_;
-        next_request_id_ += 2;
-
-        return rid;
+        return next_request_id_.fetch_add(2);
     }
 
     bool Session::Enqueue(const std::shared_ptr<Connection>& connection,

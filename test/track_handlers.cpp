@@ -336,6 +336,9 @@ class TestTransport : public quicr::Transport
     }
     std::shared_ptr<quicr::Stream> CreateRequestStream(const std::shared_ptr<quicr::Connection>& connection) override
     {
+        if (create_request_stream_hook) {
+            create_request_stream_hook();
+        }
         return std::make_shared<TestStream>(0, connection);
     }
 
@@ -357,6 +360,7 @@ class TestTransport : public quicr::Transport
     std::vector<std::uint64_t> reset_streams;
     std::optional<std::vector<std::uint64_t>> reset_streams_at_publish_done;
     std::function<void()> create_data_stream_hook;
+    std::function<void()> create_request_stream_hook;
 
   private:
     void QueueDeferredReply(std::function<void()>&& reply) override { deferred_replies.push_back(std::move(reply)); }
@@ -421,6 +425,30 @@ TEST_CASE("An unbound in-flight receive stream still ends its subgroup")
     session->GetDefaultConnection()->OnStreamClosed(stream, quicr::StreamClosedFlag::kFin);
 
     CHECK(handler->ended_subgroups == std::vector<std::tuple<std::uint64_t, std::uint64_t, bool>>{ { 7, 11, false } });
+}
+
+TEST_CASE("Connection teardown removes a request registered while its stream is created")
+{
+    using namespace quicr;
+
+    auto transport = std::make_shared<TestTransport>();
+    auto session = CreateTestSession(transport);
+    auto connection = session->GetDefaultConnection();
+    auto handler = std::make_shared<TestStreamPublishTrackHandler>();
+    std::thread close_thread;
+
+    transport->create_request_stream_hook = [&] {
+        close_thread = std::thread([&] { connection->SetStatus(Connection::Status::kDisconnected); });
+        while (connection->GetStatus() != Connection::Status::kDisconnected) {
+            std::this_thread::yield();
+        }
+    };
+
+    session->PublishTrack(handler);
+    close_thread.join();
+
+    CHECK_FALSE(handler->HasRequest());
+    CHECK(handler->GetStatus() == PublishTrackHandler::Status::kNotConnected);
 }
 
 TEST_CASE("Publishing retains framing for each subgroup stream")
