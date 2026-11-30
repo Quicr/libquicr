@@ -923,10 +923,6 @@ namespace quicr {
         std::map<std::pair<std::uint64_t, std::uint64_t>, std::shared_ptr<SubscribeTrackHandler>>
           sub_by_recv_track_alias;
 
-        /// Publish tracks to subscriber by source id of publisher - required for multi-publisher
-        std::map<std::uint64_t, std::map<uint64_t, std::shared_ptr<PublishTrackHandler>>> pub_tracks_by_track_alias
-          QUICR_GUARDED_BY(state_mutex_);
-
         mutable std::mutex state_mutex_;
 
         const bool client_mode_;
