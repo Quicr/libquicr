@@ -741,7 +741,8 @@ namespace quicr {
 
         bool UnbindHandler(const std::shared_ptr<Request>& request, TrackHandler& handler) QUICR_REQUIRES(state_mutex_);
 
-        std::shared_ptr<PublishTrackHandler> GetPubTrackHandler(TrackHash& th);
+        std::shared_ptr<PublishTrackHandler> GetPubTrackHandler(const FullTrackName& name) const
+          QUICR_REQUIRES(state_mutex_);
 
         void RemoveTracksForConnectionClose(const std::shared_ptr<Connection>& connection);
 
@@ -921,12 +922,6 @@ namespace quicr {
          */
         std::map<std::pair<std::uint64_t, std::uint64_t>, std::shared_ptr<SubscribeTrackHandler>>
           sub_by_recv_track_alias;
-
-        /**
-         * Publish tracks by namespace and name. map[track namespace][track name] = track handler
-         * Used mainly in client mode only
-         */
-        std::map<std::uint64_t, std::map<std::uint64_t, std::shared_ptr<PublishTrackHandler>>> pub_tracks_by_name;
 
         /// Publish tracks to subscriber by source id of publisher - required for multi-publisher
         std::map<std::uint64_t, std::map<uint64_t, std::shared_ptr<PublishTrackHandler>>> pub_tracks_by_track_alias
