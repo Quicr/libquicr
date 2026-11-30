@@ -1,6 +1,5 @@
 var NAVTREEINDEX4 =
 {
-"classquicr_1_1messages_1_1Message.html#a6a49a7abf43c57f1078c8559f558ab3b":[2,0,0,1,9,3],
 "classquicr_1_1messages_1_1Message.html#a9deb8814e0c0212579f676fdb009a680":[2,0,0,1,9,9],
 "classquicr_1_1messages_1_1Message.html#ab73bbb19f6912d86a1faf58d0adc0cec":[2,0,0,1,9,8],
 "classquicr_1_1messages_1_1Message.html#acfe8b3a9562c30352200e8929fd440e2":[2,0,0,1,9,0],
@@ -249,5 +248,6 @@ var NAVTREEINDEX4 =
 "functions_d.html":[2,3,0,3],
 "functions_e.html":[2,3,0,4],
 "functions_enum.html":[2,3,4],
-"functions_f.html":[2,3,0,5]
+"functions_f.html":[2,3,0,5],
+"functions_func.html":[2,3,1]
 };

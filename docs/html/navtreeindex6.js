@@ -1,6 +1,5 @@
 var NAVTREEINDEX6 =
 {
-"namespacequicr.html#addc5b4757eb7e5a3545d99b2c2516a06af469e2a5b05d423dd49764004270f117":[1,0,0,82,3],
 "namespacequicr.html#af2fbc7f6069e6820560002a3e7c9c54f":[1,0,0,67],
 "namespacequicr.html#afa08da627c4aa379f61774da6ba93b61":[1,0,0,71],
 "namespacequicr.html#afa08da627c4aa379f61774da6ba93b61a33d340699b1cbd18c8c13a164502514a":[1,0,0,71,1],
@@ -249,5 +248,6 @@ var NAVTREEINDEX6 =
 "pages.html":[],
 "parameters_8h.html":[3,0,1,0,2,4],
 "parameters_8h.html#a0aa1579cd214c47718c264668b074139":[3,0,1,0,2,4,13],
-"parameters_8h.html#a18d05bd11dcba7181dc253b58acdc5b2":[3,0,1,0,2,4,7]
+"parameters_8h.html#a18d05bd11dcba7181dc253b58acdc5b2":[3,0,1,0,2,4,7],
+"parameters_8h.html#a18e320826ba9e10853880725efbe6a6a":[3,0,1,0,2,4,19]
 };

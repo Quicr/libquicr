@@ -68,18 +68,18 @@ var NAVTREE =
 
 var NAVTREEINDEX =
 [
-"",
-"classquicr_1_1ForwardingSubscribeTrackHandler.html#a360cc2e877f2b0ba9990283517fdae24",
-"classquicr_1_1PublishNamespaceHandler.html#a30af9738e364ef53cb8b13b88bccc350",
-"classquicr_1_1SubscribeNamespaceHandler.html#a06cb6f83135afc089906278243f3325c",
-"classquicr_1_1messages_1_1Message.html#a6a49a7abf43c57f1078c8559f558ab3b",
+"annotated.html",
+"classquicr_1_1ForwardingSubscribeTrackHandler.html#a3c07d9be23f528614085804ebae6961a",
+"classquicr_1_1PublishNamespaceHandler.html#a51018e21bc4eddce4cc5f6faaf2800f6",
+"classquicr_1_1SubscribeNamespaceHandler.html#a07ee797d13fac505d517241c7a1105ef",
+"classquicr_1_1messages_1_1Message.html#a9deb8814e0c0212579f676fdb009a680",
 "functions_func.html",
-"namespacequicr.html#addc5b4757eb7e5a3545d99b2c2516a06af469e2a5b05d423dd49764004270f117",
-"parameters_8h.html#a18e320826ba9e10853880725efbe6a6a",
-"quicr_8h.html#ae4f8e1c6eafa27d549b9cfbee77e54f2",
-"structquicr_1_1Session_1_1Callbacks.html#a0bbaf6e1fe5a02ee9956d19d35f25413",
-"structquicr_1_1messages_1_1StreamHeaderSubGroup.html#a388269ab6c845599f980a0b2626ee862",
-"structquicr__standalone__fetch__attributes.html#ae5270ed554df3a0916a07bbeb85f46b8"
+"namespacequicr.html#af2fbc7f6069e6820560002a3e7c9c54f",
+"parameters_8h.html#a1b6fcd973f63bcf27ee03f7b687a8869",
+"quicr_8h.html#ae84c40d55372e856c4c5e24d3e4579c5",
+"structquicr_1_1Session_1_1Callbacks.html#a16c8538aabf8587bdcce2b69e1762f3b",
+"structquicr_1_1messages_1_1StreamHeaderSubGroup.html#a4c32fc173d32b2a73ec47e51a5e4d01d",
+"structquicr__stream__header__properties.html"
 ];
 
 var SYNCONMSG = 'click to disable panel synchronisation';
