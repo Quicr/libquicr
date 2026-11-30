@@ -35,7 +35,7 @@ namespace quicr::messages {
 
         // Dynamic Group Management
         kNewGroupRequest = 0x32,      ///< New-group request encoded as an unsigned varint.
-        kTrackNamespacePrefix = 0x34, ///< Length-prefixed opaque namespace-prefix bytes.
+        kTrackNamespacePrefix = 0x34, ///< Track Namespace encoded directly.
 
         // Filters
         kTrackFilter = 0x29, ///< Length-prefixed track filter bytes.
@@ -123,7 +123,8 @@ namespace quicr::messages {
         kByte,     ///< Exactly one raw byte.
         kVarint,   ///< One unsigned variable-length integer.
         kLocation, ///< Two unsigned variable-length integers.
-        kBytes     ///< Unsigned-varint length followed by bytes.
+        kBytes,    ///< Unsigned-varint length followed by bytes.
+        kNamespace ///< A counted tuple of length-prefixed fields.
     };
 
     /// Wire properties of a parameter type.
@@ -157,8 +158,9 @@ namespace quicr::messages {
             case ParameterType::kSubscriberPriority:
             case ParameterType::kGroupOrder:
                 return { ParameterEncoding::kByte, false };
-            case ParameterType::kSubscriptionFilter:
             case ParameterType::kTrackNamespacePrefix:
+                return { ParameterEncoding::kNamespace, false };
+            case ParameterType::kSubscriptionFilter:
             case ParameterType::kTrackFilter:
                 return { ParameterEncoding::kBytes, false };
             case ParameterType::kInvalid:
@@ -390,6 +392,12 @@ namespace quicr::messages {
                         value << loc;
                         break;
                     }
+                    case ParameterEncoding::kNamespace: {
+                        TrackNamespace prefix;
+                        buffer = buffer >> prefix;
+                        value << prefix;
+                        break;
+                    }
                     case ParameterEncoding::kBytes: {
                         buffer = buffer >> value;
                         break;
@@ -424,6 +432,8 @@ namespace quicr::messages {
                     case ParameterEncoding::kVarint:
                         [[fallthrough]];
                     case ParameterEncoding::kLocation:
+                        [[fallthrough]];
+                    case ParameterEncoding::kNamespace:
                         buffer.insert(buffer.end(), value.begin(), value.end());
                         break;
                     case ParameterEncoding::kBytes:
@@ -456,6 +466,13 @@ namespace quicr::messages {
                     } else {
                         throw ProtocolViolationException(
                           "Given parameter type must be uvarint(u64) (type=" + std::to_string(key) + ")");
+                    }
+                case ParameterEncoding::kNamespace:
+                    if constexpr (std::is_same_v<T, TrackNamespace>) {
+                        bytes << value;
+                        return bytes;
+                    } else {
+                        throw std::invalid_argument("Namespace prefix parameter requires a TrackNamespace");
                     }
                 default:
                     if constexpr (std::is_same_v<T, Bytes> || std::is_same_v<T, BytesSpan>) {
@@ -491,6 +508,14 @@ namespace quicr::messages {
                     } else {
                         throw ProtocolViolationException(
                           "Given parameter type must be uvarint(u64) (type=" + std::to_string(key) + ")");
+                    }
+                case ParameterEncoding::kNamespace:
+                    if constexpr (std::is_same_v<T, TrackNamespace>) {
+                        TrackNamespace prefix;
+                        bytes >> prefix;
+                        return prefix;
+                    } else {
+                        throw std::invalid_argument("Namespace prefix parameter requires a TrackNamespace");
                     }
                 default:
                     if constexpr (std::is_same_v<T, Bytes> || std::is_same_v<T, BytesSpan>) {

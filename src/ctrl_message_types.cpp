@@ -230,6 +230,9 @@ namespace quicr {
 
         buffer << UintVar(entries.size());
         for (const auto& entry : entries) {
+            if (entry.empty()) {
+                throw std::invalid_argument("Track Namespace fields must not be empty");
+            }
             buffer << entry;
         }
 
@@ -247,8 +250,10 @@ namespace quicr {
 
         std::vector<Bytes> entries(size);
         for (auto& entry : entries) {
-
             buffer = buffer >> entry;
+            if (entry.empty()) {
+                throw ProtocolViolationException("Track Namespace fields must not be empty");
+            }
         }
 
         msg = TrackNamespace{ entries };
