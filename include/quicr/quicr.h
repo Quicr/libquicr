@@ -852,6 +852,7 @@ extern "C"
          * @brief Subscribe unmatched by a publish handler; defaults to acceptance.
          *
          * @param session Borrowed session handle.
+         * @param request_id Inbound subscribe request identifier.
          * @param full_track_name Borrowed requested full track name.
          * @param attributes Borrowed subscribe attributes.
          * @param user_data Callback table's opaque user data.
@@ -859,6 +860,7 @@ extern "C"
          * @return An initialized ACCEPT or REJECT reply.
          */
         quicr_error_reply_t (*unpublished_subscribe_received)(quicr_session_t* session,
+                                                              uint64_t request_id,
                                                               const quicr_full_track_name_t* full_track_name,
                                                               const quicr_subscribe_attributes_t* attributes,
                                                               void* user_data);
