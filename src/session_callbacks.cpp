@@ -55,18 +55,16 @@ namespace quicr {
         return TrackStatusResponse{};
     }
 
-    Expected<void, Error<ErrorCode>> Session::Callbacks::SetupReceived(const std::shared_ptr<Session>&,
-                                                                       const SetupAttributes&)
+    Reply<SubscribeResponse, RequestErrorCode> Session::Callbacks::SubscribeReceived(const std::shared_ptr<Session>&,
+                                                                                     std::uint64_t,
+                                                                                     const FullTrackName&,
+                                                                                     const SubscribeAttributes&)
     {
-        return {};
+        return SubscribeResponse{};
     }
 
-    // -- Session::ClientCallbacks ---------------------------------------------------------------
-
-    Reply<void, ErrorCode> Session::ClientCallbacks::UnpublishedSubscribeReceived(const std::shared_ptr<Session>&,
-                                                                                  std::uint64_t,
-                                                                                  const FullTrackName&,
-                                                                                  const SubscribeAttributes&)
+    Expected<void, Error<ErrorCode>> Session::Callbacks::SetupReceived(const std::shared_ptr<Session>&,
+                                                                       const SetupAttributes&)
     {
         return {};
     }
@@ -93,15 +91,6 @@ namespace quicr {
                                                                                     const SubscribeNamespaceAttributes&)
     {
         return {};
-    }
-
-    Reply<SubscribeResponse, RequestErrorCode> Session::ServerCallbacks::SubscribeReceived(
-      const std::shared_ptr<Session>&,
-      std::uint64_t,
-      const FullTrackName&,
-      const SubscribeAttributes&)
-    {
-        return SubscribeResponse{};
     }
 
     void Session::ServerCallbacks::UnsubscribeReceived(const std::shared_ptr<Session>&, std::uint64_t) {}

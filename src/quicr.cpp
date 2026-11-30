@@ -1769,6 +1769,26 @@ class SessionCallbacksAdapter : public DerivedSessionCallbacks
           CallbackInternalError<RequestErrorCode>());
     }
 
+    Reply<SubscribeResponse, RequestErrorCode> SubscribeReceived(const std::shared_ptr<Session>& session,
+                                                                 std::uint64_t request_id,
+                                                                 const FullTrackName& full_track_name,
+                                                                 const SubscribeAttributes& attributes) override
+    {
+        if (!callbacks.subscribe_received) {
+            return Session::Callbacks::SubscribeReceived(session, request_id, full_track_name, attributes);
+        }
+
+        const auto c_full_track_name = ToCType<quicr_full_track_name_t>(full_track_name);
+        const auto c_attributes = ToCType<quicr_subscribe_attributes>(attributes);
+        return SafeCallback(
+          [&] {
+              const auto reply = callbacks.subscribe_received(
+                GetSessionHandle(session), request_id, &c_full_track_name, &c_attributes, callbacks.user_data);
+              return ToCppType<Reply<SubscribeResponse, RequestErrorCode>>(reply);
+          },
+          CallbackInternalError<RequestErrorCode>());
+    }
+
   protected:
     quicr_session_t* GetSessionHandle(const std::shared_ptr<Session>& session)
     {
@@ -1785,27 +1805,6 @@ class ClientCallbacksAdapter final
 {
   public:
     using SessionCallbacksAdapter::SessionCallbacksAdapter;
-
-    Reply<void, ErrorCode> UnpublishedSubscribeReceived(const std::shared_ptr<Session>& session,
-                                                        std::uint64_t request_id,
-                                                        const FullTrackName& full_track_name,
-                                                        const SubscribeAttributes& attributes) override
-    {
-        if (!callbacks.unpublished_subscribe_received) {
-            return Session::ClientCallbacks::UnpublishedSubscribeReceived(
-              session, request_id, full_track_name, attributes);
-        }
-
-        const auto c_full_track_name = ToCType<quicr_full_track_name_t>(full_track_name);
-        const auto c_attributes = ToCType<quicr_subscribe_attributes>(attributes);
-        return SafeCallback(
-          [&] {
-              const auto reply = callbacks.unpublished_subscribe_received(
-                GetSessionHandle(session), request_id, &c_full_track_name, &c_attributes, callbacks.user_data);
-              return ToCppType<Reply<void, ErrorCode>>(reply);
-          },
-          CallbackInternalError<ErrorCode>());
-    }
 };
 
 class ServerCallbacksAdapter final
@@ -1849,26 +1848,6 @@ class ServerCallbacksAdapter final
               const auto reply = callbacks.subscribe_tracks_received(
                 GetSessionHandle(session), &c_prefix_namespace, &c_attributes, callbacks.user_data);
               return ToCppType<Reply<void, RequestErrorCode>>(reply);
-          },
-          CallbackInternalError<RequestErrorCode>());
-    }
-
-    Reply<SubscribeResponse, RequestErrorCode> SubscribeReceived(const std::shared_ptr<Session>& session,
-                                                                 std::uint64_t request_id,
-                                                                 const FullTrackName& full_track_name,
-                                                                 const SubscribeAttributes& attributes) override
-    {
-        if (!callbacks.subscribe_received) {
-            return Session::ServerCallbacks::SubscribeReceived(session, request_id, full_track_name, attributes);
-        }
-
-        const auto c_full_track_name = ToCType<quicr_full_track_name_t>(full_track_name);
-        const auto c_attributes = ToCType<quicr_subscribe_attributes>(attributes);
-        return SafeCallback(
-          [&] {
-              const auto reply = callbacks.subscribe_received(
-                GetSessionHandle(session), request_id, &c_full_track_name, &c_attributes, callbacks.user_data);
-              return ToCppType<Reply<SubscribeResponse, RequestErrorCode>>(reply);
           },
           CallbackInternalError<RequestErrorCode>());
     }

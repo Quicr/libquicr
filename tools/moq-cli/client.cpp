@@ -387,16 +387,26 @@ class MyClient : public quicr::Session::ClientCallbacks
         return {};
     }
 
-    quicr::Reply<void, quicr::ErrorCode> UnpublishedSubscribeReceived(
+    quicr::Reply<quicr::SubscribeResponse, quicr::RequestErrorCode> SubscribeReceived(
       const std::shared_ptr<quicr::Session>& session,
       std::uint64_t request_id,
       const quicr::FullTrackName& track_full_name,
       [[maybe_unused]] const quicr::SubscribeAttributes& subscribe_attributes) override
     {
+        const auto accept = [] {
+            quicr::SubscribeResponse response;
+            // Zero means the subscription does not expire.
+            response.expires = std::chrono::milliseconds(0);
+            response.track_properties.Add(quicr::messages::ExtensionType::kDefaultPublisherPriority, 1);
+            response.track_properties.Add(quicr::messages::ExtensionType::kDynamicGroups, true);
+            return response;
+        };
+
         std::shared_ptr<quicr::PublishTrackHandler> handler;
         std::shared_ptr<quicr::Session> publish_session;
         std::atomic_bool* stop = nullptr;
         bool start_sending = false;
+        bool already_started = false;
 
         {
             std::lock_guard lock(announce_mutex_);
@@ -404,16 +414,16 @@ class MyClient : public quicr::Session::ClientCallbacks
                 QUICR_LOGGER_INFO(qclient_vars::logger,
                                   "Received subscribe for a track that is not currently published: {}",
                                   track_full_name.NameStr());
-                return quicr::Unexpected<quicr::Error<quicr::ErrorCode>>(quicr::ErrorCode::kDoesNotExist,
-                                                                         "Track does not exist");
+                return quicr::Unexpected<quicr::Error<quicr::RequestErrorCode>>(quicr::RequestErrorCode::kDoesNotExist,
+                                                                                "Track does not exist");
             }
 
             if (track_full_name.name_space != announce_namespace_) {
                 QUICR_LOGGER_INFO(qclient_vars::logger,
                                   "Subscribe for {} does not match --pub_namespace, track does not exist",
                                   track_full_name.NamespaceStr());
-                return quicr::Unexpected<quicr::Error<quicr::ErrorCode>>(quicr::ErrorCode::kDoesNotExist,
-                                                                         "Track does not exist");
+                return quicr::Unexpected<quicr::Error<quicr::RequestErrorCode>>(quicr::RequestErrorCode::kDoesNotExist,
+                                                                                "Track does not exist");
             }
 
             auto track_it =
@@ -424,20 +434,36 @@ class MyClient : public quicr::Session::ClientCallbacks
                 QUICR_LOGGER_INFO(qclient_vars::logger,
                                   "Subscribe for {} does not match --pub_name, track does not exist",
                                   track_full_name.NameStr());
-                return quicr::Unexpected<quicr::Error<quicr::ErrorCode>>(quicr::ErrorCode::kDoesNotExist,
-                                                                         "Track does not exist");
+                return quicr::Unexpected<quicr::Error<quicr::RequestErrorCode>>(quicr::RequestErrorCode::kDoesNotExist,
+                                                                                "Track does not exist");
             }
 
             if (track_it->started) {
-                return {};
+                handler = track_it->handler;
+                already_started = true;
+            } else {
+                track_it->started = true;
+                handler = track_it->handler;
+                start_sending = track_it->start_sending;
+                stop = announce_stop_;
+                publish_session = announce_session_;
+                ++announce_in_flight_;
             }
+        }
 
-            track_it->started = true;
-            handler = track_it->handler;
-            start_sending = track_it->start_sending;
-            stop = announce_stop_;
-            publish_session = announce_session_;
-            ++announce_in_flight_;
+        if (already_started) {
+            try {
+                const auto connection = session->GetDefaultConnection();
+                if (!connection) {
+                    throw std::runtime_error("Session has no connection");
+                }
+                session->BindPublisherTrack(connection->GetID(), request_id, handler, false);
+            } catch (const std::exception& e) {
+                QUICR_LOGGER_ERROR(qclient_vars::logger, "Failed to publish track for subscribe: {}", e.what());
+                return quicr::Unexpected<quicr::Error<quicr::RequestErrorCode>>(quicr::RequestErrorCode::kInternalError,
+                                                                                std::string(e.what()));
+            }
+            return accept();
         }
 
         QUICR_LOGGER_INFO(qclient_vars::logger,
@@ -453,7 +479,6 @@ class MyClient : public quicr::Session::ClientCallbacks
                 throw std::runtime_error("Session has no connection");
             }
             session->BindPublisherTrack(connection->GetID(), request_id, handler, false);
-            handler->SetStatus(quicr::PublishTrackHandler::Status::kPendingAnnounceResponse);
         } catch (const std::exception& e) {
             {
                 std::lock_guard lock(announce_mutex_);
@@ -466,8 +491,8 @@ class MyClient : public quicr::Session::ClientCallbacks
                 announce_cv_.notify_all();
             }
             QUICR_LOGGER_ERROR(qclient_vars::logger, "Failed to publish track for subscribe: {}", e.what());
-            return quicr::Unexpected<quicr::Error<quicr::ErrorCode>>(quicr::ErrorCode::kInternalError,
-                                                                     std::string(e.what()));
+            return quicr::Unexpected<quicr::Error<quicr::RequestErrorCode>>(quicr::RequestErrorCode::kInternalError,
+                                                                            std::string(e.what()));
         }
 
         bool closed = false;
@@ -490,7 +515,7 @@ class MyClient : public quicr::Session::ClientCallbacks
             publish_session->UnpublishTrack(handler);
         }
 
-        return {};
+        return accept();
     }
 
     quicr::Reply<void, quicr::PublishNamespaceErrorCode> PublishNamespaceReceived(
