@@ -1523,9 +1523,7 @@ namespace quicr {
 
                 // Request specific cleanup.
                 for (const auto& handler : handlers) {
-                    if (handler && handler->Get<PublishFetchHandler>()) {
-                        pub_fetch_tracks_by_request_id.erase(request_id);
-                    } else if (const auto sub_handler = handler ? handler->Get<SubscribeTrackHandler>() : nullptr) {
+                    if (const auto sub_handler = handler ? handler->Get<SubscribeTrackHandler>() : nullptr) {
                         if (const auto alias = sub_handler->GetReceivedTrackAlias()) {
                             sub_by_recv_track_alias.erase({ stream->GetConnectionID(), *alias });
                         }
@@ -2034,8 +2032,6 @@ namespace quicr {
             };
             remove_indexed_handlers(pub_tracks_by_name);
             remove_indexed_handlers(pub_tracks_by_track_alias);
-            std::erase_if(pub_fetch_tracks_by_request_id,
-                          [&](const auto& item) { return removed_handlers.contains(item.second); });
 
             for (const auto& handler : removed_handlers) {
                 if (handler->GetRequest()) {
@@ -3868,7 +3864,7 @@ namespace quicr {
         std::shared_ptr<Request> request;
         for (const auto& [key, candidate] : requests) {
             if (key.second != request_id || candidate->type != Request::Type::kFetch ||
-                candidate->is_locally_initiated) {
+                candidate->is_locally_initiated || !candidate->handlers.empty()) {
                 continue;
             }
             if (request) {
@@ -3888,9 +3884,6 @@ namespace quicr {
         track_handler->RegisterSession(GetSharedPtr());
         track_handler->SetStatus(PublishFetchHandler::Status::kOk);
         BindHandlerToRequest(request, track_handler);
-
-        // Hold ref to track handler
-        pub_fetch_tracks_by_request_id[request_id] = track_handler;
     }
 
     void Session::UnbindFetchTrack(const std::shared_ptr<PublishFetchHandler>& track_handler)
@@ -3911,8 +3904,6 @@ namespace quicr {
                            "Server publish fetch track conn_id: {} subscribe id: {} unbind",
                            request_stream ? request_stream->GetConnectionID() : 0,
                            request_id);
-
-        pub_fetch_tracks_by_request_id.erase(request_id);
 
         // Drain before closing: the fetch's objects are queued on its stream, and unbinding is the
         // normal end of a completed fetch rather than an abort.

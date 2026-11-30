@@ -938,9 +938,6 @@ namespace quicr {
         std::map<std::uint64_t, std::map<uint64_t, std::shared_ptr<PublishTrackHandler>>> pub_tracks_by_track_alias
           QUICR_GUARDED_BY(state_mutex_);
 
-        std::map<std::uint64_t, std::shared_ptr<PublishTrackHandler>>
-          pub_fetch_tracks_by_request_id; ///< Fetch Publishers by request ID.
-
         mutable std::mutex state_mutex_;
 
         const bool client_mode_;
