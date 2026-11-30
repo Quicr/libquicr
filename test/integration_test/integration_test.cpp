@@ -2255,6 +2255,113 @@ TEST_CASE("Integration - Publish namespace done resets the request stream")
     }
 }
 
+TEST_CASE("Integration - Publish namespace request stream FIN")
+{
+    auto session_mgr = MakeTestSessionManager();
+    auto server = MakeTestServer(session_mgr);
+
+    auto test_publish_namespace_fin = [&](const std::string& protocol_scheme) {
+        std::promise<std::shared_ptr<Session>> server_session_promise;
+        auto server_session_future = server_session_promise.get_future();
+        server->SetSessionEstablishedPromise(std::move(server_session_promise));
+
+        auto [session, callbacks] = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
+        REQUIRE(server_session_future.wait_for(kDefaultTimeout) == std::future_status::ready);
+        const auto server_session = server_session_future.get();
+        REQUIRE(server_session != nullptr);
+
+        std::promise<TestServer::PublishNamespaceDetails> recv_promise;
+        auto recv_future = recv_promise.get_future();
+        server->SetPublishNamespacePromise(std::move(recv_promise));
+
+        std::promise<uint64_t> done_promise;
+        auto done_future = done_promise.get_future();
+        server->SetPublishNamespaceDonePromise(std::move(done_promise));
+
+        const auto handler = PublishNamespaceHandler::Create(TrackNamespace(std::vector<std::string>{ "ns", "fin" }));
+        session->PublishNamespace(handler);
+        REQUIRE(recv_future.wait_for(kDefaultTimeout) == std::future_status::ready);
+        const auto received = recv_future.get();
+        REQUIRE(WaitFor([&handler] { return handler->GetStatus() == PublishNamespaceHandler::Status::kOk; }));
+
+        const auto request_stream_ids = GetOpenRequestStreamIds(session);
+        REQUIRE(request_stream_ids.size() == 1);
+        const auto request_stream_id = *request_stream_ids.begin();
+        const auto server_connection =
+          std::static_pointer_cast<PicoQuicConnection>(server_session->GetDefaultConnection());
+        REQUIRE(server_connection != nullptr);
+        const auto request_stream = server_connection->GetStream(request_stream_id);
+        REQUIRE(request_stream != nullptr);
+
+        server_connection->OnStreamClosed(request_stream, StreamClosedFlag::kFin);
+
+        REQUIRE(done_future.wait_for(kDefaultTimeout) == std::future_status::ready);
+        CHECK_EQ(done_future.get(), received.attributes.request_id);
+        REQUIRE(WaitFor([&] { return server->WasStreamReset(request_stream_id).has_value(); }));
+        CHECK(server->WasStreamReset(request_stream_id) == false);
+        REQUIRE(WaitFor([&] { return callbacks->CheckStreamState(request_stream_id).has_value(); }));
+        CHECK(callbacks->CheckStreamState(request_stream_id)->contains(StreamClosedFlag::kFin));
+    };
+
+    SUBCASE("Raw QUIC")
+    {
+        test_publish_namespace_fin("moq");
+    }
+
+    SUBCASE("WebTransport")
+    {
+        test_publish_namespace_fin("https");
+    }
+}
+
+TEST_CASE("Integration - Publish namespace request cleanup on disconnect")
+{
+    auto session_mgr = MakeTestSessionManager();
+    auto server = MakeTestServer(session_mgr);
+
+    auto test_publish_namespace_disconnect = [&](const std::string& protocol_scheme) {
+        std::promise<std::shared_ptr<Session>> server_session_promise;
+        auto server_session_future = server_session_promise.get_future();
+        server->SetSessionEstablishedPromise(std::move(server_session_promise));
+
+        const auto client = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
+        const auto& session = client.first;
+        REQUIRE(server_session_future.wait_for(kDefaultTimeout) == std::future_status::ready);
+        const auto server_session = server_session_future.get();
+        REQUIRE(server_session != nullptr);
+
+        std::promise<TestServer::PublishNamespaceDetails> recv_promise;
+        auto recv_future = recv_promise.get_future();
+        server->SetPublishNamespacePromise(std::move(recv_promise));
+
+        std::promise<uint64_t> done_promise;
+        auto done_future = done_promise.get_future();
+        server->SetPublishNamespaceDonePromise(std::move(done_promise));
+
+        const auto handler =
+          PublishNamespaceHandler::Create(TrackNamespace(std::vector<std::string>{ "ns", "disconnect" }));
+        session->PublishNamespace(handler);
+        REQUIRE(recv_future.wait_for(kDefaultTimeout) == std::future_status::ready);
+        recv_future.get();
+        REQUIRE(WaitFor([&handler] { return handler->GetStatus() == PublishNamespaceHandler::Status::kOk; }));
+
+        server_session->Disconnect();
+
+        CHECK(server_session->GetDefaultConnection() == nullptr);
+        CHECK(done_future.wait_for(kNegativeTimeout) == std::future_status::timeout);
+    };
+
+    SUBCASE("Raw QUIC")
+    {
+        test_publish_namespace_disconnect("moq");
+    }
+
+    SUBCASE("WebTransport")
+    {
+        test_publish_namespace_disconnect("https");
+    }
+}
+
 TEST_CASE("Integration - Rejected Fetch closes both request stream directions")
 {
     class RejectedFetchHandler final : public FetchTrackHandler

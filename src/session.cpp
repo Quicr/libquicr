@@ -1503,10 +1503,8 @@ namespace quicr {
                     RemoveRequest(request);
                 }
                 is_sub_ns = true;
-            } else if (std::erase(recv_publish_namespaces, request_key) > 0) {
-                if (request) {
-                    RemoveRequest(request);
-                }
+            } else if (request && request->type == Request::Type::kPublishNamespace && !request->is_locally_initiated) {
+                RemoveRequest(request);
                 is_pub_ns = true;
             } else {
                 if (!request) {
@@ -2016,8 +2014,6 @@ namespace quicr {
             std::erase_if(request_by_stream,
                           [connection_id](const auto& item) { return item.first.first == connection_id; });
 
-            std::erase_if(recv_publish_namespaces,
-                          [connection_id](const auto& request_key) { return request_key.first == connection_id; });
             std::erase_if(recv_subscribe_namespaces,
                           [connection_id](const auto& request_key) { return request_key.first == connection_id; });
             std::erase_if(forwarded_publish_namespaces,
@@ -4554,7 +4550,6 @@ namespace quicr {
                 const auto request_id = messages::Message::ParseField<std::uint64_t>(msg_bytes);
                 const auto track_namespace = messages::Message::ParseField<TrackNamespace>(msg_bytes);
                 [[maybe_unused]] const auto parameters = messages::Message::ParseField<messages::Parameters>(msg_bytes);
-                const RequestKey request_key{ stream->GetConnectionID(), request_id };
                 const auto request = std::make_shared<Request>(Request{
                   .request_id = request_id,
                   .type = Request::Type::kPublishNamespace,
@@ -4567,7 +4562,6 @@ namespace quicr {
                 {
                     std::lock_guard _(state_mutex_);
                     AddRequest(request);
-                    recv_publish_namespaces.push_back(request_key);
                 }
 
                 if (callbacks_) {

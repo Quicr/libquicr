@@ -908,9 +908,6 @@ namespace quicr {
         using StreamKey = std::pair<std::uint64_t, std::uint64_t>;
         std::map<StreamKey, StreamRequest> request_by_stream QUICR_GUARDED_BY(state_mutex_);
 
-        std::vector<RequestKey>
-          recv_publish_namespaces; ///< Active inbound publish namespace notifications (not handler based).
-
         /// Active inbound SUBSCRIBE_NAMESPACE requests.
         std::vector<RequestKey> recv_subscribe_namespaces;
 
