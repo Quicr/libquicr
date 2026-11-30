@@ -295,6 +295,7 @@ class TestSubscribeNamespaceHandler : public SubscribeNamespaceHandler
     }
 
     std::future<TrackNamespace> NamespaceFuture() { return namespace_received_.get_future(); }
+    std::future<TrackNamespace> NamespaceDoneFuture() { return namespace_done_received_.get_future(); }
 
   private:
     explicit TestSubscribeNamespaceHandler(const TrackNamespace& prefix)
@@ -307,7 +308,13 @@ class TestSubscribeNamespaceHandler : public SubscribeNamespaceHandler
         namespace_received_.set_value(ExpandSuffix(suffix));
     }
 
+    void NamespaceDoneReceived(const TrackNamespace& suffix) override
+    {
+        namespace_done_received_.set_value(ExpandSuffix(suffix));
+    }
+
     std::promise<TrackNamespace> namespace_received_;
+    std::promise<TrackNamespace> namespace_done_received_;
 };
 
 static std::shared_ptr<TestServer>
@@ -2748,6 +2755,127 @@ TEST_CASE("Integration - Subscribe Namespace notifications")
           protocol_scheme, TrackNamespace(std::vector<std::string>{}), TrackNamespace({ "foo", "bar", "baz" }), true);
         check_notification(protocol_scheme, prefix, TrackNamespace({ "other" }), false);
     }
+}
+
+TEST_CASE("Integration - Subscribe Namespace acceptance and notification fanout")
+{
+    auto session_mgr = MakeTestSessionManager();
+    auto server = MakeTestServer(session_mgr);
+    std::promise<std::shared_ptr<Session>> server_session_promise;
+    auto server_session_future = server_session_promise.get_future();
+    server->SetSessionEstablishedPromise(std::move(server_session_promise));
+    auto [client_session, _] = MakeTestClient(session_mgr);
+    REQUIRE(server_session_future.wait_for(kDefaultTimeout) == std::future_status::ready);
+    const auto server_session = server_session_future.get();
+
+    const TrackNamespace matching_prefix({ "fanout" });
+    const TrackNamespace other_prefix({ "other" });
+    const TrackNamespace published(std::vector<std::string>{ "fanout", "child" });
+    const auto matching = TestSubscribeNamespaceHandler::Create(matching_prefix);
+    const auto other = TestSubscribeNamespaceHandler::Create(other_prefix);
+    auto namespace_future = matching->NamespaceFuture();
+    auto namespace_done_future = matching->NamespaceDoneFuture();
+    auto other_future = other->NamespaceFuture();
+
+    client_session->SubscribeNamespace(matching);
+    client_session->SubscribeNamespace(other);
+    REQUIRE(WaitFor([&] { return matching->GetStatus() == SubscribeNamespaceHandler::Status::kOk; }));
+    REQUIRE(WaitFor([&] { return other->GetStatus() == SubscribeNamespaceHandler::Status::kOk; }));
+
+    server_session->SendNamespace(published);
+    REQUIRE(namespace_future.wait_for(kDefaultTimeout) == std::future_status::ready);
+    CHECK(namespace_future.get() == published);
+    CHECK(other_future.wait_for(kNegativeTimeout) == std::future_status::timeout);
+
+    server_session->SendNamespaceDone(published);
+    REQUIRE(namespace_done_future.wait_for(kDefaultTimeout) == std::future_status::ready);
+    CHECK(namespace_done_future.get() == published);
+}
+
+TEST_CASE("Integration - Rejected Subscribe Namespace is removed before later notifications")
+{
+    auto session_mgr = MakeTestSessionManager();
+    auto server = MakeTestServer(session_mgr);
+    server->DeferSubscribeNamespaceReply();
+    std::promise<std::shared_ptr<Session>> server_session_promise;
+    auto server_session_future = server_session_promise.get_future();
+    server->SetSessionEstablishedPromise(std::move(server_session_promise));
+    auto [client_session, _] = MakeTestClient(session_mgr);
+    REQUIRE(server_session_future.wait_for(kDefaultTimeout) == std::future_status::ready);
+    const auto server_session = server_session_future.get();
+
+    const TrackNamespace prefix({ "rejected" });
+    const auto handler = TestSubscribeNamespaceHandler::Create(prefix);
+    auto namespace_future = handler->NamespaceFuture();
+    client_session->SubscribeNamespace(handler);
+    REQUIRE(WaitFor([&] { return server->HasDeferredSubscribeNamespaceReply(); }));
+
+    server->RejectDeferredSubscribeNamespace(RequestErrorCode::kInternalError, "Rejected");
+    REQUIRE(WaitFor([&] { return handler->GetStatus() == SubscribeNamespaceHandler::Status::kError; }));
+
+    server_session->SendNamespace(TrackNamespace(std::vector<std::string>{ "rejected", "late" }));
+    CHECK(namespace_future.wait_for(kNegativeTimeout) == std::future_status::timeout);
+}
+
+TEST_CASE("Integration - Unsubscribe Namespace removes notification fanout")
+{
+    auto session_mgr = MakeTestSessionManager();
+    auto server = MakeTestServer(session_mgr);
+    std::promise<std::shared_ptr<Session>> server_session_promise;
+    auto server_session_future = server_session_promise.get_future();
+    server->SetSessionEstablishedPromise(std::move(server_session_promise));
+    auto [client_session, _] = MakeTestClient(session_mgr);
+    REQUIRE(server_session_future.wait_for(kDefaultTimeout) == std::future_status::ready);
+    const auto server_session = server_session_future.get();
+
+    const TrackNamespace prefix({ "unsubscribe" });
+    const auto handler = TestSubscribeNamespaceHandler::Create(prefix);
+    auto namespace_future = handler->NamespaceFuture();
+    client_session->SubscribeNamespace(handler);
+    REQUIRE(WaitFor([&] { return handler->GetStatus() == SubscribeNamespaceHandler::Status::kOk; }));
+
+    std::promise<TrackNamespace> unsubscribe_promise;
+    auto unsubscribe_future = unsubscribe_promise.get_future();
+    server->SetUnsubscribeNamespacePromise(std::move(unsubscribe_promise));
+    client_session->UnsubscribeNamespace(handler);
+    REQUIRE(unsubscribe_future.wait_for(kDefaultTimeout) == std::future_status::ready);
+    CHECK(unsubscribe_future.get() == prefix);
+
+    server_session->SendNamespace(TrackNamespace(std::vector<std::string>{ "unsubscribe", "late" }));
+    CHECK(namespace_future.wait_for(kNegativeTimeout) == std::future_status::timeout);
+}
+
+TEST_CASE("Integration - Subscribe Namespace request closure removes notification fanout")
+{
+    auto session_mgr = MakeTestSessionManager();
+    auto server = MakeTestServer(session_mgr);
+    std::promise<std::shared_ptr<Session>> server_session_promise;
+    auto server_session_future = server_session_promise.get_future();
+    server->SetSessionEstablishedPromise(std::move(server_session_promise));
+    auto [client_session, _] = MakeTestClient(session_mgr);
+    REQUIRE(server_session_future.wait_for(kDefaultTimeout) == std::future_status::ready);
+    const auto server_session = server_session_future.get();
+
+    const TrackNamespace prefix({ "closed" });
+    const auto handler = TestSubscribeNamespaceHandler::Create(prefix);
+    auto namespace_future = handler->NamespaceFuture();
+    client_session->SubscribeNamespace(handler);
+    REQUIRE(WaitFor([&] { return handler->GetStatus() == SubscribeNamespaceHandler::Status::kOk; }));
+
+    std::promise<TrackNamespace> unsubscribe_promise;
+    auto unsubscribe_future = unsubscribe_promise.get_future();
+    server->SetUnsubscribeNamespacePromise(std::move(unsubscribe_promise));
+    const auto request_stream_ids = GetOpenRequestStreamIds(server_session);
+    REQUIRE(request_stream_ids.size() == 1);
+    const auto connection = std::static_pointer_cast<PicoQuicConnection>(server_session->GetDefaultConnection());
+    const auto request_stream = connection->GetStream(*request_stream_ids.begin());
+    REQUIRE(request_stream != nullptr);
+    connection->OnStreamClosed(request_stream, StreamClosedFlag::kFin);
+    REQUIRE(unsubscribe_future.wait_for(kDefaultTimeout) == std::future_status::ready);
+    CHECK(unsubscribe_future.get() == prefix);
+
+    server_session->SendNamespace(TrackNamespace(std::vector<std::string>{ "closed", "late" }));
+    CHECK(namespace_future.wait_for(kNegativeTimeout) == std::future_status::timeout);
 }
 
 TEST_CASE("Integration - Subscribe Tracks with matching track")

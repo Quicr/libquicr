@@ -994,9 +994,12 @@ namespace quicr {
         std::vector<std::pair<std::shared_ptr<Stream>, TrackNamespace>> outgoing;
         {
             std::lock_guard _(state_mutex_);
-            for (const auto& request_key : recv_subscribe_namespaces) {
-                const auto request = FindRequest(request_key);
-                const auto stream = request ? request->GetStream() : nullptr;
+            for (const auto& [_, request] : requests) {
+                if (request->type != Request::Type::kSubscribeNamespace || request->is_locally_initiated) {
+                    continue;
+                }
+
+                const auto stream = request->GetStream();
                 if (!stream) {
                     continue;
                 }
@@ -1497,11 +1500,9 @@ namespace quicr {
 
             // Incoming SUBSCRIBE_NAMESPACE and PUBLISH_NAMESPACE requests are not handler based.
             // Closing the bidirectional request stream ends the subscription.
-            if (std::erase(recv_subscribe_namespaces, request_key) > 0) {
-                if (request) {
-                    sub_ns_prefix = request->name.name_space;
-                    RemoveRequest(request);
-                }
+            if (request && request->type == Request::Type::kSubscribeNamespace && !request->is_locally_initiated) {
+                sub_ns_prefix = request->name.name_space;
+                RemoveRequest(request);
                 is_sub_ns = true;
             } else if (request && request->type == Request::Type::kPublishNamespace && !request->is_locally_initiated) {
                 RemoveRequest(request);
@@ -2014,8 +2015,6 @@ namespace quicr {
             std::erase_if(request_by_stream,
                           [connection_id](const auto& item) { return item.first.first == connection_id; });
 
-            std::erase_if(recv_subscribe_namespaces,
-                          [connection_id](const auto& request_key) { return request_key.first == connection_id; });
             std::erase_if(forwarded_publish_namespaces,
                           [connection_id](const auto& forwarding) { return forwarding.second.first == connection_id; });
 
@@ -4630,8 +4629,6 @@ namespace quicr {
                     return true;
                 }
 
-                const RequestKey request_key{ stream->GetConnectionID(), request_id };
-
                 // Record the subscription before the application callback. A deferred reply can
                 // outlive the request stream, and CloseRequestHandler can only clean it up if it
                 // is already registered.
@@ -4676,17 +4673,17 @@ namespace quicr {
                           self->SendRequestOk(stream, {});
                       });
                 } else {
+                    const auto request = std::make_shared<Request>(Request{
+                      .request_id = request_id,
+                      .type = Request::Type::kSubscribeNamespace,
+                      .stream = stream,
+                      .name = { track_namespace_prefix, {} },
+                      .handlers = {},
+                      .is_locally_initiated = false,
+                    });
                     {
                         std::lock_guard _(state_mutex_);
-                        AddRequest(std::make_shared<Request>(Request{
-                          .request_id = request_id,
-                          .type = Request::Type::kSubscribeNamespace,
-                          .stream = stream,
-                          .name = { track_namespace_prefix, {} },
-                          .handlers = {},
-                          .is_locally_initiated = false,
-                        }));
-                        recv_subscribe_namespaces.push_back(request_key);
+                        AddRequest(request);
                     }
 
                     callbacks->SubscribeNamespaceReceived(GetSharedPtr(), track_namespace_prefix, attributes)
@@ -4698,7 +4695,7 @@ namespace quicr {
                           if (!result) {
                               {
                                   std::lock_guard _(self->state_mutex_);
-                                  std::erase(self->recv_subscribe_namespaces, request_key);
+                                  self->RemoveRequest(request);
                               }
                               const auto& [code, reason, redirect] = result.error();
                               self->SendRequestError(stream,
@@ -4790,8 +4787,11 @@ namespace quicr {
                 if (const auto request_id = FindRequestIdByStream(*stream)) {
                     std::lock_guard _(state_mutex_);
                     const RequestKey request_key{ connection->GetID(), *request_id };
-                    std::erase(recv_subscribe_namespaces, request_key);
-                    RemoveRequest(FindRequest(request_key));
+                    const auto request = FindRequest(request_key);
+                    if (request && request->type == Request::Type::kSubscribeNamespace &&
+                        !request->is_locally_initiated) {
+                        RemoveRequest(request);
+                    }
                 }
 
                 if (auto callbacks = std::dynamic_pointer_cast<ServerCallbacks>(callbacks_)) {

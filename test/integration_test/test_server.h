@@ -282,6 +282,26 @@ namespace quicr_test {
             subscribe_namespace_promise_ = std::move(promise);
         }
 
+        void DeferSubscribeNamespaceReply()
+        {
+            std::lock_guard lock(state_mutex_);
+            defer_subscribe_namespace_reply_ = true;
+        }
+
+        bool HasDeferredSubscribeNamespaceReply() const
+        {
+            std::lock_guard lock(state_mutex_);
+            return static_cast<bool>(subscribe_namespace_completion_);
+        }
+
+        void RejectDeferredSubscribeNamespace(quicr::RequestErrorCode code, std::string reason);
+
+        void SetUnsubscribeNamespacePromise(std::promise<quicr::TrackNamespace> promise)
+        {
+            std::lock_guard lock(state_mutex_);
+            unsubscribe_namespace_promise_ = std::move(promise);
+        }
+
         void SetPublishAcceptedPromise(std::promise<quicr::FullTrackName> promise)
         {
             publish_accepted_promise_ = std::move(promise);
@@ -422,9 +442,8 @@ namespace quicr_test {
             }
         }
 
-        void UnsubscribeNamespaceReceived(const std::shared_ptr<quicr::Session>&, const quicr::TrackNamespace&) override
-        {
-        }
+        void UnsubscribeNamespaceReceived(const std::shared_ptr<quicr::Session>&,
+                                          const quicr::TrackNamespace& prefix_namespace) override;
 
         void FetchCancelReceived(const std::shared_ptr<quicr::Session>&, std::uint64_t) override {}
 
@@ -493,6 +512,10 @@ namespace quicr_test {
         std::optional<quicr::Error<quicr::RequestErrorCode>> track_status_error_;
         std::optional<quicr::TrackStatusResponse> track_status_state_;
         std::optional<std::promise<SubscribeNamespaceDetails>> subscribe_namespace_promise_;
+        bool defer_subscribe_namespace_reply_{ false };
+        quicr::Reply<std::vector<quicr::TrackNamespace>, quicr::RequestErrorCode>::CompletionType
+          subscribe_namespace_completion_;
+        std::optional<std::promise<quicr::TrackNamespace>> unsubscribe_namespace_promise_;
         std::optional<std::promise<PublishNamespaceDetails>> publish_namespace_promise_;
         std::optional<std::promise<JoiningFetchDetails>> joining_fetch_promise_;
         std::optional<std::promise<uint64_t>> publish_namespace_done_promise_;

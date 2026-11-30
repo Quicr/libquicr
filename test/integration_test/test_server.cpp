@@ -222,7 +222,39 @@ TestServer::SubscribeNamespaceReceived([[maybe_unused]] const std::shared_ptr<qu
     if (subscribe_namespace_promise_.has_value()) {
         subscribe_namespace_promise_->set_value({ prefix_namespace, attributes });
     }
+    if (defer_subscribe_namespace_reply_) {
+        defer_subscribe_namespace_reply_ = false;
+        using Reply = quicr::Reply<std::vector<TrackNamespace>, RequestErrorCode>;
+        return Reply::Defer([this](Reply::CompletionType&& completion) {
+            std::lock_guard lock(state_mutex_);
+            subscribe_namespace_completion_ = std::move(completion);
+        });
+    }
     return known_published_namespaces_;
+}
+
+void
+TestServer::RejectDeferredSubscribeNamespace(RequestErrorCode code, std::string reason)
+{
+    decltype(subscribe_namespace_completion_) completion;
+    {
+        std::lock_guard lock(state_mutex_);
+        completion = std::move(subscribe_namespace_completion_);
+    }
+    if (!completion) {
+        throw std::logic_error("No deferred subscribe namespace reply");
+    }
+    completion(quicr::Unexpected<quicr::Error<RequestErrorCode>>(code, std::move(reason)));
+}
+
+void
+TestServer::UnsubscribeNamespaceReceived(const std::shared_ptr<Session>&, const TrackNamespace& prefix_namespace)
+{
+    std::lock_guard lock(state_mutex_);
+    if (unsubscribe_namespace_promise_) {
+        unsubscribe_namespace_promise_->set_value(prefix_namespace);
+        unsubscribe_namespace_promise_.reset();
+    }
 }
 
 void
