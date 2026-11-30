@@ -427,6 +427,36 @@ TEST_CASE("An unbound in-flight receive stream still ends its subgroup")
     CHECK(handler->ended_subgroups == std::vector<std::tuple<std::uint64_t, std::uint64_t, bool>>{ { 7, 11, false } });
 }
 
+TEST_CASE("A closing connection does not register a new request handler")
+{
+    using namespace quicr;
+
+    auto transport = std::make_shared<TestTransport>();
+    auto session = CreateTestSession(transport);
+    session->GetDefaultConnection()->SetStatus(Connection::Status::kDisconnected);
+
+    SUBCASE("Subscribe namespace")
+    {
+        auto handler = SubscribeNamespaceHandler::Create({}, SubscribeNamespaceHandler::Mode::kNamespaces);
+        CHECK_THROWS_AS(session->SubscribeNamespace(handler), std::logic_error);
+        CHECK_FALSE(handler->IsRegistered());
+    }
+    SUBCASE("Publish track")
+    {
+        auto handler = std::make_shared<TestStreamPublishTrackHandler>();
+        CHECK_THROWS_AS(session->PublishTrack(handler), std::logic_error);
+        CHECK_FALSE(handler->IsRegistered());
+    }
+    SUBCASE("Fetch track")
+    {
+        auto handler = FetchTrackHandler::Create({}, 0, {}, {});
+        CHECK_FALSE(handler->GetTrackAlias());
+        CHECK_THROWS_AS(session->FetchTrack(handler), std::logic_error);
+        CHECK_FALSE(handler->IsRegistered());
+        CHECK_FALSE(handler->GetTrackAlias());
+    }
+}
+
 TEST_CASE("Connection teardown removes a request registered while its stream is created")
 {
     using namespace quicr;

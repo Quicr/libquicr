@@ -1038,8 +1038,6 @@ namespace quicr {
             throw std::invalid_argument("Handler cannot be null");
         }
 
-        handler->RegisterSession(GetSharedPtr());
-
         const auto& prefix = handler->GetPrefix();
         [[maybe_unused]] auto th = TrackHash({ prefix, {} });
 
@@ -1056,6 +1054,8 @@ namespace quicr {
             if (status != Connection::Status::kReady && status != Connection::Status::kConnecting) {
                 throw std::logic_error("Cannot create a request on a closing connection");
             }
+
+            handler->RegisterSession(GetSharedPtr());
 
             request = std::make_shared<Request>(Request{
               .request_id = GetNextRequestID(),
@@ -1706,8 +1706,6 @@ namespace quicr {
             throw std::invalid_argument("Handler cannot be null");
         }
 
-        track_handler->RegisterSession(GetSharedPtr());
-
         const auto tfn = track_handler->GetFullTrackName();
         auto th = TrackHash(tfn);
         QUICR_LOGGER_INFO(logger_,
@@ -1722,6 +1720,8 @@ namespace quicr {
         if (status != Connection::Status::kReady && status != Connection::Status::kConnecting) {
             throw std::logic_error("Cannot create a request on a closing connection");
         }
+
+        track_handler->RegisterSession(GetSharedPtr());
 
         const auto request = std::make_shared<Request>(Request{
           .request_id = GetNextRequestID(),
@@ -1840,12 +1840,8 @@ namespace quicr {
             throw std::invalid_argument("Handler cannot be null");
         }
 
-        track_handler->RegisterSession(GetSharedPtr());
-
         const auto& tfn = track_handler->GetFullTrackName();
         auto th = TrackHash(tfn);
-
-        track_handler->SetTrackAlias(th.track_fullname_hash);
 
         QUICR_LOGGER_INFO(logger_, "Fetch track conn_id: {} hash: {}", connection->GetID(), th.track_fullname_hash);
 
@@ -1854,6 +1850,9 @@ namespace quicr {
         if (status != Connection::Status::kReady && status != Connection::Status::kConnecting) {
             throw std::logic_error("Cannot create a request on a closing connection");
         }
+
+        track_handler->RegisterSession(GetSharedPtr());
+        track_handler->SetTrackAlias(th.track_fullname_hash);
 
         const auto request = std::make_shared<Request>(Request{
           .request_id = GetNextRequestID(),
