@@ -247,6 +247,9 @@ class TestTransport : public quicr::Transport
     {
         closed_stream = stream;
         close_operation = operation;
+        if (operation == quicr::StreamOperation::kReset) {
+            reset_streams.push_back(stream->GetStreamId());
+        }
     }
     bool Enqueue(const std::shared_ptr<quicr::Connection>&,
                  const std::shared_ptr<quicr::Stream>& stream,
@@ -261,6 +264,10 @@ class TestTransport : public quicr::Transport
         if (stream && bytes) {
             auto& data = stream_data[stream->GetStreamId()];
             data.insert(data.end(), bytes->begin(), bytes->end());
+            if (stream->GetStreamId() == 0 && !bytes->empty() &&
+                bytes->front() == static_cast<std::uint8_t>(quicr::messages::ControlMessageType::kPublishDone)) {
+                reset_streams_at_publish_done = reset_streams;
+            }
         }
         return true;
     }
@@ -282,7 +289,8 @@ class TestTransport : public quicr::Transport
     std::shared_ptr<quicr::Stream> CreateDataStream(const std::shared_ptr<quicr::Connection>& connection,
                                                     uint8_t) override
     {
-        return std::make_shared<TestStream>(2 + 4 * created_streams++, connection);
+        last_data_stream = std::make_shared<TestStream>(2 + 4 * created_streams++, connection);
+        return last_data_stream;
     }
     std::shared_ptr<quicr::Stream> CreateControlStream(const std::shared_ptr<quicr::Connection>&) override
     {
@@ -298,7 +306,10 @@ class TestTransport : public quicr::Transport
     int enqueue_count{ 0 };
     int fail_enqueue{ -1 };
     int created_streams{ 0 };
+    std::shared_ptr<quicr::Stream> last_data_stream;
     std::map<std::uint64_t, quicr::Bytes> stream_data;
+    std::vector<std::uint64_t> reset_streams;
+    std::optional<std::vector<std::uint64_t>> reset_streams_at_publish_done;
 
   private:
     void QueueDeferredReply(std::function<void()>&&) override {}
@@ -311,6 +322,13 @@ class TestStreamPublishTrackHandler : public quicr::PublishTrackHandler
       : PublishTrackHandler({ {}, {} }, quicr::TrackMode::kStream, 0, 0, 1000)
     {
     }
+
+    void SubgroupCancelled(std::uint64_t group_id, std::uint64_t subgroup_id) override
+    {
+        cancelled.emplace_back(group_id, subgroup_id);
+    }
+
+    std::vector<std::pair<std::uint64_t, std::uint64_t>> cancelled;
 };
 
 static std::shared_ptr<quicr::Session>
@@ -471,6 +489,51 @@ TEST_CASE("Publishing reports rejected subgroup enqueues")
     }
 }
 
+TEST_CASE("A subgroup the subscriber cancels is reported and not reopened")
+{
+    using Status = quicr::PublishTrackHandler::PublishObjectStatus;
+    auto transport = std::make_shared<TestTransport>();
+    auto session = CreateTestSession(transport);
+    auto handler = std::make_shared<TestStreamPublishTrackHandler>();
+    session->PublishTrack(handler);
+    handler->SetStatus(quicr::PublishTrackHandler::Status::kOk);
+    quicr::ObjectHeaders headers{};
+    const quicr::Bytes payload{ 1 };
+    headers.payload_length = payload.size();
+    REQUIRE(handler->PublishObject(headers, payload) == Status::kOk);
+    REQUIRE(transport->created_streams == 1);
+
+    session->GetDefaultConnection()->OnStreamClosed(transport->last_data_stream, quicr::StreamClosedFlag::kStopSending);
+    CHECK(handler->cancelled == std::vector<std::pair<std::uint64_t, std::uint64_t>>{ { 0, 0 } });
+
+    // The transport has reset the stream, so it rejects the subgroup's next object; no new stream is opened for it.
+    transport->fail_enqueue = transport->enqueue_count + 1;
+    headers.object_id++;
+    CHECK(handler->PublishObject(headers, payload) == Status::kSubgroupClosed);
+    CHECK(transport->created_streams == 1);
+}
+
+TEST_CASE("A peer stopping a stream whose publisher is gone is ignored")
+{
+    auto transport = std::make_shared<TestTransport>();
+    auto session = CreateTestSession(transport);
+    auto handler = std::make_shared<TestStreamPublishTrackHandler>();
+    session->PublishTrack(handler);
+    handler->SetStatus(quicr::PublishTrackHandler::Status::kOk);
+    quicr::ObjectHeaders headers{};
+    const quicr::Bytes payload{ 1 };
+    headers.payload_length = payload.size();
+    REQUIRE(handler->PublishObject(headers, payload) == quicr::PublishTrackHandler::PublishObjectStatus::kOk);
+    const auto stream = transport->last_data_stream;
+
+    session->UnpublishTrack(handler);
+    const std::weak_ptr<quicr::PublishTrackHandler> released = handler;
+    handler.reset();
+    REQUIRE(released.expired());
+
+    CHECK_NOTHROW(session->GetDefaultConnection()->OnStreamClosed(stream, quicr::StreamClosedFlag::kStopSending));
+}
+
 TEST_CASE("Fetch closure is terminal")
 {
     using Status = quicr::PublishTrackHandler::PublishObjectStatus;
@@ -519,4 +582,32 @@ TEST_CASE("Fetch closure is terminal")
     CHECK(handler->PublishObject(headers, payload) == Status::kFetchClosed);
     CHECK(transport->enqueue_count == attempts);
     CHECK(transport->created_streams == expected_streams);
+}
+
+TEST_CASE("PUBLISH_DONE follows the reset of every unfinished subgroup stream")
+{
+    auto transport = std::make_shared<TestTransport>();
+    auto session = CreateTestSession(transport);
+    auto handler = std::make_shared<TestStreamPublishTrackHandler>();
+
+    session->PublishTrack(handler);
+
+    // As PUBLISH_OK would.
+    handler->SetStatus(quicr::PublishTrackHandler::Status::kOk);
+
+    // Two groups, so two subgroup streams the application leaves open.
+    quicr::ObjectHeaders headers{};
+    const quicr::Bytes payload{ 1 };
+    headers.payload_length = payload.size();
+    REQUIRE(handler->PublishObject(headers, payload) == quicr::PublishTrackHandler::PublishObjectStatus::kOk);
+    const auto first_stream_id = transport->last_data_stream->GetStreamId();
+    headers.group_id = 1;
+    REQUIRE(handler->PublishObject(headers, payload) == quicr::PublishTrackHandler::PublishObjectStatus::kOk);
+    const auto second_stream_id = transport->last_data_stream->GetStreamId();
+    REQUIRE(transport->created_streams == 2);
+
+    session->UnpublishTrack(handler);
+
+    REQUIRE(transport->reset_streams_at_publish_done.has_value());
+    CHECK_EQ(*transport->reset_streams_at_publish_done, std::vector{ first_stream_id, second_stream_id });
 }

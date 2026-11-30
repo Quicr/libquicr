@@ -182,7 +182,7 @@ TestServer::TrackStatusReceived([[maybe_unused]] const std::shared_ptr<Session>&
     return { track_status_state_.value() };
 }
 
-quicr::Reply<std::vector<quicr::TrackNamespace>, quicr::RequestErrorCode>
+quicr::Reply<void, quicr::RequestErrorCode>
 TestServer::SubscribeTracksReceived(const std::shared_ptr<quicr::Session>& session,
                                     const TrackNamespace& prefix_namespace,
                                     const SubscribeNamespaceAttributes& attributes)
@@ -213,7 +213,7 @@ TestServer::SubscribeTracksReceived(const std::shared_ptr<quicr::Session>& sessi
 
     // Deliberately not prefix matching to allow testing bad case. Tests should only add tracks
     // with this in mind. Blindly accept it.
-    return known_published_namespaces_;
+    return {};
 }
 
 quicr::Reply<std::vector<quicr::TrackNamespace>, quicr::RequestErrorCode>
@@ -254,8 +254,17 @@ TestServer::GetSubscriberPublishHandler(const std::uint64_t track_alias) const
     return it == subscribes_.end() ? nullptr : it->second;
 }
 
+std::shared_ptr<TestSubscribeTrackHandler>
+TestServer::GetPublisherSubscribeHandler(const std::uint64_t track_alias) const
+{
+    std::lock_guard lock(state_mutex_);
+
+    const auto it = pub_subscribes_.find(track_alias);
+    return it == pub_subscribes_.end() ? nullptr : it->second;
+}
+
 bool
-TestServer::UnbindSubscriberPublishTrack(const std::uint64_t track_alias)
+TestServer::UnbindSubscriberPublishTrack(const std::uint64_t track_alias, const bool send_publish_done)
 {
     std::shared_ptr<TestPublishTrackHandler> handler;
     std::shared_ptr<quicr::Session> session;
@@ -277,7 +286,7 @@ TestServer::UnbindSubscriberPublishTrack(const std::uint64_t track_alias)
     }
 
     // Called without our lock held, since the session takes its own lock during unbind.
-    session->UnbindPublisherTrack(session->GetDefaultConnection()->GetID(), handler, false);
+    session->UnbindPublisherTrack(session->GetDefaultConnection()->GetID(), handler, send_publish_done);
 
     return true;
 }

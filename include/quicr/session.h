@@ -351,6 +351,14 @@ namespace quicr {
         void RequestTrackStatus(std::shared_ptr<TrackStatusHandler> handler);
 
         /**
+         * @brief Cancel a pending track status request
+         *
+         * @param handler           Handler for the pending query.
+         * @throws std::invalid_argument if handler is null.
+         */
+        void CancelTrackStatus(const std::shared_ptr<TrackStatusHandler>& handler);
+
+        /**
          * @brief Send GOAWAY on this session's control stream.
          *
          * @param new_session_uri URI the peer should migrate to, or empty to reuse the current URI.
@@ -577,8 +585,8 @@ namespace quicr {
             if (!connection) {
                 throw std::invalid_argument("Stream has no connection");
             }
-            auto result = quic_transport_->Enqueue(
-              connection, stream, msg.ToBytes(), 0, 2000, { true, close_stream, false, false });
+            auto result =
+              quic_transport_->Enqueue(connection, stream, msg.ToBytes(), 0, 0, { true, close_stream, false, false });
 
             if (!result) {
                 // TODO: Propagate better to callers and handle more specifically. Keeping the throw for now.
@@ -674,11 +682,10 @@ namespace quicr {
         void SendPublishDone(const std::shared_ptr<Stream>& stream,
                              std::uint64_t request_id,
                              messages::PublishDoneStatusCode status,
+                             std::uint64_t stream_count,
                              const std::string& reason);
 
         void SendPublishOk(const std::shared_ptr<Stream>& stream, const PublishOkAttributes& attributes);
-
-        std::shared_ptr<Stream> FindSubscribeNamespaceStream(const TrackNamespace& track_namespace) const;
 
         std::optional<std::uint64_t> FindRequestIdByStream(const Stream& stream) QUICR_EXCLUDES(state_mutex_);
 
@@ -787,13 +794,10 @@ namespace quicr {
         /**
          * @brief Create a data stream for a track.
          *
-         * @param request_id Track the stream carries, so that its metrics find the right handler.
-         * @param priority QUIC stream priority; lower values are higher priority.
+         * @param handler The handler for the track.
          * @return Shared handle to the created stream.
          */
-        std::shared_ptr<Stream> CreateStream(const std::shared_ptr<Connection>& connection,
-                                             std::uint64_t request_id,
-                                             uint8_t priority);
+        std::shared_ptr<Stream> CreateStream(const std::shared_ptr<PublishTrackHandler>& handler);
 
         /**
          * @brief Send published data.
