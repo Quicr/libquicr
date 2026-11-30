@@ -130,9 +130,9 @@ Public Attributes</h2></td></tr>
 <tr class="memitem:a64619e9a1e4f75599f94d2b278c7fad2"><td class="memItemLeft" align="right" valign="top"><a class="el" href="quicr_8h.html#a2336228e2448242b028b50f2efae19ad">quicr_track_namespaces_reply_t</a>(*&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__session__server__callbacks.html#a64619e9a1e4f75599f94d2b278c7fad2">subscribe_namespace_received</a> )(<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, const <a class="el" href="quicr_8h.html#ae4f8e1c6eafa27d549b9cfbee77e54f2">quicr_track_namespace_t</a> *prefix_namespace, const <a class="el" href="quicr_8h.html#a02a06a118d9dd4dfbef715223dc43ec2">quicr_subscribe_namespace_attributes_t</a> *attributes, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td></tr>
 <tr class="memdesc:a64619e9a1e4f75599f94d2b278c7fad2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Namespace-prefix subscription; an accepted list is copied before return.  <a href="structquicr__session__server__callbacks.html#a64619e9a1e4f75599f94d2b278c7fad2">More...</a><br /></td></tr>
 <tr class="separator:a64619e9a1e4f75599f94d2b278c7fad2"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a1e50410e1a5ee0d3748dc021a3d5b305"><td class="memItemLeft" align="right" valign="top"><a class="el" href="quicr_8h.html#a2336228e2448242b028b50f2efae19ad">quicr_track_namespaces_reply_t</a>(*&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__session__server__callbacks.html#a1e50410e1a5ee0d3748dc021a3d5b305">subscribe_tracks_received</a> )(<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, const <a class="el" href="quicr_8h.html#ae4f8e1c6eafa27d549b9cfbee77e54f2">quicr_track_namespace_t</a> *prefix_namespace, const <a class="el" href="quicr_8h.html#a02a06a118d9dd4dfbef715223dc43ec2">quicr_subscribe_namespace_attributes_t</a> *attributes, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td></tr>
-<tr class="memdesc:a1e50410e1a5ee0d3748dc021a3d5b305"><td class="mdescLeft">&#160;</td><td class="mdescRight">Track-prefix subscription; accepted list copied.  <a href="structquicr__session__server__callbacks.html#a1e50410e1a5ee0d3748dc021a3d5b305">More...</a><br /></td></tr>
-<tr class="separator:a1e50410e1a5ee0d3748dc021a3d5b305"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:abbc8945c1a52015bd7c854cf4c34d6b3"><td class="memItemLeft" align="right" valign="top"><a class="el" href="quicr_8h.html#a35cbf0d879d086cb7be783ebc8c2467a">quicr_request_reply_t</a>(*&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__session__server__callbacks.html#abbc8945c1a52015bd7c854cf4c34d6b3">subscribe_tracks_received</a> )(<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, const <a class="el" href="quicr_8h.html#ae4f8e1c6eafa27d549b9cfbee77e54f2">quicr_track_namespace_t</a> *prefix_namespace, const <a class="el" href="quicr_8h.html#a02a06a118d9dd4dfbef715223dc43ec2">quicr_subscribe_namespace_attributes_t</a> *attributes, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td></tr>
+<tr class="memdesc:abbc8945c1a52015bd7c854cf4c34d6b3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Inbound track-prefix subscription request.  <a href="structquicr__session__server__callbacks.html#abbc8945c1a52015bd7c854cf4c34d6b3">More...</a><br /></td></tr>
+<tr class="separator:abbc8945c1a52015bd7c854cf4c34d6b3"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a326b9dc3a24ec97f85f2a31f071ec267"><td class="memItemLeft" align="right" valign="top"><a class="el" href="quicr_8h.html#a985e0eabe6bdb8ecf6ede2b0c2c5157b">quicr_subscribe_reply_t</a>(*&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__session__server__callbacks.html#a326b9dc3a24ec97f85f2a31f071ec267">subscribe_received</a> )(<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, uint64_t request_id, const <a class="el" href="quicr_8h.html#a1dc8e31539781d7e466db5a2822a73b4">quicr_full_track_name_t</a> *full_track_name, const <a class="el" href="quicr_8h.html#a7f179238e2c18c9d2d1da317c18c6999">quicr_subscribe_attributes_t</a> *attributes, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td></tr>
 <tr class="memdesc:a326b9dc3a24ec97f85f2a31f071ec267"><td class="mdescLeft">&#160;</td><td class="mdescRight">Inbound track subscription.  <a href="structquicr__session__server__callbacks.html#a326b9dc3a24ec97f85f2a31f071ec267">More...</a><br /></td></tr>
 <tr class="separator:a326b9dc3a24ec97f85f2a31f071ec267"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -453,19 +453,19 @@ Public Attributes</h2></td></tr>
 
 </div>
 </div>
-<a id="a1e50410e1a5ee0d3748dc021a3d5b305"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a1e50410e1a5ee0d3748dc021a3d5b305">&#9670;&nbsp;</a></span>subscribe_tracks_received</h2>
+<a id="abbc8945c1a52015bd7c854cf4c34d6b3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abbc8945c1a52015bd7c854cf4c34d6b3">&#9670;&nbsp;</a></span>subscribe_tracks_received</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname"><a class="el" href="quicr_8h.html#a2336228e2448242b028b50f2efae19ad">quicr_track_namespaces_reply_t</a>(* quicr_session_server_callbacks::subscribe_tracks_received) (<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, const <a class="el" href="quicr_8h.html#ae4f8e1c6eafa27d549b9cfbee77e54f2">quicr_track_namespace_t</a> *prefix_namespace, const <a class="el" href="quicr_8h.html#a02a06a118d9dd4dfbef715223dc43ec2">quicr_subscribe_namespace_attributes_t</a> *attributes, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td>
+          <td class="memname"><a class="el" href="quicr_8h.html#a35cbf0d879d086cb7be783ebc8c2467a">quicr_request_reply_t</a>(* quicr_session_server_callbacks::subscribe_tracks_received) (<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, const <a class="el" href="quicr_8h.html#ae4f8e1c6eafa27d549b9cfbee77e54f2">quicr_track_namespace_t</a> *prefix_namespace, const <a class="el" href="quicr_8h.html#a02a06a118d9dd4dfbef715223dc43ec2">quicr_subscribe_namespace_attributes_t</a> *attributes, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td>
         </tr>
       </table>
 </div><div class="memdoc">
 
-<p>Track-prefix subscription; accepted list copied. </p>
+<p>Inbound track-prefix subscription request. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">session</td><td>Borrowed session handle. </td></tr>

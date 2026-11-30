@@ -1,7 +1,7 @@
 var searchData=
 [
-  ['empty_131',['empty',['../classquicr_1_1TrackNamespace.html#a7eb13451950e95386176d8bf79b64ac6',1,'quicr::TrackNamespace']]],
-  ['empty_132',['Empty',['../classquicr_1_1Cache.html#ac369d83326c2d5afe5102b3f193bf196',1,'quicr::Cache::Empty()'],['../classquicr_1_1DataStorage.html#ae22b9b642c0277b886dc958af0ee07a5',1,'quicr::DataStorage::Empty()'],['../classquicr_1_1SafeQueue.html#a1c3e93418055828b74a51221c23aa5fb',1,'quicr::SafeQueue::Empty()'],['../classquicr_1_1StreamBuffer.html#a6efa5a401183a22f78468f58a53018d8',1,'quicr::StreamBuffer::Empty()']]],
+  ['empty_131',['Empty',['../classquicr_1_1Cache.html#ac369d83326c2d5afe5102b3f193bf196',1,'quicr::Cache::Empty()'],['../classquicr_1_1DataStorage.html#ae22b9b642c0277b886dc958af0ee07a5',1,'quicr::DataStorage::Empty()'],['../classquicr_1_1SafeQueue.html#a1c3e93418055828b74a51221c23aa5fb',1,'quicr::SafeQueue::Empty()'],['../classquicr_1_1StreamBuffer.html#a6efa5a401183a22f78468f58a53018d8',1,'quicr::StreamBuffer::Empty()']]],
+  ['empty_132',['empty',['../classquicr_1_1TrackNamespace.html#a7eb13451950e95386176d8bf79b64ac6',1,'quicr::TrackNamespace']]],
   ['encode_133',['Encode',['../classquicr_1_1messages_1_1FetchObjectSerializationState.html#a412610c824ef8b7c3589c2e318798eae',1,'quicr::messages::FetchObjectSerializationState']]],
   ['encodevalue_134',['EncodeValue',['../classquicr_1_1messages_1_1KeyValuePairs.html#a59556a500f1e468e7e7ffa877783fb67',1,'quicr::messages::KeyValuePairs']]],
   ['encoding_135',['encoding',['../structquicr_1_1messages_1_1ParameterSpec.html#a85d34bfd5dddbd9b1b1ad1676a109e0f',1,'quicr::messages::ParameterSpec']]],

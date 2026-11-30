@@ -15,7 +15,7 @@ var structquicr_1_1Session_1_1ServerCallbacks =
     [ "StatusChanged", "structquicr_1_1Session_1_1ServerCallbacks.html#a0bbaf6e1fe5a02ee9956d19d35f25413", null ],
     [ "SubscribeNamespaceReceived", "structquicr_1_1Session_1_1ServerCallbacks.html#a047b347a120453e734343008d6f1cb18", null ],
     [ "SubscribeReceived", "structquicr_1_1Session_1_1ServerCallbacks.html#a3ce93f51b7d52ffa7e611821e4a46f5b", null ],
-    [ "SubscribeTracksReceived", "structquicr_1_1Session_1_1ServerCallbacks.html#a845df661466001ce9108840d5de2cecb", null ],
+    [ "SubscribeTracksReceived", "structquicr_1_1Session_1_1ServerCallbacks.html#a7fe94b4a574d956db8a940ac2b2f0ea3", null ],
     [ "TrackStatusReceived", "structquicr_1_1Session_1_1ServerCallbacks.html#ab91321513b0d8b88f4e977ee1621bed3", null ],
     [ "UnsubscribeNamespaceReceived", "structquicr_1_1Session_1_1ServerCallbacks.html#a5b9a54479d362a53b87852ff15ad1aa4", null ],
     [ "UnsubscribeReceived", "structquicr_1_1Session_1_1ServerCallbacks.html#a05a9e455793787d8360e0b0c00c76c95", null ]

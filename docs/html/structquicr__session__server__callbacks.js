@@ -12,7 +12,7 @@ var structquicr__session__server__callbacks =
     [ "status_changed", "structquicr__session__server__callbacks.html#aa15e7cb1f1535f790105ed20db5d3113", null ],
     [ "subscribe_namespace_received", "structquicr__session__server__callbacks.html#a64619e9a1e4f75599f94d2b278c7fad2", null ],
     [ "subscribe_received", "structquicr__session__server__callbacks.html#a326b9dc3a24ec97f85f2a31f071ec267", null ],
-    [ "subscribe_tracks_received", "structquicr__session__server__callbacks.html#a1e50410e1a5ee0d3748dc021a3d5b305", null ],
+    [ "subscribe_tracks_received", "structquicr__session__server__callbacks.html#abbc8945c1a52015bd7c854cf4c34d6b3", null ],
     [ "track_status_received", "structquicr__session__server__callbacks.html#ab7d2670a0e6d8c39fbd9caf2642653c4", null ],
     [ "user_data", "structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6", null ]
 ];

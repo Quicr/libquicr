@@ -1,5 +1,6 @@
 var NAVTREEINDEX5 =
 {
+"functions_func.html":[2,3,1],
 "functions_func.html":[2,3,1,0],
 "functions_func_b.html":[2,3,1,1],
 "functions_func_c.html":[2,3,1,2],
@@ -80,8 +81,8 @@ var NAVTREEINDEX5 =
 "hash_8h.html#a5b1daf94b6ece39883143188241fdbb3":[3,0,1,0,3,4,3],
 "hash_8h_source.html":[3,0,1,0,3,4],
 "hierarchy.html":[2,2],
-"index.html":[0],
 "index.html":[],
+"index.html":[0],
 "index.html#autotoc_md1":[0,0],
 "index.html#autotoc_md2":[0,1],
 "joining__fetch__handler_8h.html":[3,0,1,0,1,2],
@@ -248,6 +249,5 @@ var NAVTREEINDEX5 =
 "namespacequicr.html#addc5b4757eb7e5a3545d99b2c2516a06a25d5606fe07425ea73f245c48612c039":[1,0,0,82,0],
 "namespacequicr.html#addc5b4757eb7e5a3545d99b2c2516a06aa2368f8f76249444832423303f1b23a7":[1,0,0,82,2],
 "namespacequicr.html#addc5b4757eb7e5a3545d99b2c2516a06ab714c11518d545c225d456731dab0dd0":[1,0,0,82,1],
-"namespacequicr.html#addc5b4757eb7e5a3545d99b2c2516a06ae033f7151cb68a6eba0551ad2df506eb":[1,0,0,82,5],
-"namespacequicr.html#addc5b4757eb7e5a3545d99b2c2516a06af469e2a5b05d423dd49764004270f117":[1,0,0,82,3]
+"namespacequicr.html#addc5b4757eb7e5a3545d99b2c2516a06ae033f7151cb68a6eba0551ad2df506eb":[1,0,0,82,5]
 };

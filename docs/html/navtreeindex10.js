@@ -1,5 +1,6 @@
 var NAVTREEINDEX10 =
 {
+"structquicr_1_1messages_1_1StreamHeaderSubGroup.html#a388269ab6c845599f980a0b2626ee862":[2,0,0,1,19,1],
 "structquicr_1_1messages_1_1StreamHeaderSubGroup.html#a4c32fc173d32b2a73ec47e51a5e4d01d":[2,0,0,1,19,5],
 "structquicr_1_1messages_1_1StreamHeaderSubGroup.html#a9e14684caf5464d0ce35af394c3bd72c":[2,0,0,1,19,0],
 "structquicr_1_1messages_1_1StreamHeaderSubGroup.html#abe26e67a20f8250e9a418b41c5d38f54":[2,0,0,1,19,2],
@@ -228,7 +229,6 @@ var NAVTREEINDEX10 =
 "structquicr__session__manager__callbacks.html#afdb1d68cdc51579501ac8a23d97aaf96":[2,0,36,1],
 "structquicr__session__server__callbacks.html":[2,0,37],
 "structquicr__session__server__callbacks.html#a11dcef0b4a4564ed6e753c1c6032f9d5":[2,0,37,7],
-"structquicr__session__server__callbacks.html#a1e50410e1a5ee0d3748dc021a3d5b305":[2,0,37,12],
 "structquicr__session__server__callbacks.html#a25f55f412db5d785539b470c0ad57f64":[2,0,37,3],
 "structquicr__session__server__callbacks.html#a31c14bcc874b061df4de4dea44ed4218":[2,0,37,2],
 "structquicr__session__server__callbacks.html#a326b9dc3a24ec97f85f2a31f071ec267":[2,0,37,11],
@@ -240,6 +240,7 @@ var NAVTREEINDEX10 =
 "structquicr__session__server__callbacks.html#a8aa7860c4dfd86976cc1c6bf83729f3e":[2,0,37,0],
 "structquicr__session__server__callbacks.html#aa15e7cb1f1535f790105ed20db5d3113":[2,0,37,9],
 "structquicr__session__server__callbacks.html#ab7d2670a0e6d8c39fbd9caf2642653c4":[2,0,37,13],
+"structquicr__session__server__callbacks.html#abbc8945c1a52015bd7c854cf4c34d6b3":[2,0,37,12],
 "structquicr__session__server__callbacks.html#adecd3d4ce688aca62b8554f96fd4ac5b":[2,0,37,6],
 "structquicr__session__server__callbacks.html#af45c2abc12f69d8673a6363339b90e4a":[2,0,37,5],
 "structquicr__setup__attributes.html":[2,0,38],
@@ -248,6 +249,5 @@ var NAVTREEINDEX10 =
 "structquicr__standalone__fetch__attributes.html#a0552f7409682bd8ec252024f37e64e1e":[2,0,39,0],
 "structquicr__standalone__fetch__attributes.html#a2b9c4f9e798be09e872a4c10431b13e1":[2,0,39,1],
 "structquicr__standalone__fetch__attributes.html#aba69c824e56efaa816d73b8311ef3224":[2,0,39,3],
-"structquicr__standalone__fetch__attributes.html#ad5f2b2209a6a06f96d982f7a381a809e":[2,0,39,4],
-"structquicr__standalone__fetch__attributes.html#ae5270ed554df3a0916a07bbeb85f46b8":[2,0,39,2]
+"structquicr__standalone__fetch__attributes.html#ad5f2b2209a6a06f96d982f7a381a809e":[2,0,39,4]
 };
