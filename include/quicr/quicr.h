@@ -2305,32 +2305,6 @@ extern "C"
                                               size_t* reason_size);
 
     /**
-     * @brief Associate a publish-track handler with this namespace handler; neither object is transferred.
-     *
-     * @param handler Namespace-publish handler.
-     * @param track_handler Publish-track handler to associate.
-     *
-     * @return `OK` when associated; `INVALID_ARGUMENT` for invalid handlers or state; `OUT_OF_MEMORY` if allocation
-     * fails; otherwise `INTERNAL_ERROR`.
-     */
-    QUICR_C_API quicr_status_t
-    quicr_publish_namespace_handler_publish_track(quicr_publish_namespace_handler_t* handler,
-                                                  const quicr_publish_track_handler_t* track_handler);
-
-    /**
-     * @brief Remove a prior publish-track association before destroying either handler.
-     *
-     * @param handler Namespace-publish handler.
-     * @param track_handler Associated publish-track handler.
-     *
-     * @return `OK` when removed; `INVALID_ARGUMENT` for invalid handlers, association, or state; `OUT_OF_MEMORY` if
-     * allocation fails; otherwise `INTERNAL_ERROR`.
-     */
-    QUICR_C_API quicr_status_t
-    quicr_publish_namespace_handler_unpublish_track(quicr_publish_namespace_handler_t* handler,
-                                                    const quicr_publish_track_handler_t* track_handler);
-
-    /**
      * @name Namespace subscription modes
      * @{
      */

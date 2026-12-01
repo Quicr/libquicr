@@ -48,8 +48,6 @@ static quicr_c_api_function_t const kApiFunctions[] = {
     QUICR_C_API_FUNCTION(quicr_publish_namespace_handler_destroy),
     QUICR_C_API_FUNCTION(quicr_publish_namespace_handler_get_error),
     QUICR_C_API_FUNCTION(quicr_publish_namespace_handler_get_status),
-    QUICR_C_API_FUNCTION(quicr_publish_namespace_handler_publish_track),
-    QUICR_C_API_FUNCTION(quicr_publish_namespace_handler_unpublish_track),
     QUICR_C_API_FUNCTION(quicr_publish_response_create),
     QUICR_C_API_FUNCTION(quicr_publish_response_destroy),
     QUICR_C_API_FUNCTION(quicr_publish_response_set_filter),

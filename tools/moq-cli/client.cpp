@@ -830,22 +830,17 @@ DoPublisher(const std::string prefix_str,
         return;
     }
 
-    std::vector<std::weak_ptr<quicr::PublishTrackHandler>> handlers;
+    std::vector<std::shared_ptr<quicr::PublishTrackHandler>> handlers;
     for (const auto& name : names) {
         quicr::FullTrackName full_track_name = quicr::example::MakeFullTrackName(prefix_str, name);
         auto handler = MyPublishTrackHandler::Create(full_track_name, quicr::TrackMode::kStream, 200, 3000);
         handler->SetPublisherPriority(qclient_vars::publisher_priority);
         handlers.push_back(handler);
-        ns_handler->PublishTrack(handler);
+        session->PublishTrack(handler);
     }
 
     std::vector<std::thread> pub_threads;
-    for (const auto& w_handler : handlers) {
-        auto handler = w_handler.lock();
-        if (!handler) {
-            continue;
-        }
-
+    for (const auto& handler : handlers) {
         pub_threads.emplace_back(&PublishWithHandler, session, handler, std::ref(stop));
     }
 
@@ -853,6 +848,9 @@ DoPublisher(const std::string prefix_str,
         thread.join();
     }
 
+    for (const auto& handler : handlers) {
+        session->UnpublishTrack(handler);
+    }
     session->PublishNamespaceDone(ns_handler);
 }
 

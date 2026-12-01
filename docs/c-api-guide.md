@@ -315,11 +315,7 @@ which objects must be published. Destroy the handler after unbinding it.
 
 ## Namespace operations
 
-Create a `quicr_publish_namespace_handler_t` to publish a namespace. It can
-associate application-owned publish-track handlers through
-`quicr_publish_namespace_handler_publish_track()`. The association does not
-transfer C object ownership; call the matching `unpublish_track()` before
-destroying either object.
+Create a `quicr_publish_namespace_handler_t` to publish a namespace.
 
 Namespace subscriptions use `quicr_subscribe_namespace_handler_t`:
 

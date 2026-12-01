@@ -3407,34 +3407,6 @@ extern "C"
         });
     }
 
-    quicr_status_t quicr_publish_namespace_handler_publish_track(quicr_publish_namespace_handler_t* handler,
-                                                                 const quicr_publish_track_handler_t* track_handler)
-    {
-        return SafeCall([&] {
-            if (!handler || !handler->impl || !track_handler || !track_handler->impl) {
-                return QUICR_STATUS_INVALID_ARGUMENT;
-            }
-
-            handler->impl->PublishTrack(track_handler->impl);
-
-            return QUICR_STATUS_OK;
-        });
-    }
-
-    quicr_status_t quicr_publish_namespace_handler_unpublish_track(quicr_publish_namespace_handler_t* handler,
-                                                                   const quicr_publish_track_handler_t* track_handler)
-    {
-        return SafeCall([&] {
-            if (!handler || !handler->impl || !track_handler || !track_handler->impl) {
-                return QUICR_STATUS_INVALID_ARGUMENT;
-            }
-
-            handler->impl->UnPublishTrack(track_handler->impl);
-
-            return QUICR_STATUS_OK;
-        });
-    }
-
     quicr_status_t quicr_subscribe_namespace_handler_create(
       const quicr_subscribe_namespace_handler_callbacks_t* callbacks,
       const quicr_track_namespace_t* prefix,
