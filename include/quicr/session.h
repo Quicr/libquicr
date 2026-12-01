@@ -276,11 +276,10 @@ namespace quicr {
         /**
          * @brief Publish a track namespace
          *
-         * @param ns_handler Namespace handler to use for track related functions and callbacks
-         * @param passive True indicates that PUBLISH_NAMESPACE will not be sent
+         * @param ns_handler Handler for the PUBLISH_NAMESPACE request.
          * @pre @p ns_handler must not be null.
          */
-        void PublishNamespace(std::shared_ptr<PublishNamespaceHandler> ns_handler, bool passive = false);
+        void PublishNamespace(std::shared_ptr<PublishNamespaceHandler> ns_handler);
 
         /**
          * @brief Unpublish track namespace

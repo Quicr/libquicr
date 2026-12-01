@@ -81,10 +81,7 @@ mode for larger objects or when reliable delivery is required.
 all use of that session.
 
 An active `Session` retains its registered handlers with shared ownership.
-Handlers keep a weak reference back to the session. Namespace publish handlers
-also retain the publish-track handlers added to them. A passive
-`PublishNamespaceHandler` is not retained by the session, so the application
-must keep it alive.
+Handlers keep a weak reference back to the session.
 
 Session and transport code synchronize their own connection state, but
 `std::shared_ptr` only manages lifetime. It does not make handler state safe for
@@ -338,13 +335,9 @@ local fetch state.
 Namespace publication and track publication are separate operations.
 
 - `PublishNamespace(handler)` sends `PUBLISH_NAMESPACE`.
-- `PublishNamespace(handler, true)` registers a passive local namespace without
-  sending or retaining a request. The application owns that passive handler.
-- `PublishNamespaceDone(handler)` ends a non-passive namespace request. It does
-  not apply to a passive handler because that handler has no request stream.
-
-`PublishNamespaceHandler` can contain publish-track handlers and route
-`PublishObject()` by track alias.
+- `PublishNamespaceDone(handler)` ends the namespace request.
+- `PublishTrack(handler)` and `UnpublishTrack(handler)` manage each track's
+  publication on its session.
 
 Namespace subscriptions use `SubscribeNamespaceHandler`:
 
@@ -374,8 +367,7 @@ TRACK_STATUS responses are not exposed back to the requesting application.
 
 `SessionManager::AddHandler(session, handler)` and `RemoveHandler()` are
 type-dispatching conveniences for the corresponding publish, subscribe,
-namespace, and fetch session methods. Release passive publish namespace
-handlers directly rather than passing them to `RemoveHandler()`.
+namespace, and fetch session methods.
 
 ## Creating a server
 

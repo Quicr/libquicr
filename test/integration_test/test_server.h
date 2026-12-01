@@ -3,7 +3,6 @@
 
 #pragma once
 
-#include "quicr/handlers/publish_namespace_handler.h"
 #include "quicr/handlers/publish_track_handler.h"
 #include "quicr/handlers/subscribe_track_handler.h"
 #include "quicr/log.h"
@@ -502,14 +501,12 @@ namespace quicr_test {
         std::optional<std::promise<UnsubscribeReceivedDetails>> unsubscribe_received_promise_;
         std::optional<UnsubscribeReceivedDetails::HandlerType> expected_unsubscribe_handler_type_;
         std::map<std::uint64_t, std::set<quicr::StreamClosedFlag>> closed_streams_;
-        std::shared_ptr<quicr::PublishNamespaceHandler> publish_namespace_handler_;
         std::vector<FetchResponseData> fetch_response_data_;
 
         std::vector<quicr::TrackNamespace> known_published_namespaces_;
         std::vector<AvailableTrack> known_published_tracks_;
 
-        std::unordered_map<quicr::TrackNamespace, std::shared_ptr<quicr::PublishNamespaceHandler>>
-          namespace_subscribers_;
+        std::unordered_map<quicr::TrackNamespace, std::weak_ptr<quicr::Session>> namespace_subscribers_;
 
         // Subscriber publish handlers: [track_alias] -> PublishTrackHandler
         std::map<std::uint64_t, std::shared_ptr<TestPublishTrackHandler>> subscribes_;
