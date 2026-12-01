@@ -101,7 +101,7 @@ Public Attributes</h2></td></tr>
 <tr class="memdesc:ae465925a80b0dac40befed1a750b2cbe"><td class="mdescLeft">&#160;</td><td class="mdescRight">Rejection code.  <a href="structquicr__fetch__error.html#ae465925a80b0dac40befed1a750b2cbe">More...</a><br /></td></tr>
 <tr class="separator:ae465925a80b0dac40befed1a750b2cbe"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:af4958071b44ded69cc315498b03f3abe"><td class="memItemLeft" align="right" valign="top">const char *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__fetch__error.html#af4958071b44ded69cc315498b03f3abe">reason</a></td></tr>
-<tr class="memdesc:af4958071b44ded69cc315498b03f3abe"><td class="mdescLeft">&#160;</td><td class="mdescRight">Optional borrowed reason copied before callback return.  <a href="structquicr__fetch__error.html#af4958071b44ded69cc315498b03f3abe">More...</a><br /></td></tr>
+<tr class="memdesc:af4958071b44ded69cc315498b03f3abe"><td class="mdescLeft">&#160;</td><td class="mdescRight">Optional borrowed reason valid through callback return processing.  <a href="structquicr__fetch__error.html#af4958071b44ded69cc315498b03f3abe">More...</a><br /></td></tr>
 <tr class="separator:af4958071b44ded69cc315498b03f3abe"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a8d893b1166f8abed3b8824dfd4b05cad"><td class="memItemLeft" align="right" valign="top">const <a class="el" href="quicr_8h.html#aa370fdb58c730550e5e89b134fb92f7d">quicr_redirect_t</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__fetch__error.html#a8d893b1166f8abed3b8824dfd4b05cad">redirect</a></td></tr>
 <tr class="separator:a8d893b1166f8abed3b8824dfd4b05cad"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -137,7 +137,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Optional borrowed reason copied before callback return. </p>
+<p>Optional borrowed reason valid through callback return processing. </p>
 
 </div>
 </div>
@@ -152,7 +152,7 @@ Public Attributes</h2></td></tr>
         </tr>
       </table>
 </div><div class="memdoc">
-<p>Borrowed redirect copied before callback return. Required exactly when code is <code>QUICR_FETCH_ERROR_REDIRECT</code>. </p>
+<p>Borrowed redirect valid through callback return processing. Required exactly when code is <code>QUICR_FETCH_ERROR_REDIRECT</code>. </p>
 
 </div>
 </div>

@@ -21,5 +21,6 @@ var structquicr__transport__config =
     [ "time_queue_rx_size", "structquicr__transport__config.html#abbc1a26a1c477ca1cc4e4f1a687c729a", null ],
     [ "tls_cert_filename", "structquicr__transport__config.html#a87f83ad47b8243edfe77744a7d9eeaee", null ],
     [ "tls_key_filename", "structquicr__transport__config.html#a8acd345e16c949216636ccdac5a8576d", null ],
+    [ "tls_root_trust_filename", "structquicr__transport__config.html#a56d7b03d569d2b161512ea92caeed1db", null ],
     [ "use_af_xdp", "structquicr__transport__config.html#a0bac85679a9d1274d09a902a8d805866", null ]
 ];

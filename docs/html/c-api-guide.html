@@ -204,29 +204,27 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 <li>Create a detached handler.</li>
 <li>Add it to one live session.</li>
 <li>Use it and receive callbacks.</li>
-<li>Remove it from the session.</li>
 <li>Destroy it.</li>
 </ol>
 <p>C11 callers can use <code>quicr_session_manager_add_handler()</code>, <code>quicr_session_manager_remove_handler()</code>, <code>quicr_track_handler_get_status()</code>, and <code>quicr_track_handler_destroy()</code>. Typed functions provide the same operations for each handler family.</p>
-<p>Registration does not transfer ownership. Destroying a registered handler returns <code>QUICR_STATUS_BUSY</code>. Removal prevents new callbacks, but a callback already in flight may still make destruction return <code>BUSY</code>; return from the callback and retry. A NULL handler can be destroyed successfully.</p>
-<p>Session and handler callbacks may run synchronously on an API caller thread, including while session locks are held, or on a transport notification thread. Callbacks can run concurrently across objects or transports. Return promptly and synchronize shared application state. Do not re-enter operations on the same manager, session, or handler unless a specific API permits it.</p>
-<p>Unless a declaration says otherwise, input bytes and strings are copied before the call returns. <code>user_data</code> is only passed through; keep it valid for the callback table’s documented lifetime.</p>
+<p>Registration does not transfer ownership. Destruction is synchronous and final: it prevents new callbacks, waits for callbacks already in flight, removes or unbinds the handler from its session, and releases the C handle. Destroying NULL is a no-op. Never destroy a handler from one of its own callbacks because synchronous callback draining would deadlock.</p>
+<p>Session and handler callbacks may run synchronously on an API caller thread, including while session locks are held, or on a transport notification thread. Callbacks can run concurrently across objects or transports. Return promptly and synchronize shared application state. Do not re-enter operations on the same manager, session, or handler unless a specific API permits it. Serialize application calls that use the same C handle, especially against destruction.</p>
+<p>Unless a declaration says otherwise, input bytes and strings are copied before the call returns. Handler <code>user_data</code> is application-owned and only passed through. Keep it valid until synchronous handler destruction returns; libquicr never frees it.</p>
 <h2 id="session-callbacks-and-replies">Session callbacks and replies</h2>
 <p>All callback fields are optional. Callback pointer arguments, byte spans, attributes, headers, properties, and metrics are borrowed only until return. Copy anything needed later. Never destroy a callback-owning object from its callback.</p>
-<p>Set the callback table’s <code>user_data</code> field to recover application state. Session callback data must remain valid until <code>session_removed</code> or manager destruction. Handler callback data must remain valid until successful handler destruction.</p>
+<p>Set the callback table’s <code>user_data</code> field to recover application state. Session callback data must remain valid until <code>session_removed</code> or manager destruction. Handler callback data must remain valid until handler destruction returns.</p>
 <p>Setup, publish-namespace, and fetch attributes expose documented fields directly. Publish and subscribe attributes are callback-scoped opaque objects; inspect them with <code>quicr_publish_attributes_*()</code> and <code>quicr_subscribe_attributes_*()</code>. Returned token values, full track names, and track extensions remain borrowed for that callback only.</p>
-<p>Callbacks that answer peer requests return tagged reply structures. Initialize the whole reply and write only the active member:</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true"></a><span class="cf">return</span> (quicr_subscribe_reply_t){</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true"></a>    .result = QUICR_REPLY_RESULT_REJECT,</span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true"></a>    .error = {</span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true"></a>        .code = QUICR_REQUEST_ERROR_UNAUTHORIZED,</span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true"></a>        .reason = <span class="st">&quot;not permitted&quot;</span>,</span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true"></a>    },</span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true"></a>};</span></code></pre></div>
-<p>On <code>ACCEPT</code>, use <code>response</code> for subscribe, fetch, track-status, and track-namespaces replies. On <code>REJECT</code>, use <code>error</code>. Response-less replies use <code>error</code> only when rejecting. Reply strings, nested extensions, and namespace lists are borrowed and copied before the callback returns.</p>
-<p>To redirect a request, reject it with the reply type’s redirect error code and set <code>error.redirect</code>. A NULL or empty <code>connect_uri</code> reuses the current session URI; NULL <code>track_namespace</code> and <code>track_name</code> fields preserve those parts of the original request. Namespace-scoped requests leave <code>track_name</code> NULL.</p>
-<p>An accepted <code>publish_received</code> reply is special. Create its response from a subscribe handler with <code>quicr_publish_response_create()</code>, optionally configure priority, order, filter, forwarding, timeouts, or new-group request ID, and return its pointer as the active <code>response</code> member. The library consumes it synchronously but does not take ownership. Destroy it after the callback returns.</p>
-<p>C reply callbacks are synchronous. The C API does not expose the C++ <code>Reply::Defer()</code> facility, so applications must return a reply before the callback completes.</p>
+<p>Optional publish and subscribe attribute getters return <code>true</code> and write their output only when the value is present. They return <code>false</code> for an absent value or invalid input and leave the output unchanged.</p>
+<p>Callbacks that answer peer requests receive a borrowed <code>quicr_reply_t</code>. Complete it exactly once before returning:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true"></a>(<span class="dt">void</span>)quicr_reply_reject(</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true"></a>    reply,</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true"></a>    QUICR_REQUEST_ERROR_UNAUTHORIZED,</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true"></a>    <span class="st">&quot;not permitted&quot;</span>,</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true"></a>    NULL);</span></code></pre></div>
+<p>Use <code>quicr_reply_accept()</code> for response-less acceptance, or the response-specific accept function for publish, subscribe, fetch, track-status, and namespace-list responses. The responder is callback-scoped and must not be retained or destroyed. Reply strings, redirects, nested extensions, namespace lists, and response objects are currently borrowed through synchronous return processing; their backing must not be callback-local.</p>
+<p>To redirect a request, pass its redirect error code and redirect details to <code>quicr_reply_reject()</code>. A NULL or empty <code>connect_uri</code> reuses the current session URI; NULL <code>track_namespace</code> and <code>track_name</code> fields preserve those parts of the original request. Namespace-scoped requests leave <code>track_name</code> NULL.</p>
+<p>An accepted <code>publish_received</code> reply is special. Create its response from a subscribe handler with <code>quicr_publish_response_create()</code>, optionally configure priority, order, filter, forwarding, timeouts, or new-group request ID, and pass it to <code>quicr_reply_accept_publish()</code>. The library does not take ownership. Destroy it after the callback returns. Keep the subscribe handler alive until the callback returns so native adoption can complete; destroying it earlier invalidates acceptance. After adoption, destroying it synchronously stops callbacks and detaches it from the session.</p>
+<p>C reply callbacks and responders are synchronous. The C API does not expose the C++ <code>Reply::Defer()</code> facility, so applications must complete the responder before the callback returns.</p>
 <h2 id="creating-a-client-session">Creating a client session</h2>
 <p>Initialize configuration, create a manager, and add a client:</p>
 <div class="sourceCode" id="cb5"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true"></a>quicr_session_manager_t *manager = NULL;</span>
@@ -244,6 +242,7 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 <span id="cb5-13"><a href="#cb5-13" aria-hidden="true"></a>quicr_session_manager_add_client(</span>
 <span id="cb5-14"><a href="#cb5-14" aria-hidden="true"></a>    manager, &amp;config, &amp;callbacks, &amp;session);</span></code></pre></div>
 <p>The initializers overwrite the whole structure and initialize nested transport settings. Configuration strings are nullable and borrowed during the add call; the implementation copies or consumes them before returning. Callback tables are also copied.</p>
+<p>Set <code>transport_config.tls_root_trust_filename</code> on clients to verify the relay against a PEM CA bundle. Leaving it NULL or empty disables server certificate and hostname verification. Server configurations must leave it empty.</p>
 <p><code>moq://</code> and <code>moqt://</code> select native QUIC. An <code>https://</code> URI selects WebTransport. Wait for <code>QUICR_SESSION_STATUS_READY</code> before starting track operations. Prefer <code>status_changed</code>; polling <code>quicr_session_get_status()</code> is also supported.</p>
 <h2 id="subscribing-to-a-track">Subscribing to a track</h2>
 <p><code>quicr_filter_t</code> is a tagged union. Set <code>type</code> and only its matching member:</p>
@@ -253,6 +252,7 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 <li><code>QUICR_FILTER_TYPE_TRACK_FILTER</code> uses <code>track</code>, initialized by <code>quicr_track_filter_init()</code>.</li>
 </ul>
 <p>Handler creation copies the filter. Subscription filters select next-group, largest-object, absolute-start, or absolute-range delivery. Track filters carry a property type, track limit, and timeout.</p>
+<p>Inbound subscribe callbacks inspect their callback-scoped filter with <code>quicr_subscribe_attributes_filter()</code>. Namespace and track-prefix callbacks use <code>quicr_subscribe_namespace_attributes_filter_type()</code> and <code>quicr_subscribe_namespace_attributes_filter()</code>.</p>
 <p>Supply only the callbacks the application needs. Received data is borrowed:</p>
 <div class="sourceCode" id="cb6"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true"></a><span class="dt">static</span> <span class="dt">void</span> object_received(<span class="dt">const</span> quicr_object_headers_t *headers,</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true"></a>                            quicr_byte_span_t data,</span>
@@ -274,7 +274,7 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 <span id="cb6-18"><a href="#cb6-18" aria-hidden="true"></a>quicr_session_manager_add_subscribe_track_handler(</span>
 <span id="cb6-19"><a href="#cb6-19" aria-hidden="true"></a>    manager, session, subscriber);</span></code></pre></div>
 <p>The callback table can also receive lifecycle status, metrics, status-only objects, subgroup endings, and raw datagrams. A forwarding subscribe handler adds subgroup-start and encoded-stream-byte callbacks. The C API does not currently expose the C++ partial-object callback.</p>
-<p>Registered subscribe handlers can be paused, resumed, updated, and used for new-group requests. Remove the handler before destroying it.</p>
+<p>Registered subscribe handlers can be paused, resumed, updated, and used for new-group requests. These controls return <code>QUICR_STATUS_NOT_APPLIED</code> when the current state makes the operation a no-op. Destruction removes a registered handler automatically.</p>
 <h2 id="publishing-a-track">Publishing a track</h2>
 <p>Create and register a publish handler, then wait until it can publish:</p>
 <div class="sourceCode" id="cb7"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true"></a>quicr_publish_track_handler_t *publisher = NULL;</span>
@@ -295,10 +295,11 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 <span id="cb8-6"><a href="#cb8-6" aria-hidden="true"></a>    <span class="co">/* Handle API or publication failure. */</span></span>
 <span id="cb8-7"><a href="#cb8-7" aria-hidden="true"></a>}</span></code></pre></div>
 <p>The stream-header properties argument is optional. For stream mode, finish open subgroups with <code>quicr_publish_track_handler_end_subgroup()</code> or <code>quicr_publish_track_handler_end_all_subgroups()</code> before removal when completion matters.</p>
+<p>Publisher priority, object priority, default TTL, and default track mode can be read or changed through the corresponding <code>quicr_publish_track_handler_get_*()</code> and <code>set_*()</code> functions. Serialize these changes with publication and handler callbacks.</p>
 <h2 id="fetch">Fetch</h2>
 <p>A standalone fetch uses <code>quicr_fetch_track_handler_create()</code> with an inclusive start and end range. Fetch handlers receive objects through the same complete object, status-only object, subgroup, datagram, and metrics callbacks as subscribe handlers. Register, remove, and destroy them through the common handler lifecycle.</p>
 <p>Fetch handlers can be paused, resumed, and used for new-group requests. The server session callbacks receive standalone fetches, joining fetches, and fetch cancellations and return synchronous accept-or-reject replies.</p>
-<p>To serve an accepted fetch, create a <code>quicr_publish_fetch_handler_t</code> with the request ID received by <code>standalone_fetch_received</code> or <code>joining_fetch_received</code>. Bind it to that callback’s session with <code>quicr_session_bind_publish_fetch_handler()</code>, publish the requested objects, and call <code>quicr_session_unbind_publish_fetch_handler()</code> to drain queued objects and finish the response stream. The request’s group order determines the order in which objects must be published. Destroy the handler after unbinding it.</p>
+<p>To serve an accepted fetch, create a <code>quicr_publish_fetch_handler_t</code> with the request ID received by <code>standalone_fetch_received</code> or <code>joining_fetch_received</code>. Bind it to that callback’s session with <code>quicr_session_bind_publish_fetch_handler()</code>, publish the requested objects, and call <code>quicr_session_unbind_publish_fetch_handler()</code> to drain queued objects and finish the response stream. The request’s group order determines the order in which objects must be published. Destroying a still-bound handler performs the same unbind synchronously.</p>
 <h2 id="namespace-operations">Namespace operations</h2>
 <p>Create a <code>quicr_publish_namespace_handler_t</code> to publish a namespace.</p>
 <p>Namespace subscriptions use <code>quicr_subscribe_namespace_handler_t</code>:</p>
@@ -308,9 +309,10 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 </ul>
 <p>The callbacks report matching namespaces becoming available or ending. Register, remove, and destroy namespace handlers through the common lifecycle.</p>
 <p>Server callbacks answer inbound namespace publications, namespace-prefix subscriptions, and track-prefix subscriptions. Accepted namespace-list replies are copied before the callback returns.</p>
+<p>Relay implementations can use <code>quicr_session_send_namespace()</code> and <code>quicr_session_send_namespace_done()</code> to notify matching inbound namespace subscribers.</p>
 <h2 id="track-status">Track status</h2>
 <p>Create a <code>quicr_track_status_track_handler_t</code> for a full track name, register it, and wait for its status callback. Read the optional result with <code>quicr_track_status_handler_get_response()</code>. The caller may provide owned <code>quicr_track_extensions_t</code> storage when copied response extensions are needed. Protocol rejection details are available through <code>quicr_track_status_handler_get_error()</code>.</p>
-<p>Receiving peers answer <code>track_status_received</code> with a <code>quicr_track_status_reply_t</code>.</p>
+<p>Receiving peers answer <code>track_status_received</code> with <code>quicr_reply_accept_track_status()</code> or <code>quicr_reply_reject()</code>.</p>
 <h2 id="creating-a-server">Creating a server</h2>
 <p>Initialize a server configuration, provide manager and session callback tables, and add the server transport:</p>
 <div class="sourceCode" id="cb9"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true"></a>quicr_server_config_t config;</span>
@@ -333,30 +335,30 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 <span id="cb9-18"><a href="#cb9-18" aria-hidden="true"></a>quicr_session_manager_add_server(</span>
 <span id="cb9-19"><a href="#cb9-19" aria-hidden="true"></a>    manager, &amp;config, &amp;session_callbacks);</span></code></pre></div>
 <p>Accepted sessions arrive through <code>new_server_session</code>. Server callbacks answer incoming SETUP, SUBSCRIBE, PUBLISH, namespace, fetch, track-status, and group requests. The same callback table may serve several sessions concurrently, so synchronize application state.</p>
+<p>The server table also reports PUBLISH_DONE, UNSUBSCRIBE, PUBLISH_NAMESPACE_DONE, and namespace unsubscription. To relay an accepted publisher, create a publish-track handler and bind it to the inbound request with <code>quicr_session_bind_publish_track_handler()</code>. Use <code>quicr_session_unbind_publish_track_handler()</code> to retain the detached handler for reuse; destruction unbinds it automatically.</p>
 <p>Certificate and key material remain external files. Validate deployed certificates for validity dates, key strength, signature algorithm, hostname/SAN, and the intended trust model.</p>
 <h2 id="metrics-and-errors">Metrics and errors</h2>
 <p>Connection metrics arrive through <code>metrics_sampled</code> in the client and server session callback tables. Publish, subscribe, fetch, and publish-fetch metrics arrive through their handler callback tables. All metric pointers are borrowed for the callback; copy samples that must outlive it.</p>
-<p>Check every fallible call. <code>INVALID_ARGUMENT</code> covers bad pointers, values, or object state. <code>NOT_FOUND</code> is returned only where documented for missing results or live state. <code>BUSY</code> means a handler cannot yet be destroyed. Allocation failures and unexpected C++ exceptions map to <code>OUT_OF_MEMORY</code> and <code>INTERNAL_ERROR</code>.</p>
-<p>Each publish-namespace, subscribe-namespace, and track-status <code>get_error()</code> function copies an error code and optional NUL-terminated reason. Query or retry the reason buffer size like this:</p>
+<p>Check every fallible call. <code>INVALID_ARGUMENT</code> covers bad pointers, values, or object state. <code>NOT_FOUND</code> is returned only where documented for missing results or live state. <code>NOT_APPLIED</code> reports a valid control operation that was a no-op in the current handler state. Allocation failures and unexpected C++ exceptions map to <code>OUT_OF_MEMORY</code> and <code>INTERNAL_ERROR</code>.</p>
+<p>The track-status <code>get_error()</code> function copies an error code and optional NUL-terminated reason. Query or retry the reason buffer size like this:</p>
 <div class="sourceCode" id="cb10"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true"></a>quicr_error_code_t code;</span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true"></a><span class="dt">size_t</span> size = <span class="dv">0</span>;</span>
 <span id="cb10-3"><a href="#cb10-3" aria-hidden="true"></a>quicr_status_t status =</span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true"></a>    quicr_subscribe_namespace_handler_get_error(handler, &amp;code, NULL, &amp;size);</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true"></a>    quicr_track_status_handler_get_error(handler, &amp;code, NULL, &amp;size);</span>
 <span id="cb10-5"><a href="#cb10-5" aria-hidden="true"></a><span class="cf">if</span> (status == QUICR_STATUS_OK &amp;&amp; size != <span class="dv">0</span>) {</span>
 <span id="cb10-6"><a href="#cb10-6" aria-hidden="true"></a>    <span class="dt">char</span> *reason = malloc(size);</span>
-<span id="cb10-7"><a href="#cb10-7" aria-hidden="true"></a>    status = quicr_subscribe_namespace_handler_get_error(</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true"></a>    status = quicr_track_status_handler_get_error(</span>
 <span id="cb10-8"><a href="#cb10-8" aria-hidden="true"></a>        handler, &amp;code, reason, &amp;size);</span>
 <span id="cb10-9"><a href="#cb10-9" aria-hidden="true"></a>    <span class="co">/* BUFFER_TOO_SMALL reports the new required size in size. */</span></span>
 <span id="cb10-10"><a href="#cb10-10" aria-hidden="true"></a>    free(reason);</span>
 <span id="cb10-11"><a href="#cb10-11" aria-hidden="true"></a>}</span></code></pre></div>
-<p>When no protocol error is stored, these getters return <code>QUICR_STATUS_NOT_FOUND</code>. When a reason buffer is supplied, <code>reason_size</code> is both input capacity and output required size, including the terminating NUL.</p>
+<p>When no protocol error is stored, the getter returns <code>QUICR_STATUS_NOT_FOUND</code>. When a reason buffer is supplied, <code>reason_size</code> is both input capacity and output required size, including the terminating NUL.</p>
 <h2 id="shutdown">Shutdown</h2>
 <p><code>quicr_session_goaway()</code> sends GOAWAY with an optional copied replacement URI, a drain timeout, and an optional first-unprocessed request ID. For a cutoff derived from a registered handler, C11 code can call <code>quicr_session_goaway_handler()</code>. Other language modes use the corresponding typed handler function. GOAWAY drains or redirects work; <code>quicr_session_disconnect()</code> explicitly closes the connection.</p>
 <p>Order cleanup so no borrowed object outlives its owner:</p>
 <ol type="1">
 <li>Finish stream subgroups and protocol work when needed.</li>
-<li>Remove every registered handler from its session.</li>
-<li>Destroy handlers, retrying after in-flight callbacks when the result is <code>QUICR_STATUS_BUSY</code>.</li>
+<li>Destroy handlers; destruction removes or unbinds registered handlers and drains their callbacks.</li>
 <li>Destroy publish responses, extension collections, full track names, and namespaces owned by the application.</li>
 <li>Disconnect sessions when an explicit close is required.</li>
 <li>Destroy the manager last.</li>

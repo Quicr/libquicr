@@ -45,6 +45,7 @@ var classquicr_1_1PublishTrackHandler =
     [ "GetBinding", "classquicr_1_1PublishTrackHandler.html#a100537c7b846f971d6980ddb259de05a", null ],
     [ "GetConnection", "classquicr_1_1PublishTrackHandler.html#a06ad7d39dc26879af012f832ca7fa767", null ],
     [ "GetConnectionId", "classquicr_1_1PublishTrackHandler.html#ae243a6d39f28444073ec61bce00f01c5", null ],
+    [ "GetDefaultTrackMode", "classquicr_1_1PublishTrackHandler.html#ac42d7217faa59cd1ec47f2907c4e7563", null ],
     [ "GetDefaultTTL", "classquicr_1_1PublishTrackHandler.html#abc4dd30043e4b43bd0421af122689702", null ],
     [ "GetFullTrackName", "classquicr_1_1PublishTrackHandler.html#aa3685dcc42fbf6b38c093e400a612ec2", null ],
     [ "GetLargestLocation", "classquicr_1_1PublishTrackHandler.html#afceb8d996dfbc2604e7ca67d0a7dc145", null ],

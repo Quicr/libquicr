@@ -109,7 +109,7 @@ Public Attributes</h2></td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Alternate endpoint and track name returned with a redirect rejection. </p>
-<p>All fields are borrowed and copied before callback return. A NULL or empty connect_uri reuses the current session URI. A NULL track_namespace and track_name preserve the corresponding parts of the original request. Namespace-scoped requests must leave track_name NULL. </p>
+<p>All fields are borrowed through synchronous callback return processing. A NULL or empty connect_uri reuses the current session URI. A NULL track_namespace and track_name preserve the corresponding parts of the original request. Namespace-scoped requests must leave track_name NULL. </p>
 </div><h2 class="groupheader">Member Data Documentation</h2>
 <a id="aa1ba1251238201ba9e83a393cfb62820"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#aa1ba1251238201ba9e83a393cfb62820">&#9670;&nbsp;</a></span>connect_uri</h2>

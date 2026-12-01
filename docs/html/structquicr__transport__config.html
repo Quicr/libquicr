@@ -103,6 +103,9 @@ Public Attributes</h2></td></tr>
 <tr class="memitem:a8acd345e16c949216636ccdac5a8576d"><td class="memItemLeft" align="right" valign="top">const char *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__transport__config.html#a8acd345e16c949216636ccdac5a8576d">tls_key_filename</a></td></tr>
 <tr class="memdesc:a8acd345e16c949216636ccdac5a8576d"><td class="mdescLeft">&#160;</td><td class="mdescRight">TLS private-key path; NULL is converted to an empty string.  <a href="structquicr__transport__config.html#a8acd345e16c949216636ccdac5a8576d">More...</a><br /></td></tr>
 <tr class="separator:a8acd345e16c949216636ccdac5a8576d"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a56d7b03d569d2b161512ea92caeed1db"><td class="memItemLeft" align="right" valign="top">const char *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__transport__config.html#a56d7b03d569d2b161512ea92caeed1db">tls_root_trust_filename</a></td></tr>
+<tr class="memdesc:a56d7b03d569d2b161512ea92caeed1db"><td class="mdescLeft">&#160;</td><td class="mdescRight">PEM CA bundle path; NULL or empty disables server verification.  <a href="structquicr__transport__config.html#a56d7b03d569d2b161512ea92caeed1db">More...</a><br /></td></tr>
+<tr class="separator:a56d7b03d569d2b161512ea92caeed1db"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a4326ce8ba40693e4f3880d8594b4135e"><td class="memItemLeft" align="right" valign="top">uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__transport__config.html#a4326ce8ba40693e4f3880d8594b4135e">time_queue_init_queue_size</a></td></tr>
 <tr class="memdesc:a4326ce8ba40693e4f3880d8594b4135e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Initial time-queue capacity; default 1000.  <a href="structquicr__transport__config.html#a4326ce8ba40693e4f3880d8594b4135e">More...</a><br /></td></tr>
 <tr class="separator:a4326ce8ba40693e4f3880d8594b4135e"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -453,7 +456,7 @@ Public Attributes</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Maximum duration in milliseconds; default 2000. </p>
-<dl class="section examples"><dt>Examples</dt><dd><a class="el" href="simple_publish_2main_8c-example.html#a10">simple_publish/main.c</a>, and <a class="el" href="simple_subscribe_2main_8c-example.html#a12">simple_subscribe/main.c</a>.</dd>
+<dl class="section examples"><dt>Examples</dt><dd><a class="el" href="simple_publish_2main_8c-example.html#a9">simple_publish/main.c</a>, and <a class="el" href="simple_subscribe_2main_8c-example.html#a11">simple_subscribe/main.c</a>.</dd>
 </dl>
 
 </div>
@@ -487,7 +490,7 @@ Public Attributes</h2></td></tr>
 </div><div class="memdoc">
 
 <p>TLS certificate path; NULL is converted to an empty string. </p>
-<dl class="section examples"><dt>Examples</dt><dd><a class="el" href="simple_publish_2main_8c-example.html#a11">simple_publish/main.c</a>, and <a class="el" href="simple_subscribe_2main_8c-example.html#a13">simple_subscribe/main.c</a>.</dd>
+<dl class="section examples"><dt>Examples</dt><dd><a class="el" href="simple_publish_2main_8c-example.html#a10">simple_publish/main.c</a>, and <a class="el" href="simple_subscribe_2main_8c-example.html#a12">simple_subscribe/main.c</a>.</dd>
 </dl>
 
 </div>
@@ -505,8 +508,24 @@ Public Attributes</h2></td></tr>
 </div><div class="memdoc">
 
 <p>TLS private-key path; NULL is converted to an empty string. </p>
-<dl class="section examples"><dt>Examples</dt><dd><a class="el" href="simple_publish_2main_8c-example.html#a12">simple_publish/main.c</a>, and <a class="el" href="simple_subscribe_2main_8c-example.html#a14">simple_subscribe/main.c</a>.</dd>
+<dl class="section examples"><dt>Examples</dt><dd><a class="el" href="simple_publish_2main_8c-example.html#a11">simple_publish/main.c</a>, and <a class="el" href="simple_subscribe_2main_8c-example.html#a13">simple_subscribe/main.c</a>.</dd>
 </dl>
+
+</div>
+</div>
+<a id="a56d7b03d569d2b161512ea92caeed1db"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a56d7b03d569d2b161512ea92caeed1db">&#9670;&nbsp;</a></span>tls_root_trust_filename</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">const char* quicr_transport_config::tls_root_trust_filename</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>PEM CA bundle path; NULL or empty disables server verification. </p>
 
 </div>
 </div>

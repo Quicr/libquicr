@@ -98,7 +98,7 @@ $(document).ready(function(){initNavTree('structquicr__publish__track__handler__
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a name="pub-attribs"></a>
 Public Attributes</h2></td></tr>
 <tr class="memitem:a036dff637ea09f91bd8c86e3b50d4c72"><td class="memItemLeft" align="right" valign="top">void *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__publish__track__handler__callbacks.html#a036dff637ea09f91bd8c86e3b50d4c72">user_data</a></td></tr>
-<tr class="memdesc:a036dff637ea09f91bd8c86e3b50d4c72"><td class="mdescLeft">&#160;</td><td class="mdescRight">Opaque callback value.  <a href="structquicr__publish__track__handler__callbacks.html#a036dff637ea09f91bd8c86e3b50d4c72">More...</a><br /></td></tr>
+<tr class="memdesc:a036dff637ea09f91bd8c86e3b50d4c72"><td class="mdescLeft">&#160;</td><td class="mdescRight">Application-owned opaque callback value.  <a href="structquicr__publish__track__handler__callbacks.html#a036dff637ea09f91bd8c86e3b50d4c72">More...</a><br /></td></tr>
 <tr class="separator:a036dff637ea09f91bd8c86e3b50d4c72"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ac908c48e7620eb0e301e1129bdf741ab"><td class="memItemLeft" align="right" valign="top">void(*&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__publish__track__handler__callbacks.html#ac908c48e7620eb0e301e1129bdf741ab">status_changed</a> )(<a class="el" href="quicr_8h.html#a8c70a1ea3e14d053beaddac5699aba2f">quicr_publish_track_handler_t</a> *handler, <a class="el" href="quicr_8h.html#a6d887d0111194cf0f0d4ebebc764ad67">quicr_publish_track_handler_status_t</a> status, void *<a class="el" href="structquicr__publish__track__handler__callbacks.html#a036dff637ea09f91bd8c86e3b50d4c72">user_data</a>)</td></tr>
 <tr class="memdesc:ac908c48e7620eb0e301e1129bdf741ab"><td class="mdescLeft">&#160;</td><td class="mdescRight">Lifecycle transition.  <a href="structquicr__publish__track__handler__callbacks.html#ac908c48e7620eb0e301e1129bdf741ab">More...</a><br /></td></tr>
@@ -112,7 +112,7 @@ Public Attributes</h2></td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Optional callbacks copied at publish-handler creation. </p>
-<p>Callbacks may run synchronously on an API caller thread, including while session locks are held, or on a transport notification thread. They may be concurrent across objects or transports. Callback pointer arguments are borrowed for the call. Do not re-enter manager, session, or handler operations on the same objects unless a specific API explicitly permits it. Never destroy a callback-owning object from its callback. Keep user_data valid from creation until successful destruction. </p>
+<p>Callbacks may run synchronously on an API caller thread, including while session locks are held, or on a transport notification thread. They may be concurrent across objects or transports. Callback pointer arguments are borrowed for the call. Do not re-enter manager, session, or handler operations on the same objects unless a specific API explicitly permits it. Application calls using the same C handle, including destruction, must be serialized. Never destroy a callback-owning object from its callback. The application owns user_data and must keep it valid from creation until synchronous destruction returns; libquicr never frees it. </p>
 </div><h2 class="groupheader">Member Data Documentation</h2>
 <a id="a962efaee23ac963f132b21e2371514ed"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a962efaee23ac963f132b21e2371514ed">&#9670;&nbsp;</a></span>metrics_sampled</h2>
@@ -199,7 +199,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Opaque callback value. </p>
+<p>Application-owned opaque callback value. </p>
 
 </div>
 </div>

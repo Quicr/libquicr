@@ -101,7 +101,7 @@ Public Attributes</h2></td></tr>
 <tr class="memdesc:ae806263748ddbddcfecaf6457f0bb0c4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Rejection code.  <a href="structquicr__request__error.html#ae806263748ddbddcfecaf6457f0bb0c4">More...</a><br /></td></tr>
 <tr class="separator:ae806263748ddbddcfecaf6457f0bb0c4"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ad0b94610629c2c152310c4e251ad246f"><td class="memItemLeft" align="right" valign="top">const char *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__request__error.html#ad0b94610629c2c152310c4e251ad246f">reason</a></td></tr>
-<tr class="memdesc:ad0b94610629c2c152310c4e251ad246f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Optional borrowed UTF-8 reason; NULL means no reason and is copied on return.  <a href="structquicr__request__error.html#ad0b94610629c2c152310c4e251ad246f">More...</a><br /></td></tr>
+<tr class="memdesc:ad0b94610629c2c152310c4e251ad246f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Optional borrowed UTF-8 reason; NULL means no reason.  <a href="structquicr__request__error.html#ad0b94610629c2c152310c4e251ad246f">More...</a><br /></td></tr>
 <tr class="separator:ad0b94610629c2c152310c4e251ad246f"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ac4d680de5b5bcc9477b9c31bf032be04"><td class="memItemLeft" align="right" valign="top">const <a class="el" href="quicr_8h.html#aa370fdb58c730550e5e89b134fb92f7d">quicr_redirect_t</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__request__error.html#ac4d680de5b5bcc9477b9c31bf032be04">redirect</a></td></tr>
 <tr class="separator:ac4d680de5b5bcc9477b9c31bf032be04"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -137,7 +137,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Optional borrowed UTF-8 reason; NULL means no reason and is copied on return. </p>
+<p>Optional borrowed UTF-8 reason; NULL means no reason. </p>
 
 </div>
 </div>
@@ -152,7 +152,7 @@ Public Attributes</h2></td></tr>
         </tr>
       </table>
 </div><div class="memdoc">
-<p>Borrowed redirect copied before callback return. Required exactly when code is <code>QUICR_REQUEST_ERROR_REDIRECT</code>. </p>
+<p>Borrowed redirect valid through callback return processing. Required exactly when code is <code>QUICR_REQUEST_ERROR_REDIRECT</code>. </p>
 
 </div>
 </div>

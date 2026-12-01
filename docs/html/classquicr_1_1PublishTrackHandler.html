@@ -191,6 +191,9 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a0f75935f83071281296396ac7979a83b"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1PublishTrackHandler.html#a0f75935f83071281296396ac7979a83b">SetDefaultTrackMode</a> (const <a class="el" href="namespacequicr.html#a6ed1924889228666b8db0a93bf260048">TrackMode</a> track_mode) noexcept</td></tr>
 <tr class="memdesc:a0f75935f83071281296396ac7979a83b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Changes framing mode for subsequent objects.  <a href="classquicr_1_1PublishTrackHandler.html#a0f75935f83071281296396ac7979a83b">More...</a><br /></td></tr>
 <tr class="separator:a0f75935f83071281296396ac7979a83b"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ac42d7217faa59cd1ec47f2907c4e7563"><td class="memItemLeft" align="right" valign="top"><a class="el" href="namespacequicr.html#a6ed1924889228666b8db0a93bf260048">TrackMode</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1PublishTrackHandler.html#ac42d7217faa59cd1ec47f2907c4e7563">GetDefaultTrackMode</a> () const noexcept</td></tr>
+<tr class="memdesc:ac42d7217faa59cd1ec47f2907c4e7563"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the framing mode used for subsequent objects.  <a href="classquicr_1_1PublishTrackHandler.html#ac42d7217faa59cd1ec47f2907c4e7563">More...</a><br /></td></tr>
+<tr class="separator:ac42d7217faa59cd1ec47f2907c4e7563"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a515f73d7170887b35e56b69c55ece187"><td class="memItemLeft" align="right" valign="top">constexpr std::optional&lt; <a class="el" href="structquicr_1_1messages_1_1StreamHeaderProperties.html">messages::StreamHeaderProperties</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1PublishTrackHandler.html#a515f73d7170887b35e56b69c55ece187">GetStreamMode</a> () const noexcept</td></tr>
 <tr class="memdesc:a515f73d7170887b35e56b69c55ece187"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the current stream mode.  <a href="classquicr_1_1PublishTrackHandler.html#a515f73d7170887b35e56b69c55ece187">More...</a><br /></td></tr>
 <tr class="separator:a515f73d7170887b35e56b69c55ece187"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -907,6 +910,34 @@ template&lt;typename T &gt; </div>
 
 </div>
 </div>
+<a id="ac42d7217faa59cd1ec47f2907c4e7563"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac42d7217faa59cd1ec47f2907c4e7563">&#9670;&nbsp;</a></span>GetDefaultTrackMode()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="namespacequicr.html#a6ed1924889228666b8db0a93bf260048">TrackMode</a> quicr::PublishTrackHandler::GetDefaultTrackMode </td>
+          <td>(</td>
+          <td class="paramname"></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span><span class="mlabel">noexcept</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Gets the framing mode used for subsequent objects. </p>
+<dl class="section return"><dt>Returns</dt><dd>Datagram or subgroup-stream framing mode. </dd></dl>
+
+</div>
+</div>
 <a id="abc4dd30043e4b43bd0421af122689702"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#abc4dd30043e4b43bd0421af122689702">&#9670;&nbsp;</a></span>GetDefaultTTL()</h2>
 
@@ -1388,7 +1419,7 @@ template&lt;typename T &gt; </div>
 </dl>
 <dl class="section note"><dt>Note</dt><dd>The base implementation intentionally does nothing. </dd></dl>
 
-<p>Reimplemented in <a class="el" href="classquicr_1_1TrackStatusHandler.html#ac23a9b31215a3927f6d769c724a150fa">quicr::TrackStatusHandler</a>, <a class="el" href="classquicr_1_1SubscribeNamespaceHandler.html#a2886b9da25260535337c389bb868e89f">quicr::SubscribeNamespaceHandler</a>, and <a class="el" href="classquicr_1_1PublishNamespaceHandler.html#acc4ffeb2bc9089332cbcb5223dbdd889">quicr::PublishNamespaceHandler</a>.</p>
+<p>Reimplemented in <a class="el" href="classquicr_1_1SubscribeNamespaceHandler.html#a4ef6013879ff39766a50eb788465cc26">quicr::SubscribeNamespaceHandler</a>, <a class="el" href="classquicr_1_1PublishNamespaceHandler.html#a7fcc760eba2cf1e3010703255b75638a">quicr::PublishNamespaceHandler</a>, and <a class="el" href="classquicr_1_1TrackStatusHandler.html#ac23a9b31215a3927f6d769c724a150fa">quicr::TrackStatusHandler</a>.</p>
 
 </div>
 </div>
