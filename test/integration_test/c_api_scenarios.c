@@ -572,7 +572,7 @@ server_fetch_object_status_received(const quicr_object_headers_t* headers, void*
 
 static void
 server_standalone_fetch_received(quicr_session_t* session,
-                                 uint64_t request_id,
+                                 quicr_request_info_t request,
                                  const quicr_full_track_name_t* full_track_name,
                                  const quicr_standalone_fetch_attributes_t* attributes,
                                  quicr_reply_t* reply,
@@ -594,9 +594,9 @@ server_standalone_fetch_received(quicr_session_t* session,
     }
 
     const quicr_status_t create_status = quicr_publish_fetch_handler_create(
-      NULL, full_track_name, 0U, request_id, QUICR_GROUP_ORDER_ASCENDING, 1000U, &context->publish_fetch_handler);
+      NULL, full_track_name, 0U, QUICR_GROUP_ORDER_ASCENDING, 1000U, &context->publish_fetch_handler);
     if (create_status != QUICR_STATUS_OK ||
-        quicr_session_bind_publish_fetch_handler(session, context->publish_fetch_handler) != QUICR_STATUS_OK) {
+        quicr_session_bind_publish_fetch_handler(session, request, context->publish_fetch_handler) != QUICR_STATUS_OK) {
         (void)quicr_reply_reject(reply, QUICR_FETCH_ERROR_INTERNAL_ERROR, "failed to bind response", NULL);
         return;
     }
@@ -625,7 +625,7 @@ server_standalone_fetch_received(quicr_session_t* session,
 
 static void
 joining_fetch_rejected(quicr_session_t* session,
-                       uint64_t request_id,
+                       quicr_request_info_t request,
                        const quicr_full_track_name_t* full_track_name,
                        const quicr_joining_fetch_attributes_t* attributes,
                        quicr_reply_t* reply,
@@ -633,7 +633,7 @@ joining_fetch_rejected(quicr_session_t* session,
 {
     quicr_test_joining_server_t* server = user_data;
     (void)session;
-    (void)request_id;
+    (void)request;
     (void)full_track_name;
     (void)attributes;
 
@@ -674,7 +674,7 @@ validate_joining_subscribe_attributes(const quicr_subscribe_attributes_t* attrib
 
 static void
 joining_subscribe_received(quicr_session_t* session,
-                           uint64_t request_id,
+                           quicr_request_info_t request,
                            const quicr_full_track_name_t* full_track_name,
                            const quicr_subscribe_attributes_t* attributes,
                            quicr_reply_t* reply,
@@ -692,14 +692,15 @@ joining_subscribe_received(quicr_session_t* session,
         (void)quicr_reply_reject(reply, QUICR_REQUEST_ERROR_INTERNAL_ERROR, "failed to prepare relay publisher", NULL);
         return;
     }
-    if (quicr_session_bind_publish_track_handler(session, 17U, request_id, server->relay_publish_handler, true) !=
+    if (quicr_session_bind_publish_track_handler(
+          session, request.connection_id, request.request_id, server->relay_publish_handler, true) !=
         QUICR_STATUS_OK) {
         (void)quicr_reply_reject(reply, QUICR_REQUEST_ERROR_INTERNAL_ERROR, "failed to prepare relay publisher", NULL);
         return;
     }
 
     server->relay_session = session;
-    server->relay_request_id = request_id;
+    server->relay_request_id = request.request_id;
     quicr_test_event_signal(server->subscribe_received);
     const quicr_subscribe_response_t response = { 0 };
     (void)quicr_reply_accept_subscribe(reply, &response);
@@ -733,7 +734,7 @@ validate_joining_publish_attributes(const quicr_publish_attributes_t* attributes
 
 static void
 joining_publish_received(quicr_session_t* session,
-                         uint64_t request_id,
+                         quicr_request_info_t request,
                          const quicr_publish_attributes_t* attributes,
                          const quicr_subscribe_namespace_handler_t* handler,
                          quicr_reply_t* reply,
@@ -742,7 +743,7 @@ joining_publish_received(quicr_session_t* session,
     quicr_test_joining_server_t* server = user_data;
     const quicr_full_track_name_t* full_track_name = quicr_publish_attributes_full_track_name(attributes);
     (void)session;
-    (void)request_id;
+    (void)request;
     (void)handler;
 
     if (server == NULL || full_track_name == NULL || !validate_joining_publish_attributes(attributes)) {

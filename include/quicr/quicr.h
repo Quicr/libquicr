@@ -465,6 +465,13 @@ extern "C"
         quicr_group_order_t publisher_default_group_order; ///< Publisher's default group order.
     } quicr_fetch_response_t;
 
+    /** @brief Identity of a request received on a connection. */
+    typedef struct quicr_request_info
+    {
+        uint64_t connection_id; ///< Connection on which the request was received.
+        uint64_t request_id;    ///< Peer request identifier.
+    } quicr_request_info_t;
+
     /** @brief Callback-scoped peer setup attributes. */
     typedef struct quicr_setup_attributes quicr_setup_attributes_t;
 
@@ -750,14 +757,14 @@ extern "C"
          * rejection.
          *
          * @param session Borrowed session handle.
-         * @param request_id Inbound publish request identifier.
+         * @param request Inbound request identity.
          * @param attributes Borrowed publish attributes.
          * @param handler Optional borrowed namespace-subscribe handler valid only for the callback.
          * @param reply Borrowed responder that must be completed before return.
          * @param user_data Callback table's opaque user data.
          */
         void (*publish_received)(quicr_session_t* session,
-                                 uint64_t request_id,
+                                 quicr_request_info_t request,
                                  const quicr_publish_attributes_t* attributes,
                                  const quicr_subscribe_namespace_handler_t* handler,
                                  quicr_reply_t* reply,
@@ -782,14 +789,14 @@ extern "C"
          * @brief Inbound standalone fetch; defaults to rejection.
          *
          * @param session Borrowed session handle.
-         * @param request_id Inbound fetch request identifier.
+         * @param request Inbound request identity.
          * @param full_track_name Borrowed requested full track name.
          * @param attributes Borrowed standalone-fetch attributes.
          * @param reply Borrowed responder that must be completed before return.
          * @param user_data Callback table's opaque user data.
          */
         void (*standalone_fetch_received)(quicr_session_t* session,
-                                          uint64_t request_id,
+                                          quicr_request_info_t request,
                                           const quicr_full_track_name_t* full_track_name,
                                           const quicr_standalone_fetch_attributes_t* attributes,
                                           quicr_reply_t* reply,
@@ -799,14 +806,14 @@ extern "C"
          * @brief Inbound joining fetch; defaults to rejection.
          *
          * @param session Borrowed session handle.
-         * @param request_id Inbound fetch request identifier.
+         * @param request Inbound request identity.
          * @param full_track_name Borrowed requested full track name.
          * @param attributes Borrowed joining-fetch attributes.
          * @param reply Borrowed responder that must be completed before return.
          * @param user_data Callback table's opaque user data.
          */
         void (*joining_fetch_received)(quicr_session_t* session,
-                                       uint64_t request_id,
+                                       quicr_request_info_t request,
                                        const quicr_full_track_name_t* full_track_name,
                                        const quicr_joining_fetch_attributes_t* attributes,
                                        quicr_reply_t* reply,
@@ -816,10 +823,10 @@ extern "C"
          * @brief Inbound fetch cancellation.
          *
          * @param session Borrowed session handle.
-         * @param request_id Cancelled fetch request identifier.
+         * @param request Cancelled request identity.
          * @param user_data Callback table's opaque user data.
          */
-        void (*fetch_cancel_received)(quicr_session_t* session, uint64_t request_id, void* user_data);
+        void (*fetch_cancel_received)(quicr_session_t* session, quicr_request_info_t request, void* user_data);
 
         /**
          * @brief Inbound track-status query.
@@ -838,14 +845,14 @@ extern "C"
          * @brief Inbound track subscription. Same contract as the server callback.
          *
          * @param session Borrowed session handle.
-         * @param request_id Inbound subscribe request identifier.
+         * @param request Inbound request identity.
          * @param full_track_name Borrowed requested full track name.
          * @param attributes Borrowed subscribe attributes.
          * @param reply Borrowed responder that must be completed before return.
          * @param user_data Callback table's opaque user data.
          */
         void (*subscribe_received)(quicr_session_t* session,
-                                   uint64_t request_id,
+                                   quicr_request_info_t request,
                                    const quicr_full_track_name_t* full_track_name,
                                    const quicr_subscribe_attributes_t* attributes,
                                    quicr_reply_t* reply,
@@ -907,14 +914,14 @@ extern "C"
          * @brief Inbound PUBLISH; handler is nullable and callback-scoped.
          *
          * @param session Borrowed session handle.
-         * @param request_id Inbound publish request identifier.
+         * @param request Inbound request identity.
          * @param attributes Borrowed publish attributes.
          * @param handler Optional borrowed namespace-subscribe handler valid only for the callback.
          * @param reply Borrowed responder that must be completed before return.
          * @param user_data Callback table's opaque user data.
          */
         void (*publish_received)(quicr_session_t* session,
-                                 uint64_t request_id,
+                                 quicr_request_info_t request,
                                  const quicr_publish_attributes_t* attributes,
                                  const quicr_subscribe_namespace_handler_t* handler,
                                  quicr_reply_t* reply,
@@ -939,14 +946,14 @@ extern "C"
          * @brief Inbound standalone fetch.
          *
          * @param session Borrowed session handle.
-         * @param request_id Inbound fetch request identifier.
+         * @param request Inbound request identity.
          * @param full_track_name Borrowed requested full track name.
          * @param attributes Borrowed standalone-fetch attributes.
          * @param reply Borrowed responder that must be completed before return.
          * @param user_data Callback table's opaque user data.
          */
         void (*standalone_fetch_received)(quicr_session_t* session,
-                                          uint64_t request_id,
+                                          quicr_request_info_t request,
                                           const quicr_full_track_name_t* full_track_name,
                                           const quicr_standalone_fetch_attributes_t* attributes,
                                           quicr_reply_t* reply,
@@ -956,14 +963,14 @@ extern "C"
          * @brief Inbound joining fetch.
          *
          * @param session Borrowed session handle.
-         * @param request_id Inbound fetch request identifier.
+         * @param request Inbound request identity.
          * @param full_track_name Borrowed requested full track name.
          * @param attributes Borrowed joining-fetch attributes.
          * @param reply Borrowed responder that must be completed before return.
          * @param user_data Callback table's opaque user data.
          */
         void (*joining_fetch_received)(quicr_session_t* session,
-                                       uint64_t request_id,
+                                       quicr_request_info_t request,
                                        const quicr_full_track_name_t* full_track_name,
                                        const quicr_joining_fetch_attributes_t* attributes,
                                        quicr_reply_t* reply,
@@ -973,10 +980,10 @@ extern "C"
          * @brief Inbound fetch cancellation.
          *
          * @param session Borrowed session handle.
-         * @param request_id Cancelled fetch request identifier.
+         * @param request Cancelled request identity.
          * @param user_data Callback table's opaque user data.
          */
-        void (*fetch_cancel_received)(quicr_session_t* session, uint64_t request_id, void* user_data);
+        void (*fetch_cancel_received)(quicr_session_t* session, quicr_request_info_t request, void* user_data);
 
         /**
          * @brief Inbound track-status query.
@@ -1025,14 +1032,14 @@ extern "C"
          * @brief Inbound track subscription.
          *
          * @param session Borrowed session handle.
-         * @param request_id Inbound subscribe request identifier.
+         * @param request Inbound request identity.
          * @param full_track_name Borrowed requested full track name.
          * @param attributes Borrowed subscribe attributes.
          * @param reply Borrowed responder that must be completed before return.
          * @param user_data Callback table's opaque user data.
          */
         void (*subscribe_received)(quicr_session_t* session,
-                                   uint64_t request_id,
+                                   quicr_request_info_t request,
                                    const quicr_full_track_name_t* full_track_name,
                                    const quicr_subscribe_attributes_t* attributes,
                                    quicr_reply_t* reply,
@@ -1811,7 +1818,6 @@ extern "C"
      * @param callbacks Optional callback table.
      * @param ftn Full track name to copy.
      * @param priority Publisher and transport scheduling priority.
-     * @param request_id Identifier from standalone_fetch_received or joining_fetch_received.
      * @param group_order Required ascending or descending object order.
      * @param default_ttl Default object queue lifetime in milliseconds.
      * @param handler Receives the owned handler and is set NULL on failure.
@@ -1823,7 +1829,6 @@ extern "C"
     quicr_publish_fetch_handler_create(const quicr_publish_fetch_handler_callbacks_t* callbacks,
                                        const quicr_full_track_name_t* ftn,
                                        uint8_t priority,
-                                       uint64_t request_id,
                                        quicr_group_order_t group_order,
                                        uint32_t default_ttl,
                                        quicr_publish_fetch_handler_t** handler);
@@ -1882,13 +1887,15 @@ extern "C"
      * @brief Bind a detached publisher to the session that received its FETCH request.
      *
      * @param session Borrowed live session handle.
-     * @param handler Detached publish-fetch handler whose request ID belongs to session.
+     * @param request Identity from standalone_fetch_received or joining_fetch_received.
+     * @param handler Detached publish-fetch handler.
      *
      * @return `OK` when bound; `INVALID_ARGUMENT` for invalid inputs, request ID, registration, or state;
      * `NOT_FOUND` if the session is not live; `OUT_OF_MEMORY` if allocation fails; otherwise `INTERNAL_ERROR`.
      */
     QUICR_C_API quicr_status_t quicr_session_bind_publish_fetch_handler(quicr_session_t* session,
-                                                                        quicr_publish_fetch_handler_t* handler);
+                                                                        quicr_request_info_t request,
+                                                                        const quicr_publish_fetch_handler_t* handler);
 
     /**
      * @brief Unbind a publish-fetch handler, drain queued objects, and finish its response stream.

@@ -378,14 +378,12 @@ namespace quicr {
          * @details The server will create a server publish track handler based on a received subscribe. It will
          *      use this handler to send objects to the subscriber.
          *
-         * @param src_id Connection or peering ID for publisher origin
-         * @param request_id Request ID from the received subscribe
+         * @param request Information from the received subscribe.
          * @param track_handler Server publish track handler
          * @param ephemeral Indicates if persistent state tracking is needed
          * @pre @p track_handler must not be null.
          */
-        void BindPublisherTrack(std::uint64_t src_id,
-                                uint64_t request_id,
+        void BindPublisherTrack(const RequestInfo& request,
                                 const std::shared_ptr<PublishTrackHandler>& track_handler,
                                 bool ephemeral = false);
 
@@ -407,11 +405,11 @@ namespace quicr {
         /**
          * @brief Bind a server fetch publisher track handler
          *
-         * @param request_id The inbound FETCH request identifier.
+         * @param request The inbound FETCH request info.
          * @param track_handler The fetch publisher
          * @pre @p track_handler must not be null.
          */
-        void BindFetchTrack(std::uint64_t request_id, std::shared_ptr<PublishFetchHandler> track_handler);
+        void BindFetchTrack(const RequestInfo& request, std::shared_ptr<PublishFetchHandler> track_handler);
 
         /**
          * @brief Unbind a server fetch publisher track handler
@@ -686,10 +684,7 @@ namespace quicr {
         // Fetch
         /*===================================================================*/
 
-        void ResolveFetch(const std::shared_ptr<Stream>& stream,
-                          uint64_t request_id,
-                          std::optional<messages::GroupOrder> group_order,
-                          const FetchResponse& response);
+        void ResolveFetch(const std::shared_ptr<Stream>& stream, uint64_t request_id, const FetchResponse& response);
 
         bool SendFetch(const std::shared_ptr<Stream>& stream,
                        std::uint64_t request_id,

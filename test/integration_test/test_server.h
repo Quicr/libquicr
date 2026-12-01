@@ -433,11 +433,11 @@ namespace quicr_test {
         }
 
         void PublishNamespaceDoneReceived(const std::shared_ptr<quicr::Session>& session,
-                                          std::uint64_t request_id) override
+                                          const quicr::RequestInfo& request) override
         {
             std::lock_guard lock(state_mutex_);
             if (publish_namespace_done_promise_.has_value()) {
-                publish_namespace_done_promise_->set_value(request_id);
+                publish_namespace_done_promise_->set_value(request.request_id);
                 publish_namespace_done_promise_.reset();
             }
         }
@@ -445,29 +445,29 @@ namespace quicr_test {
         void UnsubscribeNamespaceReceived(const std::shared_ptr<quicr::Session>&,
                                           const quicr::TrackNamespace& prefix_namespace) override;
 
-        void FetchCancelReceived(const std::shared_ptr<quicr::Session>&, std::uint64_t) override {}
+        void FetchCancelReceived(const std::shared_ptr<quicr::Session>&, const quicr::RequestInfo&) override {}
 
         quicr::Reply<const quicr::PublishResponse, quicr::PublishErrorCode> PublishReceived(
           const std::shared_ptr<quicr::Session>& session,
-          std::uint64_t request_id,
+          const quicr::RequestInfo& request,
           const quicr::PublishAttributes& publish_attributes,
           std::weak_ptr<quicr::SubscribeNamespaceHandler> ns_handler) override;
 
         quicr::Reply<const quicr::FetchResponse, quicr::FetchErrorCode> StandaloneFetchReceived(
           const std::shared_ptr<quicr::Session>& session,
-          uint64_t request_id,
+          const quicr::RequestInfo& request,
           const quicr::FullTrackName& track_full_name,
           const quicr::StandaloneFetchAttributes& attrs) override;
 
         quicr::Reply<const quicr::FetchResponse, quicr::FetchErrorCode> JoiningFetchReceived(
           const std::shared_ptr<quicr::Session>& session,
-          uint64_t request_id,
+          const quicr::RequestInfo& request,
           const quicr::FullTrackName& track_full_name,
           const quicr::JoiningFetchAttributes& attrs) override;
 
         quicr::Reply<quicr::SubscribeResponse, quicr::RequestErrorCode> SubscribeReceived(
           const std::shared_ptr<quicr::Session>& session,
-          uint64_t request_id,
+          const quicr::RequestInfo& request,
           const quicr::FullTrackName& track_full_name,
           const quicr::SubscribeAttributes& subscribe_attributes) override;
 
@@ -475,7 +475,8 @@ namespace quicr_test {
           const std::shared_ptr<quicr::Session>& session,
           const quicr::FullTrackName& track_full_name) override;
 
-        void PublishDoneReceived(const std::shared_ptr<quicr::Session>& session, uint64_t request_id) override;
+        void PublishDoneReceived(const std::shared_ptr<quicr::Session>& session,
+                                 const quicr::RequestInfo& request) override;
 
         quicr::Reply<void, quicr::RequestErrorCode> SubscribeTracksReceived(
           const std::shared_ptr<quicr::Session>& session,
@@ -495,7 +496,8 @@ namespace quicr_test {
         quicr::Reply<void, quicr::ErrorCode> NewGroupRequested(const quicr::FullTrackName& track_full_name,
                                                                std::uint64_t group_id) override;
 
-        void UnsubscribeReceived(const std::shared_ptr<quicr::Session>& session, std::uint64_t request_id) override;
+        void UnsubscribeReceived(const std::shared_ptr<quicr::Session>& session,
+                                 const quicr::RequestInfo& request) override;
 
       public:
         std::optional<std::promise<quicr::FullTrackName>> publish_accepted_promise_;

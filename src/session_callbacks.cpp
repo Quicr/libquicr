@@ -14,7 +14,7 @@ namespace quicr {
     void Session::Callbacks::OnStreamClosed(std::uint64_t, StreamClosedFlag) {}
     Reply<const PublishResponse, PublishErrorCode> Session::Callbacks::PublishReceived(
       const std::shared_ptr<Session>&,
-      std::uint64_t,
+      const RequestInfo&,
       const PublishAttributes&,
       std::weak_ptr<SubscribeNamespaceHandler>)
     {
@@ -31,7 +31,7 @@ namespace quicr {
 
     Reply<const FetchResponse, FetchErrorCode> Session::Callbacks::StandaloneFetchReceived(
       const std::shared_ptr<Session>&,
-      std::uint64_t,
+      const RequestInfo&,
       const FullTrackName&,
       const StandaloneFetchAttributes&)
     {
@@ -39,14 +39,14 @@ namespace quicr {
     }
 
     Reply<const FetchResponse, FetchErrorCode> Session::Callbacks::JoiningFetchReceived(const std::shared_ptr<Session>&,
-                                                                                        std::uint64_t,
+                                                                                        const RequestInfo&,
                                                                                         const FullTrackName&,
                                                                                         const JoiningFetchAttributes&)
     {
         return Unexpected<Error<FetchErrorCode>>(FetchErrorCode::kInternalError, "Fetch is not supported");
     }
 
-    void Session::Callbacks::FetchCancelReceived(const std::shared_ptr<Session>&, std::uint64_t) {}
+    void Session::Callbacks::FetchCancelReceived(const std::shared_ptr<Session>&, const RequestInfo&) {}
 
     Reply<TrackStatusResponse, RequestErrorCode> Session::Callbacks::TrackStatusReceived(
       const std::shared_ptr<Session>&,
@@ -56,7 +56,7 @@ namespace quicr {
     }
 
     Reply<SubscribeResponse, RequestErrorCode> Session::Callbacks::SubscribeReceived(const std::shared_ptr<Session>&,
-                                                                                     std::uint64_t,
+                                                                                     const RequestInfo&,
                                                                                      const FullTrackName&,
                                                                                      const SubscribeAttributes&)
     {
@@ -72,7 +72,7 @@ namespace quicr {
     // -- Session::ServerCallbacks ---------------------------------------------------------------
 
     void Session::ServerCallbacks::OnStreamClosed(std::uint64_t, StreamClosedFlag) {}
-    void Session::ServerCallbacks::PublishNamespaceDoneReceived(const std::shared_ptr<Session>&, std::uint64_t) {}
+    void Session::ServerCallbacks::PublishNamespaceDoneReceived(const std::shared_ptr<Session>&, const RequestInfo&) {}
 
     void Session::ServerCallbacks::UnsubscribeNamespaceReceived(const std::shared_ptr<Session>&, const TrackNamespace&)
     {
@@ -93,9 +93,9 @@ namespace quicr {
         return {};
     }
 
-    void Session::ServerCallbacks::UnsubscribeReceived(const std::shared_ptr<Session>&, std::uint64_t) {}
+    void Session::ServerCallbacks::UnsubscribeReceived(const std::shared_ptr<Session>&, const RequestInfo&) {}
 
-    void Session::ServerCallbacks::PublishDoneReceived(const std::shared_ptr<Session>&, std::uint64_t) {}
+    void Session::ServerCallbacks::PublishDoneReceived(const std::shared_ptr<Session>&, const RequestInfo&) {}
 
     Reply<void, ErrorCode> Session::ServerCallbacks::NewGroupRequested(const FullTrackName&, std::uint64_t)
     {

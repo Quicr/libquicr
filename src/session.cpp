@@ -1567,7 +1567,7 @@ namespace quicr {
             // The publisher has closed their request stream (PUBLISH_NAMESPACE_DONE).
             quic_transport_->CloseStream(stream, operation);
             if (auto callbacks = std::dynamic_pointer_cast<ServerCallbacks>(callbacks_)) {
-                callbacks->PublishNamespaceDoneReceived(GetSharedPtr(), request_id);
+                callbacks->PublishNamespaceDoneReceived(GetSharedPtr(), { stream->GetConnectionID(), request_id });
             }
             return;
         }
@@ -1618,14 +1618,14 @@ namespace quicr {
 
         if (const auto callbacks = std::dynamic_pointer_cast<ServerCallbacks>(callbacks_)) {
             if (notify_publish_done) {
-                callbacks->PublishDoneReceived(GetSharedPtr(), request_id);
+                callbacks->PublishDoneReceived(GetSharedPtr(), { stream->GetConnectionID(), request_id });
             }
             if (notify_unsubscribe) {
-                callbacks->UnsubscribeReceived(GetSharedPtr(), request_id);
+                callbacks->UnsubscribeReceived(GetSharedPtr(), { stream->GetConnectionID(), request_id });
             }
         }
         if (notify_fetch_cancel && callbacks_) {
-            callbacks_->FetchCancelReceived(GetSharedPtr(), request_id);
+            callbacks_->FetchCancelReceived(GetSharedPtr(), { stream->GetConnectionID(), request_id });
         }
     }
 
@@ -3623,7 +3623,6 @@ namespace quicr {
 
     void Session::ResolveFetch(const std::shared_ptr<Stream>& stream,
                                uint64_t request_id,
-                               std::optional<messages::GroupOrder> group_order,
                                const FetchResponse& response)
     {
         std::shared_ptr<Request> request;
@@ -3679,8 +3678,7 @@ namespace quicr {
 
     // -- Server Relay Methods --
 
-    void Session::BindPublisherTrack(std::uint64_t src_id,
-                                     uint64_t request_id,
+    void Session::BindPublisherTrack(const RequestInfo& request_info,
                                      const std::shared_ptr<PublishTrackHandler>& track_handler,
                                      bool /*ephemeral*/)
     {
@@ -3702,7 +3700,7 @@ namespace quicr {
                 track_handler->SetTrackAlias(th.track_fullname_hash);
             }
 
-            const auto request = FindRequest({ src_id, request_id });
+            const auto request = FindRequest({ request_info.connection_id, request_info.request_id });
             const auto request_stream = request ? request->GetStream() : nullptr;
             if (!request_stream) {
                 throw std::logic_error("Publisher track is missing its received request stream");
@@ -3769,7 +3767,7 @@ namespace quicr {
         }
     }
 
-    void Session::BindFetchTrack(std::uint64_t request_id, std::shared_ptr<PublishFetchHandler> track_handler)
+    void Session::BindFetchTrack(const RequestInfo& request_info, std::shared_ptr<PublishFetchHandler> track_handler)
     {
         if (!track_handler) {
             throw std::invalid_argument("Handler cannot be null");
@@ -3777,25 +3775,18 @@ namespace quicr {
 
         std::lock_guard lock(state_mutex_);
 
-        std::shared_ptr<Request> request;
-        for (const auto& [key, candidate] : requests) {
-            if (key.second != request_id || candidate->type != Request::Type::kFetch ||
-                candidate->is_locally_initiated || !candidate->handlers.empty()) {
-                continue;
-            }
-            if (request) {
-                QUICR_LOGGER_ERROR(logger_, "Cannot bind ambiguous FETCH request_id: {}", request_id);
-                return;
-            }
-            request = candidate;
-        }
+        const auto request = FindRequest({ request_info.connection_id, request_info.request_id });
         const auto request_stream = request ? request->GetStream() : nullptr;
-        if (!request_stream) {
-            QUICR_LOGGER_ERROR(logger_, "Cannot bind FETCH without its request stream request_id: {}", request_id);
+        if (!request_stream || request->type != Request::Type::kFetch || request->is_locally_initiated ||
+            !request->handlers.empty()) {
+            QUICR_LOGGER_ERROR(
+              logger_, "Cannot bind FETCH without its request stream request_id: {}", request_info.request_id);
             return;
         }
-        QUICR_LOGGER_INFO(
-          logger_, "Publish fetch track conn_id: {} subscribe: {}", request_stream->GetConnectionID(), request_id);
+        QUICR_LOGGER_INFO(logger_,
+                          "Publish fetch track conn_id: {} subscribe: {}",
+                          request_stream->GetConnectionID(),
+                          request_info.request_id);
 
         track_handler->RegisterSession(GetSharedPtr());
         track_handler->SetStatus(PublishFetchHandler::Status::kOk);
@@ -4046,7 +4037,7 @@ namespace quicr {
 
                 callbacks_
                   ->SubscribeReceived(GetSharedPtr(),
-                                      request_id,
+                                      { stream->GetConnectionID(), request_id },
                                       tfn,
                                       {
                                         .priority = priority,
@@ -4781,7 +4772,7 @@ namespace quicr {
                     h->SetPublishDoneStreamCount(stream_count);
                     h->SetStatus(SubscribeTrackHandler::Status::kNotSubscribed);
                     if (auto callbacks = std::dynamic_pointer_cast<ServerCallbacks>(callbacks_)) {
-                        callbacks->PublishDoneReceived(GetSharedPtr(), *request_id);
+                        callbacks->PublishDoneReceived(GetSharedPtr(), { connection->GetID(), *request_id });
                     }
                 }
 
@@ -4883,7 +4874,9 @@ namespace quicr {
                                 .end_location = end_location,
                             };
 
-                            callbacks_->StandaloneFetchReceived(GetSharedPtr(), request_id, tfn, attrs)
+                            callbacks_
+                              ->StandaloneFetchReceived(
+                                GetSharedPtr(), { stream->GetConnectionID(), request_id }, tfn, attrs)
                               .Resolve(quic_transport_, [=, self = GetSharedPtr()](const auto& result) {
                                   if (!self->IsCurrentRequestStream(request_id, stream)) {
                                       return;
@@ -4917,7 +4910,7 @@ namespace quicr {
                                       return;
                                   }
 
-                                  self->ResolveFetch(stream, request_id, group_order, result.value());
+                                  self->ResolveFetch(stream, request_id, result.value());
                               });
                         }
 
@@ -4975,7 +4968,9 @@ namespace quicr {
                                 .joining_start = joining_start,
                             };
 
-                            callbacks_->JoiningFetchReceived(GetSharedPtr(), request_id, tfn, attrs)
+                            callbacks_
+                              ->JoiningFetchReceived(
+                                GetSharedPtr(), { stream->GetConnectionID(), request_id }, tfn, attrs)
                               .Resolve(quic_transport_, [=, self = GetSharedPtr()](const auto& result) {
                                   if (!self->IsCurrentRequestStream(request_id, stream)) {
                                       return;
@@ -5009,7 +5004,7 @@ namespace quicr {
                                       return;
                                   }
 
-                                  self->ResolveFetch(stream, request_id, group_order, result.value());
+                                  self->ResolveFetch(stream, request_id, result.value());
                               });
                         }
                         return true;
@@ -5082,7 +5077,9 @@ namespace quicr {
                 }
 
                 if (callbacks_) {
-                    callbacks_->PublishReceived(GetSharedPtr(), request_id, publish, sub_ns_handler)
+                    callbacks_
+                      ->PublishReceived(
+                        GetSharedPtr(), { stream->GetConnectionID(), request_id }, publish, sub_ns_handler)
                       .Resolve(quic_transport_, [=, self = GetSharedPtr()](const auto& result) {
                           if (!self->IsCurrentRequestStream(request_id, stream)) {
                               return;

@@ -335,6 +335,24 @@ namespace {
     }
 
     template<>
+    quicr_request_info_t ToCType<quicr_request_info_t, RequestInfo>(const RequestInfo& request)
+    {
+        return {
+            .connection_id = request.connection_id,
+            .request_id = request.request_id,
+        };
+    }
+
+    template<>
+    RequestInfo ToCppType<RequestInfo, quicr_request_info_t>(const quicr_request_info_t& request)
+    {
+        return {
+            .connection_id = request.connection_id,
+            .request_id = request.request_id,
+        };
+    }
+
+    template<>
     quicr_publish_attributes ToCType<quicr_publish_attributes, PublishAttributes>(const PublishAttributes& attributes)
     {
         return {
@@ -1629,7 +1647,6 @@ struct quicr_publish_fetch_handler
 {
     std::shared_ptr<PublishFetchHandlerAdapter> impl;
     std::atomic_uint64_t* callback_state{ nullptr };
-    std::uint64_t request_id;
 };
 
 struct quicr_subscribe_track_handler
@@ -1868,14 +1885,15 @@ class SessionCallbacksAdapter : public DerivedSessionCallbacks
 
     Reply<const PublishResponse, PublishErrorCode> PublishReceived(
       const std::shared_ptr<Session>& session,
-      std::uint64_t request_id,
+      const RequestInfo& request,
       const PublishAttributes& attributes,
       std::weak_ptr<SubscribeNamespaceHandler> sub_ns_handler) override
     {
         if (!callbacks.publish_received) {
-            return Session::Callbacks::PublishReceived(session, request_id, attributes, std::move(sub_ns_handler));
+            return Session::Callbacks::PublishReceived(session, request, attributes, std::move(sub_ns_handler));
         }
 
+        const auto c_request = ToCType<quicr_request_info_t>(request);
         const auto c_attributes = ToCType<quicr_publish_attributes>(attributes);
         const auto cpp_handler = sub_ns_handler.lock();
         quicr_subscribe_namespace_handler c_handler{ .impl = cpp_handler };
@@ -1886,7 +1904,7 @@ class SessionCallbacksAdapter : public DerivedSessionCallbacks
                   .session = session,
               };
               callbacks.publish_received(GetSessionHandle(session),
-                                         request_id,
+                                         c_request,
                                          &c_attributes,
                                          cpp_handler ? &c_handler : nullptr,
                                          &reply,
@@ -1934,55 +1952,58 @@ class SessionCallbacksAdapter : public DerivedSessionCallbacks
 
     Reply<const FetchResponse, FetchErrorCode> StandaloneFetchReceived(
       const std::shared_ptr<Session>& session,
-      std::uint64_t request_id,
+      const RequestInfo& request,
       const FullTrackName& full_track_name,
       const StandaloneFetchAttributes& attributes) override
     {
         if (!callbacks.standalone_fetch_received) {
-            return Session::Callbacks::StandaloneFetchReceived(session, request_id, full_track_name, attributes);
+            return Session::Callbacks::StandaloneFetchReceived(session, request, full_track_name, attributes);
         }
 
+        const auto c_request = ToCType<quicr_request_info_t>(request);
         const auto c_full_track_name = ToCType<quicr_full_track_name_t>(full_track_name);
         const auto c_attributes = ToCType<quicr_standalone_fetch_attributes>(attributes);
         return SafeCallback(
           [&] {
               quicr_reply_t reply{ .kind = CReplyKind::kFetch };
               callbacks.standalone_fetch_received(
-                GetSessionHandle(session), request_id, &c_full_track_name, &c_attributes, &reply, callbacks.user_data);
+                GetSessionHandle(session), c_request, &c_full_track_name, &c_attributes, &reply, callbacks.user_data);
               return ToCppType<Reply<const FetchResponse, FetchErrorCode>>(reply);
           },
           CallbackInternalError<FetchErrorCode>());
     }
 
     Reply<const FetchResponse, FetchErrorCode> JoiningFetchReceived(const std::shared_ptr<Session>& session,
-                                                                    std::uint64_t request_id,
+                                                                    const RequestInfo& request,
                                                                     const FullTrackName& full_track_name,
                                                                     const JoiningFetchAttributes& attributes) override
     {
         if (!callbacks.joining_fetch_received) {
-            return Session::Callbacks::JoiningFetchReceived(session, request_id, full_track_name, attributes);
+            return Session::Callbacks::JoiningFetchReceived(session, request, full_track_name, attributes);
         }
 
+        const auto c_request = ToCType<quicr_request_info_t>(request);
         const auto c_full_track_name = ToCType<quicr_full_track_name_t>(full_track_name);
         const auto c_attributes = ToCType<quicr_joining_fetch_attributes>(attributes);
         return SafeCallback(
           [&] {
               quicr_reply_t reply{ .kind = CReplyKind::kFetch };
               callbacks.joining_fetch_received(
-                GetSessionHandle(session), request_id, &c_full_track_name, &c_attributes, &reply, callbacks.user_data);
+                GetSessionHandle(session), c_request, &c_full_track_name, &c_attributes, &reply, callbacks.user_data);
               return ToCppType<Reply<const FetchResponse, FetchErrorCode>>(reply);
           },
           CallbackInternalError<FetchErrorCode>());
     }
 
-    void FetchCancelReceived(const std::shared_ptr<Session>& session, std::uint64_t request_id) override
+    void FetchCancelReceived(const std::shared_ptr<Session>& session, const RequestInfo& request) override
     {
         if (!callbacks.fetch_cancel_received) {
-            return Session::Callbacks::FetchCancelReceived(session, request_id);
+            return Session::Callbacks::FetchCancelReceived(session, request);
         }
 
+        const auto c_request = ToCType<quicr_request_info_t>(request);
         return SafeCallback(
-          [&] { callbacks.fetch_cancel_received(GetSessionHandle(session), request_id, callbacks.user_data); });
+          [&] { callbacks.fetch_cancel_received(GetSessionHandle(session), c_request, callbacks.user_data); });
     }
 
     Reply<TrackStatusResponse, RequestErrorCode> TrackStatusReceived(const std::shared_ptr<Session>& session,
@@ -2004,21 +2025,22 @@ class SessionCallbacksAdapter : public DerivedSessionCallbacks
     }
 
     Reply<SubscribeResponse, RequestErrorCode> SubscribeReceived(const std::shared_ptr<Session>& session,
-                                                                 std::uint64_t request_id,
+                                                                 const RequestInfo& request,
                                                                  const FullTrackName& full_track_name,
                                                                  const SubscribeAttributes& attributes) override
     {
         if (!callbacks.subscribe_received) {
-            return Session::Callbacks::SubscribeReceived(session, request_id, full_track_name, attributes);
+            return Session::Callbacks::SubscribeReceived(session, request, full_track_name, attributes);
         }
 
+        const auto c_request = ToCType<quicr_request_info_t>(request);
         const auto c_full_track_name = ToCType<quicr_full_track_name_t>(full_track_name);
         const auto c_attributes = ToCType<quicr_subscribe_attributes>(attributes);
         return SafeCallback(
           [&] {
               quicr_reply_t reply{ .kind = CReplyKind::kSubscribe };
               callbacks.subscribe_received(
-                GetSessionHandle(session), request_id, &c_full_track_name, &c_attributes, &reply, callbacks.user_data);
+                GetSessionHandle(session), c_request, &c_full_track_name, &c_attributes, &reply, callbacks.user_data);
               return ToCppType<Reply<SubscribeResponse, RequestErrorCode>>(reply);
           },
           CallbackInternalError<RequestErrorCode>());
@@ -2048,25 +2070,29 @@ class ServerCallbacksAdapter final
   public:
     using SessionCallbacksAdapter::SessionCallbacksAdapter;
 
-    void PublishDoneReceived(const std::shared_ptr<Session>& session, std::uint64_t request_id) override
+    void PublishDoneReceived(const std::shared_ptr<Session>& session, const RequestInfo& request) override
     {
         if (callbacks.publish_done_received) {
-            SafeCallback(callbacks.publish_done_received, GetSessionHandle(session), request_id, callbacks.user_data);
+            SafeCallback(
+              callbacks.publish_done_received, GetSessionHandle(session), request.request_id, callbacks.user_data);
         }
     }
 
-    void UnsubscribeReceived(const std::shared_ptr<Session>& session, std::uint64_t request_id) override
+    void UnsubscribeReceived(const std::shared_ptr<Session>& session, const RequestInfo& request) override
     {
         if (callbacks.unsubscribe_received) {
-            SafeCallback(callbacks.unsubscribe_received, GetSessionHandle(session), request_id, callbacks.user_data);
+            SafeCallback(
+              callbacks.unsubscribe_received, GetSessionHandle(session), request.request_id, callbacks.user_data);
         }
     }
 
-    void PublishNamespaceDoneReceived(const std::shared_ptr<Session>& session, std::uint64_t request_id) override
+    void PublishNamespaceDoneReceived(const std::shared_ptr<Session>& session, const RequestInfo& request) override
     {
         if (callbacks.publish_namespace_done_received) {
-            SafeCallback(
-              callbacks.publish_namespace_done_received, GetSessionHandle(session), request_id, callbacks.user_data);
+            SafeCallback(callbacks.publish_namespace_done_received,
+                         GetSessionHandle(session),
+                         request.request_id,
+                         callbacks.user_data);
         }
     }
 
@@ -3702,7 +3728,7 @@ extern "C"
 
             EnableCallbacks(*handler->callback_state);
             try {
-                session_impl->BindPublisherTrack(src_id, request_id, handler->impl, ephemeral);
+                session_impl->BindPublisherTrack({ src_id, request_id }, handler->impl, ephemeral);
             } catch (...) {
                 if (!handler->impl->IsRegistered()) {
                     DisableCallbacks(*handler->callback_state);
@@ -3752,7 +3778,6 @@ extern "C"
     quicr_status_t quicr_publish_fetch_handler_create(const quicr_publish_fetch_handler_callbacks_t* callbacks,
                                                       const quicr_full_track_name_t* ftn,
                                                       uint8_t priority,
-                                                      uint64_t request_id,
                                                       quicr_group_order_t group_order,
                                                       uint32_t default_ttl,
                                                       quicr_publish_fetch_handler_t** handler)
@@ -3764,7 +3789,6 @@ extern "C"
 
             *handler = nullptr;
             auto result = std::make_unique<quicr_publish_fetch_handler_t>();
-            result->request_id = request_id;
             result->impl = std::make_shared<PublishFetchHandlerAdapter>(
               result.get(),
               callbacks ? *callbacks : quicr_publish_fetch_handler_callbacks_t{},
@@ -3823,7 +3847,8 @@ extern "C"
     }
 
     quicr_status_t quicr_session_bind_publish_fetch_handler(quicr_session_t* session,
-                                                            quicr_publish_fetch_handler_t* handler)
+                                                            quicr_request_info_t request,
+                                                            const quicr_publish_fetch_handler_t* handler)
     {
         return SafeCall([&] {
             if (!session || !handler || !handler->impl || !handler->callback_state) {
@@ -3841,7 +3866,7 @@ extern "C"
 
             EnableCallbacks(*handler->callback_state);
             try {
-                session_impl->BindFetchTrack(handler->request_id, handler->impl);
+                session_impl->BindFetchTrack(ToCppType<RequestInfo>(request), handler->impl);
             } catch (...) {
                 if (!handler->impl->IsRegistered()) {
                     DisableCallbacks(*handler->callback_state);
