@@ -140,6 +140,9 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:ab91321513b0d8b88f4e977ee1621bed3"><td class="memItemLeft" align="right" valign="top">virtual <a class="el" href="classquicr_1_1Reply.html">Reply</a>&lt; <a class="el" href="structquicr_1_1TrackStatusResponse.html">TrackStatusResponse</a>, <a class="el" href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0a">RequestErrorCode</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1Session_1_1Callbacks.html#ab91321513b0d8b88f4e977ee1621bed3">TrackStatusReceived</a> (const std::shared_ptr&lt; <a class="el" href="classquicr_1_1Session.html">Session</a> &gt; &amp;session, const <a class="el" href="structquicr_1_1FullTrackName.html">FullTrackName</a> &amp;track_full_name)</td></tr>
 <tr class="memdesc:ab91321513b0d8b88f4e977ee1621bed3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Callback notification for track status message received.  <a href="structquicr_1_1Session_1_1Callbacks.html#ab91321513b0d8b88f4e977ee1621bed3">More...</a><br /></td></tr>
 <tr class="separator:ab91321513b0d8b88f4e977ee1621bed3"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a3ac572ef55d3fb8fb45359d29f53aad6"><td class="memItemLeft" align="right" valign="top">virtual <a class="el" href="classquicr_1_1Reply.html">Reply</a>&lt; <a class="el" href="structquicr_1_1SubscribeResponse.html">SubscribeResponse</a>, <a class="el" href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0a">RequestErrorCode</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1Session_1_1Callbacks.html#a3ac572ef55d3fb8fb45359d29f53aad6">SubscribeReceived</a> (const std::shared_ptr&lt; <a class="el" href="classquicr_1_1Session.html">Session</a> &gt; &amp;session, std::uint64_t request_id, const <a class="el" href="structquicr_1_1FullTrackName.html">FullTrackName</a> &amp;track_full_name, const <a class="el" href="structquicr_1_1SubscribeAttributes.html">SubscribeAttributes</a> &amp;subscribe_attributes)</td></tr>
+<tr class="memdesc:a3ac572ef55d3fb8fb45359d29f53aad6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Callback notification for a new subscribe received.  <a href="structquicr_1_1Session_1_1Callbacks.html#a3ac572ef55d3fb8fb45359d29f53aad6">More...</a><br /></td></tr>
+<tr class="separator:a3ac572ef55d3fb8fb45359d29f53aad6"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Callback interface for session events common to both client and server mode. </p>
@@ -645,6 +648,67 @@ Public Member Functions</h2></td></tr>
   </table>
   </dd>
 </dl>
+
+</div>
+</div>
+<a id="a3ac572ef55d3fb8fb45359d29f53aad6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3ac572ef55d3fb8fb45359d29f53aad6">&#9670;&nbsp;</a></span>SubscribeReceived()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual <a class="el" href="classquicr_1_1Reply.html">Reply</a>&lt;<a class="el" href="structquicr_1_1SubscribeResponse.html">SubscribeResponse</a>, <a class="el" href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0a">RequestErrorCode</a>&gt; quicr::Session::Callbacks::SubscribeReceived </td>
+          <td>(</td>
+          <td class="paramtype">const std::shared_ptr&lt; <a class="el" href="classquicr_1_1Session.html">Session</a> &gt; &amp;&#160;</td>
+          <td class="paramname"><em>session</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::uint64_t&#160;</td>
+          <td class="paramname"><em>request_id</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="structquicr_1_1FullTrackName.html">FullTrackName</a> &amp;&#160;</td>
+          <td class="paramname"><em>track_full_name</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="structquicr_1_1SubscribeAttributes.html">SubscribeAttributes</a> &amp;&#160;</td>
+          <td class="paramname"><em>subscribe_attributes</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Callback notification for a new subscribe received. </p>
+<p>Called in both client and server mode. To serve the subscription, call <code><a class="el" href="classquicr_1_1Session.html#a4f768b4ab799855083276de4159ea5d6" title="Bind a server publish track handler based on a subscribe.">BindPublisherTrack()</a></code> inside this callback, or before completing a deferred reply. The session sends SUBSCRIBE_OK from the returned <code><a class="el" href="structquicr_1_1SubscribeResponse.html" title="Response to a received SUBSCRIBE.">SubscribeResponse</a></code>, unless <code>is_publisher_initiated</code> is set. Returning an error sends REQUEST_ERROR. The session does not fill in expires or track properties; put those on the response when they should be advertised. Defaults to accepting with an empty <code><a class="el" href="structquicr_1_1SubscribeResponse.html" title="Response to a received SUBSCRIBE.">SubscribeResponse</a></code>.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">request_id</td><td>Request ID received </td></tr>
+    <tr><td class="paramname">session</td><td><a class="el" href="classquicr_1_1Session.html" title="MoQ Session endpoint supporting connection-explicit operations.">Session</a> that received the request. </td></tr>
+    <tr><td class="paramname">track_full_name</td><td>Track full name </td></tr>
+    <tr><td class="paramname">subscribe_attributes</td><td>Subscribe attributes received </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>Immediate or deferred subscribe response, or rejection reason. </dd></dl>
 
 </div>
 </div>

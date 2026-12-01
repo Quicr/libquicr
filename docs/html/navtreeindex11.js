@@ -1,5 +1,6 @@
 var NAVTREEINDEX11 =
 {
+"structquicr__subscribe__namespace__handler__callbacks.html":[2,0,41],
 "structquicr__subscribe__namespace__handler__callbacks.html#a2b953cb760db85dd97e71f4b83c31291":[2,0,41,1],
 "structquicr__subscribe__namespace__handler__callbacks.html#ae4411832647256eee78d887eb4f5b8af":[2,0,41,3],
 "structquicr__subscribe__namespace__handler__callbacks.html#aed4c4fc19e3036cfaafcf74d6c882f46":[2,0,41,2],

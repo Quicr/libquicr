@@ -10,6 +10,6 @@ var structquicr_1_1Session_1_1ClientCallbacks =
     [ "SetupReceived", "structquicr_1_1Session_1_1ClientCallbacks.html#a47c5c4100bf0c3b32652384ba6c2f54a", null ],
     [ "StandaloneFetchReceived", "structquicr_1_1Session_1_1ClientCallbacks.html#ab2c89f5b6c0785c0f6a5f52c576e0028", null ],
     [ "StatusChanged", "structquicr_1_1Session_1_1ClientCallbacks.html#a0bbaf6e1fe5a02ee9956d19d35f25413", null ],
-    [ "TrackStatusReceived", "structquicr_1_1Session_1_1ClientCallbacks.html#ab91321513b0d8b88f4e977ee1621bed3", null ],
-    [ "UnpublishedSubscribeReceived", "structquicr_1_1Session_1_1ClientCallbacks.html#a7fb1f92b0af60277636152fd615390e7", null ]
+    [ "SubscribeReceived", "structquicr_1_1Session_1_1ClientCallbacks.html#a3ac572ef55d3fb8fb45359d29f53aad6", null ],
+    [ "TrackStatusReceived", "structquicr_1_1Session_1_1ClientCallbacks.html#ab91321513b0d8b88f4e977ee1621bed3", null ]
 ];

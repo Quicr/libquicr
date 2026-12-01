@@ -245,9 +245,9 @@ var NAVTREEINDEX8 =
 "structquicr_1_1Session_1_1Callbacks.html#a0bbaf6e1fe5a02ee9956d19d35f25413":[2,0,0,49,0,9],
 "structquicr_1_1Session_1_1Callbacks.html#a16c8538aabf8587bdcce2b69e1762f3b":[2,0,0,49,0,3],
 "structquicr_1_1Session_1_1Callbacks.html#a2ba5531e39e38f31c8227293e9c76431":[2,0,0,49,0,4],
+"structquicr_1_1Session_1_1Callbacks.html#a3ac572ef55d3fb8fb45359d29f53aad6":[2,0,0,49,0,10],
 "structquicr_1_1Session_1_1Callbacks.html#a47c5c4100bf0c3b32652384ba6c2f54a":[2,0,0,49,0,7],
 "structquicr_1_1Session_1_1Callbacks.html#a5d63592b3c58052a1387e414934c64a6":[2,0,0,49,0,1],
 "structquicr_1_1Session_1_1Callbacks.html#a7dbf8b73fd7a1b270f07bfa52a2d0e5d":[2,0,0,49,0,2],
-"structquicr_1_1Session_1_1Callbacks.html#ab2c89f5b6c0785c0f6a5f52c576e0028":[2,0,0,49,0,8],
-"structquicr_1_1Session_1_1Callbacks.html#ab91321513b0d8b88f4e977ee1621bed3":[2,0,0,49,0,10]
+"structquicr_1_1Session_1_1Callbacks.html#ab2c89f5b6c0785c0f6a5f52c576e0028":[2,0,0,49,0,8]
 };

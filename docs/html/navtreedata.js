@@ -77,9 +77,9 @@ var NAVTREEINDEX =
 "namespacequicr.html#afa08da627c4aa379f61774da6ba93b61a48c50422b1c29cab752a33584ff6e112",
 "parameters_8h.html#a2947177aa07039fc26c47a7a25327eeaac22fba5d669abccb77d79a2f2e319a59",
 "quicr_8h.html#af0efaa1df4fc320f494e3ff0963b3eae",
-"structquicr_1_1Session_1_1Callbacks.html#abda3b8ff4bb6b2a4b9929931f4cb5d20",
-"structquicr_1_1messages_1_1StreamSubGroupObject.html#a99af2244cbbe615f12621360c2728248",
-"structquicr__subscribe__namespace__handler__callbacks.html#a2b953cb760db85dd97e71f4b83c31291"
+"structquicr_1_1Session_1_1Callbacks.html#ab91321513b0d8b88f4e977ee1621bed3",
+"structquicr_1_1messages_1_1StreamSubGroupObject.html#a9462eb635f25ad7e455da1a3c924f469",
+"structquicr__subscribe__namespace__handler__callbacks.html"
 ];
 
 var SYNCONMSG = 'click to disable panel synchronisation';

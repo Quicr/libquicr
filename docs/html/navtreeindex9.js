@@ -1,5 +1,6 @@
 var NAVTREEINDEX9 =
 {
+"structquicr_1_1Session_1_1Callbacks.html#ab91321513b0d8b88f4e977ee1621bed3":[2,0,0,49,0,11],
 "structquicr_1_1Session_1_1Callbacks.html#abda3b8ff4bb6b2a4b9929931f4cb5d20":[2,0,0,49,0,5],
 "structquicr_1_1Session_1_1Callbacks.html#ac46ab43090a52d86cad87f2a49cfa152":[2,0,0,49,0,0],
 "structquicr_1_1Session_1_1Callbacks.html#ac78a06ce4a7748c6aae0634eca7f5e3a":[2,0,0,49,0,6],
@@ -7,13 +8,13 @@ var NAVTREEINDEX9 =
 "structquicr_1_1Session_1_1ClientCallbacks.html#a0bbaf6e1fe5a02ee9956d19d35f25413":[2,0,0,49,1,9],
 "structquicr_1_1Session_1_1ClientCallbacks.html#a16c8538aabf8587bdcce2b69e1762f3b":[2,0,0,49,1,3],
 "structquicr_1_1Session_1_1ClientCallbacks.html#a2ba5531e39e38f31c8227293e9c76431":[2,0,0,49,1,4],
+"structquicr_1_1Session_1_1ClientCallbacks.html#a3ac572ef55d3fb8fb45359d29f53aad6":[2,0,0,49,1,10],
 "structquicr_1_1Session_1_1ClientCallbacks.html#a47c5c4100bf0c3b32652384ba6c2f54a":[2,0,0,49,1,7],
 "structquicr_1_1Session_1_1ClientCallbacks.html#a5d63592b3c58052a1387e414934c64a6":[2,0,0,49,1,1],
 "structquicr_1_1Session_1_1ClientCallbacks.html#a7dbf8b73fd7a1b270f07bfa52a2d0e5d":[2,0,0,49,1,2],
-"structquicr_1_1Session_1_1ClientCallbacks.html#a7fb1f92b0af60277636152fd615390e7":[2,0,0,49,1,11],
 "structquicr_1_1Session_1_1ClientCallbacks.html#a893d2c9c2c4fae079f960c605fec1df4":[2,0,0,49,1,0],
 "structquicr_1_1Session_1_1ClientCallbacks.html#ab2c89f5b6c0785c0f6a5f52c576e0028":[2,0,0,49,1,8],
-"structquicr_1_1Session_1_1ClientCallbacks.html#ab91321513b0d8b88f4e977ee1621bed3":[2,0,0,49,1,10],
+"structquicr_1_1Session_1_1ClientCallbacks.html#ab91321513b0d8b88f4e977ee1621bed3":[2,0,0,49,1,11],
 "structquicr_1_1Session_1_1ClientCallbacks.html#abda3b8ff4bb6b2a4b9929931f4cb5d20":[2,0,0,49,1,5],
 "structquicr_1_1Session_1_1ClientCallbacks.html#ac78a06ce4a7748c6aae0634eca7f5e3a":[2,0,0,49,1,6],
 "structquicr_1_1Session_1_1ConnectionRemoteInfo.html":[2,0,0,49,2],
@@ -24,7 +25,7 @@ var NAVTREEINDEX9 =
 "structquicr_1_1Session_1_1ServerCallbacks.html#a05a9e455793787d8360e0b0c00c76c95":[2,0,0,49,3,18],
 "structquicr_1_1Session_1_1ServerCallbacks.html#a0bbaf6e1fe5a02ee9956d19d35f25413":[2,0,0,49,3,12],
 "structquicr_1_1Session_1_1ServerCallbacks.html#a16c8538aabf8587bdcce2b69e1762f3b":[2,0,0,49,3,3],
-"structquicr_1_1Session_1_1ServerCallbacks.html#a3ce93f51b7d52ffa7e611821e4a46f5b":[2,0,0,49,3,14],
+"structquicr_1_1Session_1_1ServerCallbacks.html#a3ac572ef55d3fb8fb45359d29f53aad6":[2,0,0,49,3,14],
 "structquicr_1_1Session_1_1ServerCallbacks.html#a47c5c4100bf0c3b32652384ba6c2f54a":[2,0,0,49,3,10],
 "structquicr_1_1Session_1_1ServerCallbacks.html#a5b9a54479d362a53b87852ff15ad1aa4":[2,0,0,49,3,17],
 "structquicr_1_1Session_1_1ServerCallbacks.html#a5d63592b3c58052a1387e414934c64a6":[2,0,0,49,3,1],
@@ -248,6 +249,5 @@ var NAVTREEINDEX9 =
 "structquicr_1_1messages_1_1StreamHeaderSubGroup.html#abe26e67a20f8250e9a418b41c5d38f54":[2,0,0,1,19,2],
 "structquicr_1_1messages_1_1StreamSubGroupObject.html":[2,0,0,1,20],
 "structquicr_1_1messages_1_1StreamSubGroupObject.html#a419a0537f00222d6ded33ba5769eb5fe":[2,0,0,1,20,5],
-"structquicr_1_1messages_1_1StreamSubGroupObject.html#a7851e844a9202c1909e7b3974000e503":[2,0,0,1,20,3],
-"structquicr_1_1messages_1_1StreamSubGroupObject.html#a9462eb635f25ad7e455da1a3c924f469":[2,0,0,1,20,2]
+"structquicr_1_1messages_1_1StreamSubGroupObject.html#a7851e844a9202c1909e7b3974000e503":[2,0,0,1,20,3]
 };
