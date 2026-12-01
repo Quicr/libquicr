@@ -167,6 +167,9 @@ TestServer::SubscribeReceived(const std::shared_ptr<quicr::Session>& session,
 
     SubscribeResponse response;
     response.is_publisher_initiated = subscribe_attributes.is_publisher_initiated;
+    response.expires = std::chrono::milliseconds(0);
+    response.track_properties.Add(messages::ExtensionType::kDefaultPublisherPriority, 1);
+    response.track_properties.Add(messages::ExtensionType::kDynamicGroups, true);
     return response;
 }
 

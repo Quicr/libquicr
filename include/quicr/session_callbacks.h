@@ -257,33 +257,39 @@ namespace quicr {
         virtual Reply<TrackStatusResponse, RequestErrorCode> TrackStatusReceived(
           const std::shared_ptr<Session>& session,
           const FullTrackName& track_full_name);
+
+        /**
+         * @brief Callback notification for a new subscribe received
+         *
+         * @details Called in both client and server mode. To serve the subscription, call
+         *      `BindPublisherTrack()` inside this callback, or before completing a deferred reply.
+         *      The session sends SUBSCRIBE_OK from the returned `SubscribeResponse`, unless
+         *      `is_publisher_initiated` is set. Returning an error sends REQUEST_ERROR. The session
+         *      does not fill in expires or track properties; put those on the response when they
+         *      should be advertised. Defaults to accepting with an empty `SubscribeResponse`.
+         *
+         * @param request_id Request ID received
+         * @param session Session that received the request.
+         * @param track_full_name Track full name
+         * @param subscribe_attributes Subscribe attributes received
+         * @return Immediate or deferred subscribe response, or rejection reason.
+         */
+        virtual Reply<SubscribeResponse, RequestErrorCode> SubscribeReceived(
+          const std::shared_ptr<Session>& session,
+          std::uint64_t request_id,
+          const FullTrackName& track_full_name,
+          const SubscribeAttributes& subscribe_attributes);
     };
 
     /**
      * @brief Callback interface for session events specific to client mode
+     *
+     * @details Inbound SUBSCRIBE is reported through `Callbacks::SubscribeReceived()` in both modes.
      */
     struct Session::ClientCallbacks : public Session::Callbacks
     {
         /// @brief Destroy the client callback interface.
         virtual ~ClientCallbacks() = default;
-
-        /**
-         * @brief Callback notification for new subscribe received that doesn't match an existing publish track
-         *
-         * @details Client mode only. When a new subscribe is received that doesn't match any existing publish
-         *      track, this method signals the application that there is a new subscribe full track name. The
-         *      application should `PublishTrack()` within this callback (or afterwards).
-         *
-         *      Defaults to accepting.
-         *
-         * @param track_full_name Track full name
-         * @param session Session that received the request.
-         * @param subscribe_attributes Subscribe attributes received
-         * @return Immediate or deferred acceptance, or rejection reason.
-         */
-        virtual Reply<void, ErrorCode> UnpublishedSubscribeReceived(const std::shared_ptr<Session>& session,
-                                                                    const FullTrackName& track_full_name,
-                                                                    const SubscribeAttributes& subscribe_attributes);
     };
 
     /**
@@ -331,23 +337,6 @@ namespace quicr {
         virtual Reply<void, RequestErrorCode> SubscribeTracksReceived(const std::shared_ptr<Session>& session,
                                                                       const TrackNamespace& prefix_namespace,
                                                                       const SubscribeNamespaceAttributes& attributes);
-
-        /**
-         * @brief Callback notification for new subscribe received
-         *
-         * @details Server mode only. Defaults to accepting with an empty `SubscribeResponse`.
-         *
-         * @param request_id Request ID received
-         * @param session Session that received the request.
-         * @param track_full_name Track full name
-         * @param subscribe_attributes Subscribe attributes received
-         * @return Immediate or deferred subscribe response, or rejection reason.
-         */
-        virtual Reply<SubscribeResponse, RequestErrorCode> SubscribeReceived(
-          const std::shared_ptr<Session>& session,
-          std::uint64_t request_id,
-          const FullTrackName& track_full_name,
-          const SubscribeAttributes& subscribe_attributes);
 
         /**
          * @brief New group requested received by a subscription
