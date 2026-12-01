@@ -4,117 +4,65 @@
 #pragma once
 
 #include "quicr/errors.h"
-#include "quicr/handlers/publish_track_handler.h"
+#include "quicr/handlers/track_handler.h"
 #include "quicr/track_name.h"
 
-#include <map>
 #include <memory>
 
 namespace quicr {
 
     class Session;
 
+    /**
+     * @brief Indicate the availability of tracks under a given prefix.
+     */
     class PublishNamespaceHandler : public TrackHandler
     {
       public:
         /**
-         * @brief  Status codes for the Publish track
+         * @brief  Status codes for the namespace publication
          */
         enum class Status : uint8_t
         {
-            kOk = 0,
-            kNotConnected,
-            kNotPublished,
-            kPendingResponse,
-            kPublishNotAuthorized,
-            kSendingDone, ///< In this state, callbacks will not be called
-            kError,
+            kOk = 0,               ///< Namespace is accepted and active.
+            kNotConnected,         ///< Session transport is disconnected.
+            kNotPublished,         ///< Initial/inactive state.
+            kPendingResponse,      ///< Waiting for the peer's response.
+            kPublishNotAuthorized, ///< Peer denied publication.
+            kSendingDone,          ///< In this state, callbacks will not be called
+            kError,                ///< Request failed; inspect `GetError()`.
         };
 
       protected:
-        PublishNamespaceHandler(const TrackNamespace& prefix);
+        /**
+         * @brief Constructs a namespace publisher.
+         * @param prefix Namespace prefix to publish.
+         */
+        explicit PublishNamespaceHandler(const TrackNamespace& prefix);
 
         /**
-         * @brief Notification of Publish status
-         *
-         * @details Notification of the Publish status
-         *
-         * @param status        Indicates status of the Publish
+         * @brief Notification of status change for the publish namespace request.
+         * @param status New status.
          */
         virtual void StatusChanged(Status status);
 
       public:
+        /**
+         * @brief Creates a namespace publisher with shared ownership.
+         * @param prefix Namespace prefix to publish.
+         * @return Shared ownership of the new handler.
+         */
         static auto Create(const TrackNamespace& prefix)
         {
             return std::shared_ptr<PublishNamespaceHandler>(new PublishNamespaceHandler(prefix));
         }
 
-        virtual ~PublishNamespaceHandler();
-
-        /**
-         * @brief Publish a new track
-         *
-         * @details Creates a new publish track handler that will be used to send data for a track.
-         *      Selection and filters may be applied here.
-         *
-         * @param handler           Publish Track Handler for the publish
-         */
-        virtual void PublishTrack(std::shared_ptr<PublishTrackHandler> handler);
-
-        /**
-         * @brief Remove a publish track
-         */
-        virtual void UnPublishTrack(std::shared_ptr<PublishTrackHandler> handler);
-
-        /**
-         * @brief Passthrough PublishObject to Publish Track matching full name hash
-         *
-         * @details Passthrough to send to the publish handler. Selection and filters maybe applied.
-         *
-         * @param track_alias           Track alias
-         * @param object_headers        Object headers, must include group and object Ids
-         * @param data                  Full complete payload data for the object
-         * @param stream_mode           MOQT stream mode, stream mode
-         *
-         * @returns PublishObjectStatus from publish handler
-         */
-        virtual PublishTrackHandler::PublishObjectStatus PublishObject(
-          uint64_t track_alias,
-          const ObjectHeaders& object_headers,
-          BytesSpan data,
-          std::optional<messages::StreamHeaderProperties> stream_mode = std::nullopt);
-
-        /**
-         * @brief Passthrough to Forward received object data to each publish handler
-         *
-         * @details Passthrough to send to the publish handlers. Selection and filters can be applied.
-         *
-         * @note This method must be overwritten to be used. Default does not forward any data.
-         *
-         * @param track_alias           Track alias
-         * @param is_new_stream         Indicates if this data starts a new stream
-         * @param group_id              Group ID for stream
-         * @param subgroup_id           Subgroup ID for stream
-         * @param data                  MoQ data to send
-         *
-         * @returns PublishObjectStatus from publish handler
-         */
-        virtual PublishTrackHandler::PublishObjectStatus ForwardPublishedData(
-          [[maybe_unused]] uint64_t track_alias,
-          [[maybe_unused]] bool is_new_stream,
-          [[maybe_unused]] uint64_t group_id,
-          [[maybe_unused]] uint64_t subgroup_id,
-          [[maybe_unused]] std::shared_ptr<const std::vector<uint8_t>> data)
-        {
-            return PublishTrackHandler::PublishObjectStatus::kInternalError;
-        }
-
+        /// @return Borrowed immutable prefix, valid for this handler's lifetime.
         const TrackNamespace& GetPrefix() const noexcept { return prefix_; }
 
         /**
-         * @brief Get the status of the Publish
-         *
-         * @return Status of the Publish
+         * @brief Get the status of the request.
+         * @return Current status.
          */
         constexpr Status GetStatus() const noexcept { return status_; }
 
@@ -127,7 +75,9 @@ namespace quicr {
       protected:
         /**
          * @brief Set the Publish status
-         * @param status                Status of the Publish
+         * @param status Status of the Publish
+         * @details Entering `kError` without a preceding `SetError()` installs an internal-error
+         * fallback, then invokes `StatusChanged` even if the value did not change.
          */
         void SetStatus(const Status status) noexcept
         {
@@ -139,26 +89,41 @@ namespace quicr {
             StatusChanged(status);
         }
 
+        /**
+         * @brief Stores an error and transitions to `kError`.
+         * @param error Error code and optional reason, copied into the handler.
+         */
         void SetError(const Error<ErrorCode>& error)
         {
             error_ = error;
             SetStatus(Status::kError);
         }
 
-        void RequestOkReceived(const messages::Parameters&) override;
+        /**
+         * @brief Handles peer acceptance by entering `kOk`.
+         * @param params Response parameters, which are ignored without validation.
+         */
+        void RequestOkReceived(const messages::Parameters& params) override;
 
+        /**
+         * @brief Rejects updates to a namespace publication.
+         * @param params Unused update parameters.
+         * @return Never returns.
+         * @throws messages::ProtocolViolationException Always.
+         */
         Reply<messages::Parameters, ErrorCode> RequestUpdateReceived(const messages::Parameters& params) override;
 
+        /**
+         * @brief Stores a request error and enters `kError`.
+         * @param error_code Peer-provided error code.
+         * @param reason Peer-provided reason, moved into the stored error.
+         */
         void RequestError(ErrorCode error_code, std::string reason) override
         {
             SetError(Error<ErrorCode>{ error_code, std::move(reason) });
         }
 
-        // Publish handlers used to transmit track data
-        std::map<std::uint64_t, std::shared_ptr<PublishTrackHandler>> handlers_;
-
       private:
-        /// Prefix namespace for contained handlers.
         const TrackNamespace prefix_;
 
         Status status_{ Status::kNotPublished };
