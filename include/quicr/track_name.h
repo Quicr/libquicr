@@ -295,14 +295,6 @@ namespace quicr {
         }
 
         // NOLINTBEGIN(readability-identifier-naming)
-        /// @brief Return an iterator to the first byte in the flattened namespace.
-        /// @return Mutable byte iterator.
-        auto begin() noexcept { return bytes_.begin(); }
-
-        /// @brief Return an iterator past the last byte in the flattened namespace.
-        /// @return Past-the-end mutable byte iterator.
-        auto end() noexcept { return bytes_.end(); }
-
         /// @brief Return a const iterator to the first byte in the flattened namespace.
         /// @return Const byte iterator.
         auto begin() const noexcept { return bytes_.begin(); }
@@ -333,7 +325,7 @@ namespace quicr {
         constexpr std::uint64_t Hash() const noexcept
         {
             if (hashes_.empty()) {
-                return quicr::hash({});
+                return quicr::hash(std::span<const std::uint8_t>{});
             }
 
             std::uint64_t value = hashes_.front();
@@ -440,10 +432,15 @@ namespace quicr {
         }
 
       private:
-        std::vector<uint8_t> bytes_;
+        std::vector<std::uint8_t> bytes_;
         std::vector<std::span<const uint8_t>> entries_;
-        std::vector<std::size_t> hashes_;
+        std::vector<std::uint64_t> hashes_;
     };
+
+    constexpr std::uint64_t hash(const TrackNamespace& ns)
+    {
+        return ns.Hash();
+    }
 }
 
 /// @brief Standard-library hash specialization for `quicr::TrackNamespace`.
@@ -453,7 +450,7 @@ struct std::hash<quicr::TrackNamespace>
     /// @brief Hash a namespace tuple in order.
     /// @param value Namespace to hash.
     /// @return `TrackNamespace::Hash()`.
-    constexpr std::uint64_t operator()(const quicr::TrackNamespace& value) const { return value.Hash(); }
+    constexpr std::uint64_t operator()(const quicr::TrackNamespace& value) const { return quicr::hash(value); }
 };
 
 namespace quicr {
