@@ -1756,8 +1756,8 @@ quicr_test_c_joining_server_wait(quicr_test_joining_server_t* server, const uint
         !quicr_test_event_wait(server->joining_received, timeout_ms) ||
         !quicr_test_event_wait(server->publish_done_received, timeout_ms) ||
         !quicr_test_event_wait(server->unsubscribe_received, timeout_ms) ||
-        quicr_session_unbind_publish_track_handler(
-          server->relay_session, 18U, server->relay_publish_handler, true) != QUICR_STATUS_INVALID_ARGUMENT) {
+        quicr_session_unbind_publish_track_handler(server->relay_session, 18U, server->relay_publish_handler, true) !=
+          QUICR_STATUS_INVALID_ARGUMENT) {
         return false;
     }
 
