@@ -10,8 +10,6 @@ var classquicr_1_1PublishNamespaceHandler =
       [ "kError", "classquicr_1_1PublishNamespaceHandler.html#a574b111ab4917771cead57cb765ae98dae3587c730cc1aa530fa4ddc9c4204e97", null ]
     ] ],
     [ "PublishNamespaceHandler", "classquicr_1_1PublishNamespaceHandler.html#adc0df19f35cb44d4ff9ac4e1b82e3722", null ],
-    [ "~PublishNamespaceHandler", "classquicr_1_1PublishNamespaceHandler.html#a83f9c1b2b35e7c52357b812a9d71e0b7", null ],
-    [ "ForwardPublishedData", "classquicr_1_1PublishNamespaceHandler.html#ad0f819a0790e3b3e7814546adfd3b44d", null ],
     [ "Get", "classquicr_1_1PublishNamespaceHandler.html#aa425c98a270535a2e6d67f7600530536", null ],
     [ "GetBinding", "classquicr_1_1PublishNamespaceHandler.html#a100537c7b846f971d6980ddb259de05a", null ],
     [ "GetConnection", "classquicr_1_1PublishNamespaceHandler.html#a06ad7d39dc26879af012f832ca7fa767", null ],
@@ -24,8 +22,6 @@ var classquicr_1_1PublishNamespaceHandler =
     [ "GetSession", "classquicr_1_1PublishNamespaceHandler.html#a07ee797d13fac505d517241c7a1105ef", null ],
     [ "GetStatus", "classquicr_1_1PublishNamespaceHandler.html#a0a8dec70f967935c69d5afbbf4f0ad3b", null ],
     [ "IsRegistered", "classquicr_1_1PublishNamespaceHandler.html#a7b2ed97a924d86a55bb608ac453d7d26", null ],
-    [ "PublishObject", "classquicr_1_1PublishNamespaceHandler.html#aa1d7a2d1a39905856d15b406ef991701", null ],
-    [ "PublishTrack", "classquicr_1_1PublishNamespaceHandler.html#a0f1992ab8db338cec8b4319cad60a517", null ],
     [ "RequestError", "classquicr_1_1PublishNamespaceHandler.html#acc4ffeb2bc9089332cbcb5223dbdd889", null ],
     [ "RequestOkReceived", "classquicr_1_1PublishNamespaceHandler.html#a931641441fbf1629df24c6799e094d76", null ],
     [ "RequestUpdateReceived", "classquicr_1_1PublishNamespaceHandler.html#a089f0bbdb9ca35f339305d707f5a6c66", null ],
@@ -33,9 +29,7 @@ var classquicr_1_1PublishNamespaceHandler =
     [ "SetRequestId", "classquicr_1_1PublishNamespaceHandler.html#ab59ce308d62a2c4f5eafc2724bd2c61e", null ],
     [ "SetStatus", "classquicr_1_1PublishNamespaceHandler.html#a54647210b596ee9e9f4850d996c7802e", null ],
     [ "StatusChanged", "classquicr_1_1PublishNamespaceHandler.html#aadd951b5ff1c6ee5e1eba6fa1b59f176", null ],
-    [ "UnPublishTrack", "classquicr_1_1PublishNamespaceHandler.html#a51018e21bc4eddce4cc5f6faaf2800f6", null ],
     [ "Session", "classquicr_1_1PublishNamespaceHandler.html#afbdd63a566878ce30072e785ca7e7740", null ],
     [ "binding_operation_mutex_", "classquicr_1_1PublishNamespaceHandler.html#a5f7b89a0ff6b85b1734489d165ad5fa8", null ],
-    [ "full_track_name_", "classquicr_1_1PublishNamespaceHandler.html#a84b841fe2b3128993a2ccaba645c1ced", null ],
-    [ "handlers_", "classquicr_1_1PublishNamespaceHandler.html#a9a65e953e1c57a325d7d172e899f4cad", null ]
+    [ "full_track_name_", "classquicr_1_1PublishNamespaceHandler.html#a84b841fe2b3128993a2ccaba645c1ced", null ]
 ];

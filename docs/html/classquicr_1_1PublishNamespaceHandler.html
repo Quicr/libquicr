@@ -94,7 +94,7 @@ $(document).ready(function(){initNavTree('classquicr_1_1PublishNamespaceHandler.
 </div><!--header-->
 <div class="contents">
 
-<p>Publishes and manages tracks below one namespace prefix.  
+<p>Indicate the availability of tracks under a given prefix.  
  <a href="classquicr_1_1PublishNamespaceHandler.html#details">More...</a></p>
 
 <p><code>#include &lt;<a class="el" href="publish__namespace__handler_8h_source.html">publish_namespace_handler.h</a>&gt;</code></p>
@@ -121,30 +121,15 @@ Public Types</h2></td></tr>
 , <a class="el" href="classquicr_1_1PublishNamespaceHandler.html#a574b111ab4917771cead57cb765ae98dae3587c730cc1aa530fa4ddc9c4204e97">kError</a>
 <br />
  }</td></tr>
-<tr class="memdesc:a574b111ab4917771cead57cb765ae98d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Status codes for the Publish track.  <a href="classquicr_1_1PublishNamespaceHandler.html#a574b111ab4917771cead57cb765ae98d">More...</a><br /></td></tr>
+<tr class="memdesc:a574b111ab4917771cead57cb765ae98d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Status codes for the namespace publication.  <a href="classquicr_1_1PublishNamespaceHandler.html#a574b111ab4917771cead57cb765ae98d">More...</a><br /></td></tr>
 <tr class="separator:a574b111ab4917771cead57cb765ae98d"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
-<tr class="memitem:a83f9c1b2b35e7c52357b812a9d71e0b7"><td class="memItemLeft" align="right" valign="top">virtual&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1PublishNamespaceHandler.html#a83f9c1b2b35e7c52357b812a9d71e0b7">~PublishNamespaceHandler</a> ()</td></tr>
-<tr class="memdesc:a83f9c1b2b35e7c52357b812a9d71e0b7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Unpublishes all retained tracks when an attached session still exists.  <a href="classquicr_1_1PublishNamespaceHandler.html#a83f9c1b2b35e7c52357b812a9d71e0b7">More...</a><br /></td></tr>
-<tr class="separator:a83f9c1b2b35e7c52357b812a9d71e0b7"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a0f1992ab8db338cec8b4319cad60a517"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1PublishNamespaceHandler.html#a0f1992ab8db338cec8b4319cad60a517">PublishTrack</a> (std::shared_ptr&lt; <a class="el" href="classquicr_1_1PublishTrackHandler.html">PublishTrackHandler</a> &gt; handler)</td></tr>
-<tr class="memdesc:a0f1992ab8db338cec8b4319cad60a517"><td class="mdescLeft">&#160;</td><td class="mdescRight">Publish a new track.  <a href="classquicr_1_1PublishNamespaceHandler.html#a0f1992ab8db338cec8b4319cad60a517">More...</a><br /></td></tr>
-<tr class="separator:a0f1992ab8db338cec8b4319cad60a517"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a51018e21bc4eddce4cc5f6faaf2800f6"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1PublishNamespaceHandler.html#a51018e21bc4eddce4cc5f6faaf2800f6">UnPublishTrack</a> (std::shared_ptr&lt; <a class="el" href="classquicr_1_1PublishTrackHandler.html">PublishTrackHandler</a> &gt; handler)</td></tr>
-<tr class="memdesc:a51018e21bc4eddce4cc5f6faaf2800f6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Removes and unpublishes a track.  <a href="classquicr_1_1PublishNamespaceHandler.html#a51018e21bc4eddce4cc5f6faaf2800f6">More...</a><br /></td></tr>
-<tr class="separator:a51018e21bc4eddce4cc5f6faaf2800f6"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:aa1d7a2d1a39905856d15b406ef991701"><td class="memItemLeft" align="right" valign="top">virtual <a class="el" href="classquicr_1_1PublishTrackHandler.html#af4b42f9237fde47f666b9360ae337654">PublishTrackHandler::PublishObjectStatus</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1PublishNamespaceHandler.html#aa1d7a2d1a39905856d15b406ef991701">PublishObject</a> (uint64_t track_alias, const <a class="el" href="structquicr_1_1ObjectHeaders.html">ObjectHeaders</a> &amp;object_headers, <a class="el" href="namespacequicr.html#a310d3c1c8c93811441cbbb1ea805ec33">BytesSpan</a> data, std::optional&lt; <a class="el" href="structquicr_1_1messages_1_1StreamHeaderProperties.html">messages::StreamHeaderProperties</a> &gt; stream_mode=std::nullopt)</td></tr>
-<tr class="memdesc:aa1d7a2d1a39905856d15b406ef991701"><td class="mdescLeft">&#160;</td><td class="mdescRight">Passthrough PublishObject to Publish Track matching full name hash.  <a href="classquicr_1_1PublishNamespaceHandler.html#aa1d7a2d1a39905856d15b406ef991701">More...</a><br /></td></tr>
-<tr class="separator:aa1d7a2d1a39905856d15b406ef991701"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ad0f819a0790e3b3e7814546adfd3b44d"><td class="memItemLeft" align="right" valign="top">virtual <a class="el" href="classquicr_1_1PublishTrackHandler.html#af4b42f9237fde47f666b9360ae337654">PublishTrackHandler::PublishObjectStatus</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1PublishNamespaceHandler.html#ad0f819a0790e3b3e7814546adfd3b44d">ForwardPublishedData</a> ([[maybe_unused]] uint64_t track_alias, [[maybe_unused]] bool is_new_stream, [[maybe_unused]] uint64_t group_id, [[maybe_unused]] uint64_t subgroup_id, [[maybe_unused]] std::shared_ptr&lt; const std::vector&lt; uint8_t &gt;&gt; data)</td></tr>
-<tr class="memdesc:ad0f819a0790e3b3e7814546adfd3b44d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Passthrough to Forward received object data to each publish handler.  <a href="classquicr_1_1PublishNamespaceHandler.html#ad0f819a0790e3b3e7814546adfd3b44d">More...</a><br /></td></tr>
-<tr class="separator:ad0f819a0790e3b3e7814546adfd3b44d"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a18e0ec955482bef8a28c46bb154cc847"><td class="memItemLeft" align="right" valign="top">const <a class="el" href="classquicr_1_1TrackNamespace.html">TrackNamespace</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1PublishNamespaceHandler.html#a18e0ec955482bef8a28c46bb154cc847">GetPrefix</a> () const noexcept</td></tr>
 <tr class="separator:a18e0ec955482bef8a28c46bb154cc847"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a0a8dec70f967935c69d5afbbf4f0ad3b"><td class="memItemLeft" align="right" valign="top">constexpr <a class="el" href="classquicr_1_1PublishNamespaceHandler.html#a574b111ab4917771cead57cb765ae98d">Status</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1PublishNamespaceHandler.html#a0a8dec70f967935c69d5afbbf4f0ad3b">GetStatus</a> () const noexcept</td></tr>
-<tr class="memdesc:a0a8dec70f967935c69d5afbbf4f0ad3b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the status of the Publish.  <a href="classquicr_1_1PublishNamespaceHandler.html#a0a8dec70f967935c69d5afbbf4f0ad3b">More...</a><br /></td></tr>
+<tr class="memdesc:a0a8dec70f967935c69d5afbbf4f0ad3b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the status of the request.  <a href="classquicr_1_1PublishNamespaceHandler.html#a0a8dec70f967935c69d5afbbf4f0ad3b">More...</a><br /></td></tr>
 <tr class="separator:a0a8dec70f967935c69d5afbbf4f0ad3b"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a7f0900c92a8d14ebcaa943ad0cb1fc76"><td class="memItemLeft" align="right" valign="top">std::optional&lt; <a class="el" href="structquicr_1_1Error.html">Error</a>&lt; <a class="el" href="namespacequicr.html#afa08da627c4aa379f61774da6ba93b61">ErrorCode</a> &gt; &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1PublishNamespaceHandler.html#a7f0900c92a8d14ebcaa943ad0cb1fc76">GetError</a> () const noexcept</td></tr>
 <tr class="memdesc:a7f0900c92a8d14ebcaa943ad0cb1fc76"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the error code and reason for the Publish namespace, if any.  <a href="classquicr_1_1PublishNamespaceHandler.html#a7f0900c92a8d14ebcaa943ad0cb1fc76">More...</a><br /></td></tr>
@@ -185,10 +170,10 @@ Static Public Member Functions</h2></td></tr>
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a name="pro-methods"></a>
 Protected Member Functions</h2></td></tr>
 <tr class="memitem:adc0df19f35cb44d4ff9ac4e1b82e3722"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1PublishNamespaceHandler.html#adc0df19f35cb44d4ff9ac4e1b82e3722">PublishNamespaceHandler</a> (const <a class="el" href="classquicr_1_1TrackNamespace.html">TrackNamespace</a> &amp;prefix)</td></tr>
-<tr class="memdesc:adc0df19f35cb44d4ff9ac4e1b82e3722"><td class="mdescLeft">&#160;</td><td class="mdescRight">Constructs an inactive namespace publisher.  <a href="classquicr_1_1PublishNamespaceHandler.html#adc0df19f35cb44d4ff9ac4e1b82e3722">More...</a><br /></td></tr>
+<tr class="memdesc:adc0df19f35cb44d4ff9ac4e1b82e3722"><td class="mdescLeft">&#160;</td><td class="mdescRight">Constructs a namespace publisher.  <a href="classquicr_1_1PublishNamespaceHandler.html#adc0df19f35cb44d4ff9ac4e1b82e3722">More...</a><br /></td></tr>
 <tr class="separator:adc0df19f35cb44d4ff9ac4e1b82e3722"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aadd951b5ff1c6ee5e1eba6fa1b59f176"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1PublishNamespaceHandler.html#aadd951b5ff1c6ee5e1eba6fa1b59f176">StatusChanged</a> (<a class="el" href="classquicr_1_1PublishNamespaceHandler.html#a574b111ab4917771cead57cb765ae98d">Status</a> status)</td></tr>
-<tr class="memdesc:aadd951b5ff1c6ee5e1eba6fa1b59f176"><td class="mdescLeft">&#160;</td><td class="mdescRight">Notification of Publish status.  <a href="classquicr_1_1PublishNamespaceHandler.html#aadd951b5ff1c6ee5e1eba6fa1b59f176">More...</a><br /></td></tr>
+<tr class="memdesc:aadd951b5ff1c6ee5e1eba6fa1b59f176"><td class="mdescLeft">&#160;</td><td class="mdescRight">Notification of status change for the publish namespace request.  <a href="classquicr_1_1PublishNamespaceHandler.html#aadd951b5ff1c6ee5e1eba6fa1b59f176">More...</a><br /></td></tr>
 <tr class="separator:aadd951b5ff1c6ee5e1eba6fa1b59f176"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a54647210b596ee9e9f4850d996c7802e"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1PublishNamespaceHandler.html#a54647210b596ee9e9f4850d996c7802e">SetStatus</a> (const <a class="el" href="classquicr_1_1PublishNamespaceHandler.html#a574b111ab4917771cead57cb765ae98d">Status</a> status) noexcept</td></tr>
 <tr class="memdesc:a54647210b596ee9e9f4850d996c7802e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the Publish status.  <a href="classquicr_1_1PublishNamespaceHandler.html#a54647210b596ee9e9f4850d996c7802e">More...</a><br /></td></tr>
@@ -211,9 +196,6 @@ Protected Member Functions</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a name="pro-attribs"></a>
 Protected Attributes</h2></td></tr>
-<tr class="memitem:a9a65e953e1c57a325d7d172e899f4cad"><td class="memItemLeft" align="right" valign="top">std::map&lt; std::uint64_t, std::shared_ptr&lt; <a class="el" href="classquicr_1_1PublishTrackHandler.html">PublishTrackHandler</a> &gt; &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1PublishNamespaceHandler.html#a9a65e953e1c57a325d7d172e899f4cad">handlers_</a></td></tr>
-<tr class="memdesc:a9a65e953e1c57a325d7d172e899f4cad"><td class="mdescLeft">&#160;</td><td class="mdescRight">Track publishers keyed by the full-track-name hash.  <a href="classquicr_1_1PublishNamespaceHandler.html#a9a65e953e1c57a325d7d172e899f4cad">More...</a><br /></td></tr>
-<tr class="separator:a9a65e953e1c57a325d7d172e899f4cad"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a84b841fe2b3128993a2ccaba645c1ced"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structquicr_1_1FullTrackName.html">FullTrackName</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1TrackHandler.html#a84b841fe2b3128993a2ccaba645c1ced">full_track_name_</a></td></tr>
 <tr class="memdesc:a84b841fe2b3128993a2ccaba645c1ced"><td class="mdescLeft">&#160;</td><td class="mdescRight">Full track identity retained for the handler's lifetime.  <a href="classquicr_1_1TrackHandler.html#a84b841fe2b3128993a2ccaba645c1ced">More...</a><br /></td></tr>
 <tr class="separator:a84b841fe2b3128993a2ccaba645c1ced"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -221,8 +203,7 @@ Protected Attributes</h2></td></tr>
 <tr class="separator:a5f7b89a0ff6b85b1734489d165ad5fa8"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>Publishes and manages tracks below one namespace prefix. </p>
-<p>The handler owns shared references to registered track publishers. Public operations are not internally synchronized and should be serialized with session/application callbacks. </p>
+<div class="textblock"><p>Indicate the availability of tracks under a given prefix. </p>
 </div><h2 class="groupheader">Member Enumeration Documentation</h2>
 <a id="a574b111ab4917771cead57cb765ae98d"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a574b111ab4917771cead57cb765ae98d">&#9670;&nbsp;</a></span>Status</h2>
@@ -244,7 +225,7 @@ Protected Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Status codes for the Publish track. </p>
+<p>Status codes for the namespace publication. </p>
 <table class="fieldtable">
 <tr><th colspan="2">Enumerator</th></tr><tr><td class="fieldname"><a id="a574b111ab4917771cead57cb765ae98dae69fa9a656f76dd8a4d89f21992b2d3a"></a>kOk&#160;</td><td class="fielddoc"><p>Namespace is accepted and active. </p>
 </td></tr>
@@ -284,46 +265,18 @@ Protected Attributes</h2></td></tr>
       </table>
   </td>
   <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">protected</span></span>  </td>
+<span class="mlabels"><span class="mlabel">explicit</span><span class="mlabel">protected</span></span>  </td>
   </tr>
 </table>
 </div><div class="memdoc">
 
-<p>Constructs an inactive namespace publisher. </p>
+<p>Constructs a namespace publisher. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">prefix</td><td>Prefix that every contained track must share. </td></tr>
+    <tr><td class="paramname">prefix</td><td>Namespace prefix to publish. </td></tr>
   </table>
   </dd>
 </dl>
-
-</div>
-</div>
-<a id="a83f9c1b2b35e7c52357b812a9d71e0b7"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a83f9c1b2b35e7c52357b812a9d71e0b7">&#9670;&nbsp;</a></span>~PublishNamespaceHandler()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">virtual quicr::PublishNamespaceHandler::~PublishNamespaceHandler </td>
-          <td>(</td>
-          <td class="paramname"></td><td>)</td>
-          <td></td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">virtual</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Unpublishes all retained tracks when an attached session still exists. </p>
-<dl class="section note"><dt>Note</dt><dd>Destruction may call into the session; retained track handlers are released afterward. </dd></dl>
 
 </div>
 </div>
@@ -355,80 +308,11 @@ Protected Attributes</h2></td></tr>
 <p>Creates a namespace publisher with shared ownership. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">prefix</td><td>Prefix that every contained track must share. </td></tr>
+    <tr><td class="paramname">prefix</td><td>Namespace prefix to publish. </td></tr>
   </table>
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Shared ownership of the new handler. </dd></dl>
-
-</div>
-</div>
-<a id="ad0f819a0790e3b3e7814546adfd3b44d"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ad0f819a0790e3b3e7814546adfd3b44d">&#9670;&nbsp;</a></span>ForwardPublishedData()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">virtual <a class="el" href="classquicr_1_1PublishTrackHandler.html#af4b42f9237fde47f666b9360ae337654">PublishTrackHandler::PublishObjectStatus</a> quicr::PublishNamespaceHandler::ForwardPublishedData </td>
-          <td>(</td>
-          <td class="paramtype">[[maybe_unused] ] uint64_t&#160;</td>
-          <td class="paramname"><em>track_alias</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">[[maybe_unused] ] bool&#160;</td>
-          <td class="paramname"><em>is_new_stream</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">[[maybe_unused] ] uint64_t&#160;</td>
-          <td class="paramname"><em>group_id</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">[[maybe_unused] ] uint64_t&#160;</td>
-          <td class="paramname"><em>subgroup_id</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">[[maybe_unused] ] std::shared_ptr&lt; const std::vector&lt; uint8_t &gt;&gt;&#160;</td>
-          <td class="paramname"><em>data</em>&#160;</td>
-        </tr>
-        <tr>
-          <td></td>
-          <td>)</td>
-          <td></td><td></td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">inline</span><span class="mlabel">virtual</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Passthrough to Forward received object data to each publish handler. </p>
-<p>Passthrough to send to the publish handlers. Selection and filters can be applied.</p>
-<dl class="section note"><dt>Note</dt><dd>This method must be overridden to be useful. The default always returns <code>kInternalError</code> and does not inspect its arguments or forward data.</dd></dl>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">track_alias</td><td>Track alias </td></tr>
-    <tr><td class="paramname">is_new_stream</td><td>Indicates if this data starts a new stream </td></tr>
-    <tr><td class="paramname">group_id</td><td>Group ID for stream </td></tr>
-    <tr><td class="paramname">subgroup_id</td><td>Subgroup ID for stream </td></tr>
-    <tr><td class="paramname">data</td><td>MoQ data to send</td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd>PublishObjectStatus from publish handler </dd></dl>
 
 </div>
 </div>
@@ -742,8 +626,8 @@ template&lt;typename T &gt; </div>
 </table>
 </div><div class="memdoc">
 
-<p>Get the status of the Publish. </p>
-<dl class="section return"><dt>Returns</dt><dd>Status of the Publish </dd></dl>
+<p>Get the status of the request. </p>
+<dl class="section return"><dt>Returns</dt><dd>Current status. </dd></dl>
 
 </div>
 </div>
@@ -771,116 +655,6 @@ template&lt;typename T &gt; </div>
 </div><div class="memdoc">
 
 <p>Whether this handler is registered with a live session. </p>
-
-</div>
-</div>
-<a id="aa1d7a2d1a39905856d15b406ef991701"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aa1d7a2d1a39905856d15b406ef991701">&#9670;&nbsp;</a></span>PublishObject()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">virtual <a class="el" href="classquicr_1_1PublishTrackHandler.html#af4b42f9237fde47f666b9360ae337654">PublishTrackHandler::PublishObjectStatus</a> quicr::PublishNamespaceHandler::PublishObject </td>
-          <td>(</td>
-          <td class="paramtype">uint64_t&#160;</td>
-          <td class="paramname"><em>track_alias</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">const <a class="el" href="structquicr_1_1ObjectHeaders.html">ObjectHeaders</a> &amp;&#160;</td>
-          <td class="paramname"><em>object_headers</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype"><a class="el" href="namespacequicr.html#a310d3c1c8c93811441cbbb1ea805ec33">BytesSpan</a>&#160;</td>
-          <td class="paramname"><em>data</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">std::optional&lt; <a class="el" href="structquicr_1_1messages_1_1StreamHeaderProperties.html">messages::StreamHeaderProperties</a> &gt;&#160;</td>
-          <td class="paramname"><em>stream_mode</em> = <code>std::nullopt</code>&#160;</td>
-        </tr>
-        <tr>
-          <td></td>
-          <td>)</td>
-          <td></td><td></td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">virtual</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Passthrough PublishObject to Publish Track matching full name hash. </p>
-<p>Passthrough to send to the publish handler. Selection and filters maybe applied.</p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">track_alias</td><td>Track alias </td></tr>
-    <tr><td class="paramname">object_headers</td><td>Object headers, must include group and object Ids </td></tr>
-    <tr><td class="paramname">data</td><td>Full complete payload data for the object </td></tr>
-    <tr><td class="paramname">stream_mode</td><td>MOQT stream mode, stream mode</td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd>PublishObjectStatus from publish handler</dd></dl>
-<p>The alias is looked up in <code>handlers_</code>. No handler yields <code>kInternalError</code>. The payload view is borrowed only for this call; the selected handler copies it before asynchronous transmission. </p><dl class="exception"><dt>Exceptions</dt><dd>
-  <table class="exception">
-    <tr><td class="paramname"><a class="el" href="structquicr_1_1TransportException.html" title="Exception carrying a failed transport operation&#39;s result code and call site.">TransportException</a></td><td>Propagated if the selected publisher cannot enqueue data. </td></tr>
-  </table>
-  </dd>
-</dl>
-
-</div>
-</div>
-<a id="a0f1992ab8db338cec8b4319cad60a517"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a0f1992ab8db338cec8b4319cad60a517">&#9670;&nbsp;</a></span>PublishTrack()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">virtual void quicr::PublishNamespaceHandler::PublishTrack </td>
-          <td>(</td>
-          <td class="paramtype">std::shared_ptr&lt; <a class="el" href="classquicr_1_1PublishTrackHandler.html">PublishTrackHandler</a> &gt;&#160;</td>
-          <td class="paramname"><em>handler</em></td><td>)</td>
-          <td></td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">virtual</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Publish a new track. </p>
-<p>Creates a new publish track handler that will be used to send data for a track. Selection and filters may be applied here.</p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">handler</td><td>Publish Track Handler for the publish </td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="exception"><dt>Exceptions</dt><dd>
-  <table class="exception">
-    <tr><td class="paramname">std::invalid_argument</td><td>if the handler's namespace does not share this prefix. </td></tr>
-    <tr><td class="paramname">std::runtime_error</td><td>if this namespace handler has no live session.</td></tr>
-  </table>
-  </dd>
-</dl>
-<p>Retains shared ownership under the track-name hash and asks the session to publish it. <code>handler</code> must not be null. </p>
 
 </div>
 </div>
@@ -1138,52 +912,10 @@ template&lt;typename T &gt; </div>
 </table>
 </div><div class="memdoc">
 
-<p>Notification of Publish status. </p>
-<p>Notification of the Publish status</p>
+<p>Notification of status change for the publish namespace request. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">status</td><td>Indicates status of the Publish </td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section note"><dt>Note</dt><dd>Default implementation does nothing. Called synchronously on a session path. </dd></dl>
-
-</div>
-</div>
-<a id="a51018e21bc4eddce4cc5f6faaf2800f6"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a51018e21bc4eddce4cc5f6faaf2800f6">&#9670;&nbsp;</a></span>UnPublishTrack()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">virtual void quicr::PublishNamespaceHandler::UnPublishTrack </td>
-          <td>(</td>
-          <td class="paramtype">std::shared_ptr&lt; <a class="el" href="classquicr_1_1PublishTrackHandler.html">PublishTrackHandler</a> &gt;&#160;</td>
-          <td class="paramname"><em>handler</em></td><td>)</td>
-          <td></td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">virtual</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Removes and unpublishes a track. </p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">handler</td><td>Track publisher to remove; must not be null. </td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="exception"><dt>Exceptions</dt><dd>
-  <table class="exception">
-    <tr><td class="paramname">std::runtime_error</td><td>if this namespace handler has no live session. </td></tr>
+    <tr><td class="paramname">status</td><td>New status. </td></tr>
   </table>
   </dd>
 </dl>
@@ -1234,31 +966,6 @@ template&lt;typename T &gt; </div>
 </div><div class="memdoc">
 
 <p>Full track identity retained for the handler's lifetime. </p>
-
-</div>
-</div>
-<a id="a9a65e953e1c57a325d7d172e899f4cad"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a9a65e953e1c57a325d7d172e899f4cad">&#9670;&nbsp;</a></span>handlers_</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">std::map&lt;std::uint64_t, std::shared_ptr&lt;<a class="el" href="classquicr_1_1PublishTrackHandler.html">PublishTrackHandler</a>&gt; &gt; quicr::PublishNamespaceHandler::handlers_</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">protected</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Track publishers keyed by the full-track-name hash. </p>
-<p>Entries retain shared ownership until explicitly unpublished or this namespace handler is destroyed. Derived classes may inspect or customize routing through this map. </p>
 
 </div>
 </div>

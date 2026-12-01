@@ -639,12 +639,6 @@ Functions</h2></td></tr>
 <tr class="memitem:ac041691252303d832b262a4348fc6fa7"><td class="memItemLeft" align="right" valign="top">QUICR_C_API <a class="el" href="quicr_8h.html#ae4955ef5a4d15bee2bc3feef0b705f9a">quicr_status_t</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="quicr_8h.html#ac041691252303d832b262a4348fc6fa7">quicr_publish_namespace_handler_get_error</a> (const <a class="el" href="quicr_8h.html#a1bc3c90d9ad28951c413d26cef54e19b">quicr_publish_namespace_handler_t</a> *handler, <a class="el" href="quicr_8h.html#a1f0a970f6b7b36a7b64c79c096432c9e">quicr_error_code_t</a> *code, char *reason, size_t *reason_size)</td></tr>
 <tr class="memdesc:ac041691252303d832b262a4348fc6fa7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Copy the handler's latest protocol error.  <a href="quicr_8h.html#ac041691252303d832b262a4348fc6fa7">More...</a><br /></td></tr>
 <tr class="separator:ac041691252303d832b262a4348fc6fa7"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:af07cf7b5130e0cb35c02dd866f1bba65"><td class="memItemLeft" align="right" valign="top">QUICR_C_API <a class="el" href="quicr_8h.html#ae4955ef5a4d15bee2bc3feef0b705f9a">quicr_status_t</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="quicr_8h.html#af07cf7b5130e0cb35c02dd866f1bba65">quicr_publish_namespace_handler_publish_track</a> (<a class="el" href="quicr_8h.html#a1bc3c90d9ad28951c413d26cef54e19b">quicr_publish_namespace_handler_t</a> *handler, const <a class="el" href="quicr_8h.html#a8c70a1ea3e14d053beaddac5699aba2f">quicr_publish_track_handler_t</a> *track_handler)</td></tr>
-<tr class="memdesc:af07cf7b5130e0cb35c02dd866f1bba65"><td class="mdescLeft">&#160;</td><td class="mdescRight">Associate a publish-track handler with this namespace handler; neither object is transferred.  <a href="quicr_8h.html#af07cf7b5130e0cb35c02dd866f1bba65">More...</a><br /></td></tr>
-<tr class="separator:af07cf7b5130e0cb35c02dd866f1bba65"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ac3d582d952234c1e9a9feaa7cfbcf84c"><td class="memItemLeft" align="right" valign="top">QUICR_C_API <a class="el" href="quicr_8h.html#ae4955ef5a4d15bee2bc3feef0b705f9a">quicr_status_t</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="quicr_8h.html#ac3d582d952234c1e9a9feaa7cfbcf84c">quicr_publish_namespace_handler_unpublish_track</a> (<a class="el" href="quicr_8h.html#a1bc3c90d9ad28951c413d26cef54e19b">quicr_publish_namespace_handler_t</a> *handler, const <a class="el" href="quicr_8h.html#a8c70a1ea3e14d053beaddac5699aba2f">quicr_publish_track_handler_t</a> *track_handler)</td></tr>
-<tr class="memdesc:ac3d582d952234c1e9a9feaa7cfbcf84c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Remove a prior publish-track association before destroying either handler.  <a href="quicr_8h.html#ac3d582d952234c1e9a9feaa7cfbcf84c">More...</a><br /></td></tr>
-<tr class="separator:ac3d582d952234c1e9a9feaa7cfbcf84c"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a83cdf562c62efdce113b19c9181b022e"><td class="memItemLeft" align="right" valign="top">QUICR_C_API <a class="el" href="quicr_8h.html#ae4955ef5a4d15bee2bc3feef0b705f9a">quicr_status_t</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="quicr_8h.html#a83cdf562c62efdce113b19c9181b022e">quicr_subscribe_namespace_handler_create</a> (const <a class="el" href="quicr_8h.html#a385dd155d721faea27370c9f7c7ac037">quicr_subscribe_namespace_handler_callbacks_t</a> *callbacks, const <a class="el" href="quicr_8h.html#ae4f8e1c6eafa27d549b9cfbee77e54f2">quicr_track_namespace_t</a> *prefix, <a class="el" href="quicr_8h.html#a7623527f262e78b8fde5d3161953a435">quicr_subscribe_namespace_mode_t</a> mode, const <a class="el" href="quicr_8h.html#a16e2d49c468666240ec5169620828737">quicr_filter_t</a> *filter, <a class="el" href="quicr_8h.html#a1541a06b111b4d01f477403c7b3613e5">quicr_subscribe_namespace_handler_t</a> **handler)</td></tr>
 <tr class="memdesc:a83cdf562c62efdce113b19c9181b022e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Create a detached namespace-subscribe handler.  <a href="quicr_8h.html#a83cdf562c62efdce113b19c9181b022e">More...</a><br /></td></tr>
 <tr class="separator:a83cdf562c62efdce113b19c9181b022e"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -4880,82 +4874,6 @@ Functions</h2></td></tr>
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd><code>OK</code> on success; <code>INVALID_ARGUMENT</code> when handler or status is NULL; otherwise <code>INTERNAL_ERROR</code>. </dd></dl>
-
-</div>
-</div>
-<a id="af07cf7b5130e0cb35c02dd866f1bba65"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#af07cf7b5130e0cb35c02dd866f1bba65">&#9670;&nbsp;</a></span>quicr_publish_namespace_handler_publish_track()</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">QUICR_C_API <a class="el" href="quicr_8h.html#ae4955ef5a4d15bee2bc3feef0b705f9a">quicr_status_t</a> quicr_publish_namespace_handler_publish_track </td>
-          <td>(</td>
-          <td class="paramtype"><a class="el" href="quicr_8h.html#a1bc3c90d9ad28951c413d26cef54e19b">quicr_publish_namespace_handler_t</a> *&#160;</td>
-          <td class="paramname"><em>handler</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">const <a class="el" href="quicr_8h.html#a8c70a1ea3e14d053beaddac5699aba2f">quicr_publish_track_handler_t</a> *&#160;</td>
-          <td class="paramname"><em>track_handler</em>&#160;</td>
-        </tr>
-        <tr>
-          <td></td>
-          <td>)</td>
-          <td></td><td></td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-<p>Associate a publish-track handler with this namespace handler; neither object is transferred. </p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">handler</td><td>Namespace-publish handler. </td></tr>
-    <tr><td class="paramname">track_handler</td><td>Publish-track handler to associate.</td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd><code>OK</code> when associated; <code>INVALID_ARGUMENT</code> for invalid handlers or state; <code>OUT_OF_MEMORY</code> if allocation fails; otherwise <code>INTERNAL_ERROR</code>. </dd></dl>
-
-</div>
-</div>
-<a id="ac3d582d952234c1e9a9feaa7cfbcf84c"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ac3d582d952234c1e9a9feaa7cfbcf84c">&#9670;&nbsp;</a></span>quicr_publish_namespace_handler_unpublish_track()</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">QUICR_C_API <a class="el" href="quicr_8h.html#ae4955ef5a4d15bee2bc3feef0b705f9a">quicr_status_t</a> quicr_publish_namespace_handler_unpublish_track </td>
-          <td>(</td>
-          <td class="paramtype"><a class="el" href="quicr_8h.html#a1bc3c90d9ad28951c413d26cef54e19b">quicr_publish_namespace_handler_t</a> *&#160;</td>
-          <td class="paramname"><em>handler</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">const <a class="el" href="quicr_8h.html#a8c70a1ea3e14d053beaddac5699aba2f">quicr_publish_track_handler_t</a> *&#160;</td>
-          <td class="paramname"><em>track_handler</em>&#160;</td>
-        </tr>
-        <tr>
-          <td></td>
-          <td>)</td>
-          <td></td><td></td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-<p>Remove a prior publish-track association before destroying either handler. </p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">handler</td><td>Namespace-publish handler. </td></tr>
-    <tr><td class="paramname">track_handler</td><td>Associated publish-track handler.</td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd><code>OK</code> when removed; <code>INVALID_ARGUMENT</code> for invalid handlers, association, or state; <code>OUT_OF_MEMORY</code> if allocation fails; otherwise <code>INTERNAL_ERROR</code>. </dd></dl>
 
 </div>
 </div>

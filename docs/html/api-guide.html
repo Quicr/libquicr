@@ -196,7 +196,7 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 <p>A datagram object must fit in one negotiated QUIC DATAGRAM after MOQT and QUIC framing. The transport currently configures a 1280-byte maximum datagram frame, but applications must not assume a fixed 1100-byte payload limit. Use stream mode for larger objects or when reliable delivery is required.</p>
 <h2 id="ownership-and-threading">Ownership and threading</h2>
 <p><code>SessionManager</code> retains its transports and sessions. Client <code>AddTransport()</code> returns a <code>std::weak_ptr&lt;Session&gt;</code>, so the manager must outlive all use of that session.</p>
-<p>An active <code>Session</code> retains its registered handlers with shared ownership. Handlers keep a weak reference back to the session. Namespace publish handlers also retain the publish-track handlers added to them. A passive <code>PublishNamespaceHandler</code> is not retained by the session, so the application must keep it alive.</p>
+<p>An active <code>Session</code> retains its registered handlers with shared ownership. Handlers keep a weak reference back to the session.</p>
 <p>Session and transport code synchronize their own connection state, but <code>std::shared_ptr</code> only manages lifetime. It does not make handler state safe for concurrent mutation. Serialize operations on the same handler, especially publishing, subgroup completion, pause/resume, property changes, and teardown.</p>
 <p>Session and handler callbacks run on the transport notification thread. Return quickly: slow callbacks delay receive processing and later callbacks, and metrics notifications may be skipped under backlog. Use <code>Reply::Defer()</code> for a request decision that must perform slow work.</p>
 <h2 id="session-callbacks-and-replies">Session callbacks and replies</h2>
@@ -362,10 +362,9 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 <p>Namespace publication and track publication are separate operations.</p>
 <ul>
 <li><code>PublishNamespace(handler)</code> sends <code>PUBLISH_NAMESPACE</code>.</li>
-<li><code>PublishNamespace(handler, true)</code> registers a passive local namespace without sending or retaining a request. The application owns that passive handler.</li>
-<li><code>PublishNamespaceDone(handler)</code> ends a non-passive namespace request. It does not apply to a passive handler because that handler has no request stream.</li>
+<li><code>PublishNamespaceDone(handler)</code> ends the namespace request.</li>
+<li><code>PublishTrack(handler)</code> and <code>UnpublishTrack(handler)</code> manage each track’s publication on its session.</li>
 </ul>
-<p><code>PublishNamespaceHandler</code> can contain publish-track handlers and route <code>PublishObject()</code> by track alias.</p>
 <p>Namespace subscriptions use <code>SubscribeNamespaceHandler</code>:</p>
 <div class="sourceCode" id="cb9"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true"></a><span class="kw">auto</span> namespaces = quicr::SubscribeNamespaceHandler::Create(</span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true"></a>  prefix,</span>
@@ -379,7 +378,7 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 <h2 id="track-status">Track status</h2>
 <p><code>RequestTrackStatus(full_track_name, attributes)</code> sends a status request on the session control stream and returns its request ID. The receiving peer answers through <code>TrackStatusReceived()</code>, returning a <code>TrackStatusResponse</code> or a request error.</p>
 <p>The current sender ignores the supplied <code>SubscribeAttributes</code>, and received TRACK_STATUS responses are not exposed back to the requesting application.</p>
-<p><code>SessionManager::AddHandler(session, handler)</code> and <code>RemoveHandler()</code> are type-dispatching conveniences for the corresponding publish, subscribe, namespace, and fetch session methods. Release passive publish namespace handlers directly rather than passing them to <code>RemoveHandler()</code>.</p>
+<p><code>SessionManager::AddHandler(session, handler)</code> and <code>RemoveHandler()</code> are type-dispatching conveniences for the corresponding publish, subscribe, namespace, and fetch session methods.</p>
 <h2 id="creating-a-server">Creating a server</h2>
 <p>Server mode uses <code>ServerConfig</code>, <code>Session::ServerCallbacks</code>, and optional <code>SessionManager::Callbacks</code>:</p>
 <div class="sourceCode" id="cb10"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true"></a><span class="kw">class</span> ManagerEvents : <span class="kw">public</span> quicr::SessionManager::Callbacks</span>

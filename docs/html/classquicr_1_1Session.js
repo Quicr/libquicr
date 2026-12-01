@@ -50,7 +50,7 @@ var classquicr_1_1Session =
     [ "GoAway", "classquicr_1_1Session.html#a697ca407971952a863a0eeb6a19cd3d0", null ],
     [ "GoAway", "classquicr_1_1Session.html#a292467d8ea713d33fd08ecb364b29cac", null ],
     [ "OnStreamClosed", "classquicr_1_1Session.html#a49226744518ae975e3b25d61c3f0119f", null ],
-    [ "PublishNamespace", "classquicr_1_1Session.html#afd8d1dd7b1b708f05b2540a5c95fedcc", null ],
+    [ "PublishNamespace", "classquicr_1_1Session.html#a06484467b18eb7b41d68dd1529c7dc9e", null ],
     [ "PublishNamespaceDone", "classquicr_1_1Session.html#adcdef44b02eb98d977fa4beb8173a930", null ],
     [ "PublishTrack", "classquicr_1_1Session.html#aa8a4b83e745085ba89f587f6a561af32", null ],
     [ "RequestTrackStatus", "classquicr_1_1Session.html#abed27312a39889f335d1d10003c2e299", null ],

@@ -204,9 +204,9 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:adc8678c2c35210256bfa3593ff02d7eb"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Session.html#adc8678c2c35210256bfa3593ff02d7eb">UnpublishTrack</a> (const std::shared_ptr&lt; <a class="el" href="classquicr_1_1PublishTrackHandler.html">PublishTrackHandler</a> &gt; &amp;track_handler)</td></tr>
 <tr class="memdesc:adc8678c2c35210256bfa3593ff02d7eb"><td class="mdescLeft">&#160;</td><td class="mdescRight">Unpublish track.  <a href="classquicr_1_1Session.html#adc8678c2c35210256bfa3593ff02d7eb">More...</a><br /></td></tr>
 <tr class="separator:adc8678c2c35210256bfa3593ff02d7eb"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:afd8d1dd7b1b708f05b2540a5c95fedcc"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Session.html#afd8d1dd7b1b708f05b2540a5c95fedcc">PublishNamespace</a> (std::shared_ptr&lt; <a class="el" href="classquicr_1_1PublishNamespaceHandler.html">PublishNamespaceHandler</a> &gt; ns_handler, bool passive=false)</td></tr>
-<tr class="memdesc:afd8d1dd7b1b708f05b2540a5c95fedcc"><td class="mdescLeft">&#160;</td><td class="mdescRight">Publish a track namespace.  <a href="classquicr_1_1Session.html#afd8d1dd7b1b708f05b2540a5c95fedcc">More...</a><br /></td></tr>
-<tr class="separator:afd8d1dd7b1b708f05b2540a5c95fedcc"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a06484467b18eb7b41d68dd1529c7dc9e"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Session.html#a06484467b18eb7b41d68dd1529c7dc9e">PublishNamespace</a> (std::shared_ptr&lt; <a class="el" href="classquicr_1_1PublishNamespaceHandler.html">PublishNamespaceHandler</a> &gt; ns_handler)</td></tr>
+<tr class="memdesc:a06484467b18eb7b41d68dd1529c7dc9e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Publish a track namespace.  <a href="classquicr_1_1Session.html#a06484467b18eb7b41d68dd1529c7dc9e">More...</a><br /></td></tr>
+<tr class="separator:a06484467b18eb7b41d68dd1529c7dc9e"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:adcdef44b02eb98d977fa4beb8173a930"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Session.html#adcdef44b02eb98d977fa4beb8173a930">PublishNamespaceDone</a> (const std::shared_ptr&lt; <a class="el" href="classquicr_1_1PublishNamespaceHandler.html">PublishNamespaceHandler</a> &gt; &amp;track_handler)</td></tr>
 <tr class="memdesc:adcdef44b02eb98d977fa4beb8173a930"><td class="mdescLeft">&#160;</td><td class="mdescRight">Unpublish track namespace.  <a href="classquicr_1_1Session.html#adcdef44b02eb98d977fa4beb8173a930">More...</a><br /></td></tr>
 <tr class="separator:adcdef44b02eb98d977fa4beb8173a930"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -1349,8 +1349,8 @@ Protected Member Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="afd8d1dd7b1b708f05b2540a5c95fedcc"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#afd8d1dd7b1b708f05b2540a5c95fedcc">&#9670;&nbsp;</a></span>PublishNamespace()</h2>
+<a id="a06484467b18eb7b41d68dd1529c7dc9e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a06484467b18eb7b41d68dd1529c7dc9e">&#9670;&nbsp;</a></span>PublishNamespace()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -1359,18 +1359,8 @@ Protected Member Functions</h2></td></tr>
           <td class="memname">void quicr::Session::PublishNamespace </td>
           <td>(</td>
           <td class="paramtype">std::shared_ptr&lt; <a class="el" href="classquicr_1_1PublishNamespaceHandler.html">PublishNamespaceHandler</a> &gt;&#160;</td>
-          <td class="paramname"><em>ns_handler</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
+          <td class="paramname"><em>ns_handler</em></td><td>)</td>
           <td></td>
-          <td class="paramtype">bool&#160;</td>
-          <td class="paramname"><em>passive</em> = <code>false</code>&#160;</td>
-        </tr>
-        <tr>
-          <td></td>
-          <td>)</td>
-          <td></td><td></td>
         </tr>
       </table>
 </div><div class="memdoc">
@@ -1378,8 +1368,7 @@ Protected Member Functions</h2></td></tr>
 <p>Publish a track namespace. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">ns_handler</td><td>Namespace handler to use for track related functions and callbacks </td></tr>
-    <tr><td class="paramname">passive</td><td>True indicates that PUBLISH_NAMESPACE will not be sent </td></tr>
+    <tr><td class="paramname">ns_handler</td><td>Handler for the PUBLISH_NAMESPACE request. </td></tr>
   </table>
   </dd>
 </dl>

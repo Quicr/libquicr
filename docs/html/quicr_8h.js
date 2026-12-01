@@ -186,8 +186,6 @@ var quicr_8h =
     [ "quicr_publish_namespace_handler_destroy", "quicr_8h.html#a4fef3d221e93501647e07c9437be4cd0", null ],
     [ "quicr_publish_namespace_handler_get_error", "quicr_8h.html#ac041691252303d832b262a4348fc6fa7", null ],
     [ "quicr_publish_namespace_handler_get_status", "quicr_8h.html#ad388f999aad23ce5c52747e3d9e6a856", null ],
-    [ "quicr_publish_namespace_handler_publish_track", "quicr_8h.html#af07cf7b5130e0cb35c02dd866f1bba65", null ],
-    [ "quicr_publish_namespace_handler_unpublish_track", "quicr_8h.html#ac3d582d952234c1e9a9feaa7cfbcf84c", null ],
     [ "quicr_publish_response_create", "quicr_8h.html#ad3c34262199042509d514bd9959074d0", null ],
     [ "quicr_publish_response_destroy", "quicr_8h.html#acd669a65fd576088cddd5b96b220b9fc", null ],
     [ "quicr_publish_response_set_filter", "quicr_8h.html#a52fa01d83b7dd783c5fec5d2f3cdd565", null ],

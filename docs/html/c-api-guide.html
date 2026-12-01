@@ -300,7 +300,7 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 <p>Fetch handlers can be paused, resumed, and used for new-group requests. The server session callbacks receive standalone fetches, joining fetches, and fetch cancellations and return synchronous accept-or-reject replies.</p>
 <p>To serve an accepted fetch, create a <code>quicr_publish_fetch_handler_t</code> with the request ID received by <code>standalone_fetch_received</code> or <code>joining_fetch_received</code>. Bind it to that callback’s session with <code>quicr_session_bind_publish_fetch_handler()</code>, publish the requested objects, and call <code>quicr_session_unbind_publish_fetch_handler()</code> to drain queued objects and finish the response stream. The request’s group order determines the order in which objects must be published. Destroy the handler after unbinding it.</p>
 <h2 id="namespace-operations">Namespace operations</h2>
-<p>Create a <code>quicr_publish_namespace_handler_t</code> to publish a namespace. It can associate application-owned publish-track handlers through <code>quicr_publish_namespace_handler_publish_track()</code>. The association does not transfer C object ownership; call the matching <code>unpublish_track()</code> before destroying either object.</p>
+<p>Create a <code>quicr_publish_namespace_handler_t</code> to publish a namespace.</p>
 <p>Namespace subscriptions use <code>quicr_subscribe_namespace_handler_t</code>:</p>
 <ul>
 <li><code>QUICR_SUBSCRIBE_NAMESPACE_MODE_NAMESPACES</code> receives matching namespace announcements.</li>
