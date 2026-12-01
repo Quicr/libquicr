@@ -1128,9 +1128,10 @@ TEST_CASE("Integration - GOAWAY migration")
         const auto old_subscribe = old_subscribe_future.get();
         REQUIRE(
           WaitFor([&original_handler] { return original_handler->GetStatus() == SubscribeTrackHandler::Status::kOk; }));
-        const auto old_connection = original_session->GetDefaultConnection();
+        const auto old_connection = original_handler->GetConnection();
         REQUIRE(old_connection != nullptr);
-        const auto original_request_id = old_subscribe.request_id;
+        const auto original_request_id = original_handler->GetRequestId();
+        REQUIRE(original_request_id.has_value());
 
         const FullTrackName publish_name{ TrackNamespace(std::vector<std::string>{ "goaway", "published" }),
                                           { 4, 5, 6 } };
@@ -1138,6 +1139,7 @@ TEST_CASE("Integration - GOAWAY migration")
           PublishTrackHandler::Create(publish_name, TrackMode::kStream, 3, 3, 5000, { 0, 0 });
         original_session->PublishTrack(publish_handler);
         REQUIRE(WaitFor([&publish_handler] { return publish_handler->CanPublish(); }));
+        REQUIRE_EQ(publish_handler->GetConnection(), old_connection);
 
         // Observe the subscription being renegotiated on relay B, then redirect.
         std::promise<TestServer::SubscribeDetails> new_subscribe_promise;
@@ -1158,17 +1160,19 @@ TEST_CASE("Integration - GOAWAY migration")
 
         // The original handler must be rebound in place to the original session's
         // new current connection.
-        REQUIRE(WaitFor([&original_session, &original_handler, &old_connection] {
-            const auto connection = original_session->GetDefaultConnection();
+        REQUIRE(WaitFor([&original_handler, &old_connection] {
+            const auto connection = original_handler->GetConnection();
             return connection != nullptr && connection != old_connection &&
                    original_handler->GetStatus() == SubscribeTrackHandler::Status::kOk;
         }));
 
-        const auto new_connection = original_session->GetDefaultConnection();
+        const auto new_connection = original_handler->GetConnection();
         REQUIRE(new_connection != nullptr);
         CHECK_NE(new_connection, old_connection);
-        CHECK_EQ(new_subscribe.request_id, original_request_id);
-        REQUIRE(WaitFor([&publish_handler] { return publish_handler->CanPublish(); }));
+        CHECK_EQ(original_handler->GetRequestId(), original_request_id);
+        REQUIRE(WaitFor([&publish_handler, &new_connection] {
+            return publish_handler->GetConnection() == new_connection && publish_handler->CanPublish();
+        }));
         CHECK_EQ(original_session->GetDefaultConnection(), new_connection);
 
         const Bytes payload{ 1, 2, 3 };
@@ -1180,6 +1184,8 @@ TEST_CASE("Integration - GOAWAY migration")
 
         // Relay A is released only after the handler has cut over.
         CHECK(WaitFor([&old_connection] { return old_connection->GetStatus() != Connection::Status::kReady; }));
+        CHECK_EQ(original_handler->GetConnection(), new_connection);
+        CHECK_EQ(original_handler->GetRequestId(), original_request_id);
         CHECK_EQ(original_handler->GetStatus(), SubscribeTrackHandler::Status::kOk);
     };
 
@@ -1218,7 +1224,7 @@ TEST_CASE("Integration - QMUX GOAWAY keeps the session on its connection")
     session->SubscribeTrack(handler);
     REQUIRE(WaitFor([&handler] { return handler->GetStatus() == SubscribeTrackHandler::Status::kOk; }));
 
-    const auto connection = session->GetDefaultConnection();
+    const auto connection = handler->GetConnection();
 
     std::promise<TestServer::SubscribeDetails> new_subscribe_promise;
     auto new_subscribe_future = new_subscribe_promise.get_future();
@@ -1236,6 +1242,7 @@ TEST_CASE("Integration - QMUX GOAWAY keeps the session on its connection")
 
     // For now, don't migrate.
     CHECK(new_subscribe_future.wait_for(kNegativeTimeout) == std::future_status::timeout);
+    CHECK_EQ(handler->GetConnection(), connection);
     CHECK_EQ(handler->GetStatus(), SubscribeTrackHandler::Status::kOk);
     CHECK_EQ(session->GetDefaultConnection(), connection);
     CHECK_EQ(connection->GetStatus(), Connection::Status::kReady);
@@ -1283,6 +1290,11 @@ TEST_CASE("Integration - request GOAWAY migrates part of a session")
             return migrating_handler->GetStatus() == SubscribeTrackHandler::Status::kOk &&
                    staying_handler->GetStatus() == SubscribeTrackHandler::Status::kOk;
         }));
+        REQUIRE_EQ(migrating_handler->GetConnection(), old_connection);
+        REQUIRE_EQ(staying_handler->GetConnection(), old_connection);
+        const auto migrating_request_id = migrating_handler->GetRequestId();
+        REQUIRE(migrating_request_id.has_value());
+
         const auto server_handler =
           old_relay->GetSubscriberPublishHandler(TrackHash(migrating_name).track_fullname_hash);
         REQUIRE(server_handler != nullptr);
@@ -1294,10 +1306,15 @@ TEST_CASE("Integration - request GOAWAY migrates part of a session")
         const auto redirect_uri = quicr::format("{}://{}:{}/relay", protocol_scheme, kIp, new_relay_port);
         old_server_session->GoAway(redirect_uri, std::chrono::seconds{ 5 }, server_handler);
         REQUIRE(new_subscribe_future.wait_for(kDefaultTimeout) == std::future_status::ready);
-        (void)new_subscribe_future.get();
-        REQUIRE(WaitFor(
-          [&migrating_handler] { return migrating_handler->GetStatus() == SubscribeTrackHandler::Status::kOk; }));
+        CHECK_EQ(new_subscribe_future.get().request_id, *migrating_request_id);
+        REQUIRE(WaitFor([&migrating_handler, &old_connection] {
+            const auto connection = migrating_handler->GetConnection();
+            return connection != nullptr && connection != old_connection &&
+                   migrating_handler->GetStatus() == SubscribeTrackHandler::Status::kOk;
+        }));
 
+        CHECK_EQ(staying_handler->GetConnection(), old_connection);
+        CHECK_EQ(migrating_handler->GetRequestId(), migrating_request_id);
         CHECK_EQ(staying_handler->GetStatus(), SubscribeTrackHandler::Status::kOk);
         CHECK_EQ(old_connection->GetStatus(), Connection::Status::kReady);
         CHECK_EQ(session->GetDefaultConnection(), old_connection);
@@ -1392,7 +1409,11 @@ TEST_CASE("Integration - REQUEST_ERROR redirect migration")
     CHECK_EQ(new_subscribe.track_full_name.name, redirected_name.name);
     CHECK_EQ(handler->GetFullTrackName().name_space, ftn.name_space);
     CHECK_EQ(handler->GetFullTrackName().name, ftn.name);
-    REQUIRE(WaitFor([&handler] { return handler->GetStatus() == SubscribeTrackHandler::Status::kOk; }));
+    REQUIRE(WaitFor([&handler, &old_connection] {
+        const auto connection = handler->GetConnection();
+        return connection != nullptr && connection != old_connection &&
+               handler->GetStatus() == SubscribeTrackHandler::Status::kOk;
+    }));
     CHECK_EQ(session->GetDefaultConnection(), old_connection);
 }
 

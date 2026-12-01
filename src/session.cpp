@@ -1981,14 +1981,15 @@ namespace quicr {
 
             const auto remove_indexed_handlers = [&](auto& indexes) {
                 std::erase_if(indexes, [&](auto& index) {
-                    std::erase_if(index.second, [&](const auto& item) { return remove_handler(item.second); });
+                    std::erase_if(index.second,
+                                  [&](const auto& item) { return removed_handlers.contains(item.second); });
                     return index.second.empty();
                 });
             };
             remove_indexed_handlers(pub_tracks_by_name);
             remove_indexed_handlers(pub_tracks_by_track_alias);
             std::erase_if(pub_fetch_tracks_by_request_id,
-                          [&](const auto& item) { return remove_handler(item.second); });
+                          [&](const auto& item) { return removed_handlers.contains(item.second); });
 
             for (const auto& handler : removed_handlers) {
                 if (handler->GetRequest()) {
@@ -2178,7 +2179,7 @@ namespace quicr {
             const auto request = handler->GetRequest();
             const auto request_stream = request ? request->GetStream() : nullptr;
             const auto handler_connection = request_stream ? request_stream->GetConnection() : nullptr;
-            if (!handler_connection || handler_connection->GetID() != connection_id) {
+            if (handler_connection && handler_connection->GetID() != connection_id) {
                 QUICR_LOGGER_DEBUG(logger_,
                                    "Ignoring data from retired connection conn_id: {} stream_id: {}",
                                    connection_id,
@@ -3861,7 +3862,7 @@ namespace quicr {
         // Drain before closing: the fetch's objects are queued on its stream, and unbinding is the
         // normal end of a completed fetch rather than an abort.
         track_handler->EndFetch();
-        RemoveRequest(request);
+        UnbindHandler(request, *track_handler);
     }
 
     // -- Private --

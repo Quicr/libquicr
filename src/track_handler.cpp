@@ -66,6 +66,19 @@ namespace quicr {
         return request_.lock();
     }
 
+    std::optional<std::uint64_t> TrackHandler::GetRequestId() const noexcept
+    {
+        const auto request = GetRequest();
+        return request ? std::optional{ request->request_id } : std::nullopt;
+    }
+
+    std::shared_ptr<Connection> TrackHandler::GetConnection() const
+    {
+        const auto request = GetRequest();
+        const auto stream = request ? request->GetStream() : nullptr;
+        return stream ? stream->GetConnection() : nullptr;
+    }
+
     bool TrackHandler::IsRegistered() const
     {
         std::lock_guard lock(registration_mutex_);

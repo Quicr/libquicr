@@ -11,10 +11,13 @@
 #include "quicr/track_name.h"
 #include "quicr/utilities/thread_safety.h"
 
+#include <cstdint>
 #include <memory>
 #include <mutex>
+#include <optional>
 
 namespace quicr {
+    class Connection;
     class Session;
     struct Request;
 
@@ -69,6 +72,18 @@ namespace quicr {
         {
             return std::dynamic_pointer_cast<T>(shared_from_this());
         }
+
+        /**
+         * @brief Get the request ID.
+         * @return The current request ID, or `std::nullopt` when the handler is unbound.
+         */
+        std::optional<std::uint64_t> GetRequestId() const noexcept;
+
+        /**
+         * @brief Get the request's connection.
+         * @return The current connection, or nullptr when the handler is unbound.
+         */
+        std::shared_ptr<Connection> GetConnection() const;
 
         /**
          * @brief Get the full track name
