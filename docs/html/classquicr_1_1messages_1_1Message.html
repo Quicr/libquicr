@@ -119,10 +119,10 @@ Public Member Functions</h2></td></tr>
 <tr class="separator:ad71a3c3f33d199eb69a0fb7855dacb18"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:af0b3bc95062b219a4c3c925f4d327173"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classquicr_1_1messages_1_1Message.html">Message</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1messages_1_1Message.html#af0b3bc95062b219a4c3c925f4d327173">Append</a> (const T &amp;value) noexcept(noexcept(*_bytes&lt;&lt; value))</td></tr>
 <tr class="separator:af0b3bc95062b219a4c3c925f4d327173"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a9deb8814e0c0212579f676fdb009a680"><td class="memItemLeft" align="right" valign="top">const std::shared_ptr&lt; std::vector&lt; uint8_t &gt; &gt; &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1messages_1_1Message.html#a9deb8814e0c0212579f676fdb009a680">ToBytes</a> () const noexcept</td></tr>
-<tr class="separator:a9deb8814e0c0212579f676fdb009a680"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:afff7b40b271cb386248a9982e295a87e"><td class="memItemLeft" align="right" valign="top">std::span&lt; const std::uint8_t &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1messages_1_1Message.html#afff7b40b271cb386248a9982e295a87e">ToByteSpan</a> () const noexcept</td></tr>
-<tr class="separator:afff7b40b271cb386248a9982e295a87e"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ac44027cafba8747e25320b6269ef3cc5"><td class="memItemLeft" align="right" valign="top">const std::shared_ptr&lt; std::vector&lt; uint8_t &gt; &gt; &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1messages_1_1Message.html#ac44027cafba8747e25320b6269ef3cc5">ToBytes</a> () const</td></tr>
+<tr class="separator:ac44027cafba8747e25320b6269ef3cc5"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a15fc95f50cf3871d1f3b54591040351c"><td class="memItemLeft" align="right" valign="top">std::span&lt; const std::uint8_t &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1messages_1_1Message.html#a15fc95f50cf3871d1f3b54591040351c">ToByteSpan</a> () const</td></tr>
+<tr class="separator:a15fc95f50cf3871d1f3b54591040351c"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a0e7aa0ee4e436c2db12d3065af219090"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1messages_1_1Message.html#a0e7aa0ee4e436c2db12d3065af219090">Clear</a> () noexcept</td></tr>
 <tr class="memdesc:a0e7aa0ee4e436c2db12d3065af219090"><td class="mdescLeft">&#160;</td><td class="mdescRight">Removes all bytes and any reserved-length state; shared storage remains owned.  <a href="classquicr_1_1messages_1_1Message.html#a0e7aa0ee4e436c2db12d3065af219090">More...</a><br /></td></tr>
 <tr class="separator:a0e7aa0ee4e436c2db12d3065af219090"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -524,8 +524,8 @@ template&lt;typename T &gt; </div>
 
 </div>
 </div>
-<a id="a9deb8814e0c0212579f676fdb009a680"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a9deb8814e0c0212579f676fdb009a680">&#9670;&nbsp;</a></span>ToBytes()</h2>
+<a id="ac44027cafba8747e25320b6269ef3cc5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac44027cafba8747e25320b6269ef3cc5">&#9670;&nbsp;</a></span>ToBytes()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -542,17 +542,23 @@ template&lt;typename T &gt; </div>
       </table>
   </td>
   <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">inline</span><span class="mlabel">noexcept</span></span>  </td>
+<span class="mlabels"><span class="mlabel">inline</span></span>  </td>
   </tr>
 </table>
 </div><div class="memdoc">
 <p>Finalizes the reserved two-byte big-endian payload length, if any.</p>
-<p>The returned reference exposes the same shared mutable storage passed to the constructor. Payload lengths larger than 65535 are truncated to 16 bits by the current implementation. </p><dl class="section return"><dt>Returns</dt><dd>Reference to the builder's shared byte-vector handle. </dd></dl>
+<p>The returned reference exposes the same shared mutable storage passed to the constructor. </p><dl class="section return"><dt>Returns</dt><dd>Reference to the builder's shared byte-vector handle. </dd></dl>
+<dl class="exception"><dt>Exceptions</dt><dd>
+  <table class="exception">
+    <tr><td class="paramname">std::length_error</td><td>If the reserved payload length exceeds 65535 bytes. </td></tr>
+  </table>
+  </dd>
+</dl>
 
 </div>
 </div>
-<a id="afff7b40b271cb386248a9982e295a87e"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#afff7b40b271cb386248a9982e295a87e">&#9670;&nbsp;</a></span>ToByteSpan()</h2>
+<a id="a15fc95f50cf3871d1f3b54591040351c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a15fc95f50cf3871d1f3b54591040351c">&#9670;&nbsp;</a></span>ToByteSpan()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -569,11 +575,17 @@ template&lt;typename T &gt; </div>
       </table>
   </td>
   <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">inline</span><span class="mlabel">noexcept</span></span>  </td>
+<span class="mlabels"><span class="mlabel">inline</span></span>  </td>
   </tr>
 </table>
 </div><div class="memdoc">
 <p>Finalizes the message and returns a non-owning view of its bytes. </p><dl class="section return"><dt>Returns</dt><dd>Span valid while the shared vector remains alive and is not reallocated or mutated. </dd></dl>
+<dl class="exception"><dt>Exceptions</dt><dd>
+  <table class="exception">
+    <tr><td class="paramname">std::length_error</td><td>If the reserved payload length exceeds 65535 bytes. </td></tr>
+  </table>
+  </dd>
+</dl>
 
 </div>
 </div>

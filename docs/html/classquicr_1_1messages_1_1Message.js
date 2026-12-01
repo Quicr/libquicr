@@ -9,6 +9,6 @@ var classquicr_1_1messages_1_1Message =
     [ "PrependType", "classquicr_1_1messages_1_1Message.html#a3adc8faca65814a0ebf072b3f917514f", null ],
     [ "requires", "classquicr_1_1messages_1_1Message.html#ad71a3c3f33d199eb69a0fb7855dacb18", null ],
     [ "ReserveLength", "classquicr_1_1messages_1_1Message.html#ab73bbb19f6912d86a1faf58d0adc0cec", null ],
-    [ "ToBytes", "classquicr_1_1messages_1_1Message.html#a9deb8814e0c0212579f676fdb009a680", null ],
-    [ "ToByteSpan", "classquicr_1_1messages_1_1Message.html#afff7b40b271cb386248a9982e295a87e", null ]
+    [ "ToBytes", "classquicr_1_1messages_1_1Message.html#ac44027cafba8747e25320b6269ef3cc5", null ],
+    [ "ToByteSpan", "classquicr_1_1messages_1_1Message.html#a15fc95f50cf3871d1f3b54591040351c", null ]
 ];
