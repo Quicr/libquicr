@@ -990,7 +990,6 @@ quicr_test_c_fetch_namespace_status(const char* connect_uri)
     quicr_track_namespace_t* track_namespace = NULL;
     quicr_full_track_name_t* full_track_name = NULL;
     quicr_fetch_track_handler_t* fetch_handler = NULL;
-    quicr_publish_track_handler_t* namespace_track_handler = NULL;
     quicr_publish_namespace_handler_t* publish_namespace_handler = NULL;
     quicr_subscribe_namespace_handler_t* namespace_handler = NULL;
     quicr_track_status_track_handler_t* track_status_handler = NULL;
@@ -1061,9 +1060,6 @@ quicr_test_c_fetch_namespace_status(const char* connect_uri)
     SCENARIO_REQUIRE(quicr_test_event_wait(context.namespace_received, QUICR_TEST_TIMEOUT_MS));
     SCENARIO_REQUIRE(context.namespace_count == 1U);
 
-    SCENARIO_REQUIRE(quicr_publish_track_handler_create(
-                       NULL, full_track_name, QUICR_TRACK_MODE_STREAM, 0U, 0U, 1000U, NULL, &namespace_track_handler) ==
-                     QUICR_STATUS_OK);
     const quicr_publish_namespace_handler_callbacks_t publish_namespace_callbacks = {
         .user_data = &context,
         .status_changed = publish_namespace_status_changed,
@@ -1073,10 +1069,6 @@ quicr_test_c_fetch_namespace_status(const char* connect_uri)
     SCENARIO_REQUIRE(quicr_session_manager_add_handler(manager, session, publish_namespace_handler) == QUICR_STATUS_OK);
     publish_namespace_registered = true;
     SCENARIO_REQUIRE(quicr_test_event_wait(context.publish_namespace_ready, QUICR_TEST_TIMEOUT_MS));
-    SCENARIO_REQUIRE(quicr_publish_namespace_handler_publish_track(publish_namespace_handler,
-                                                                   namespace_track_handler) == QUICR_STATUS_OK);
-    SCENARIO_REQUIRE(quicr_publish_namespace_handler_unpublish_track(publish_namespace_handler,
-                                                                     namespace_track_handler) == QUICR_STATUS_OK);
 
     const quicr_track_status_handler_callbacks_t track_status_callbacks = {
         .user_data = &context,
@@ -1118,7 +1110,6 @@ cleanup:
     (void)quicr_track_handler_destroy(track_status_handler);
     (void)quicr_track_handler_destroy(namespace_handler);
     (void)quicr_track_handler_destroy(publish_namespace_handler);
-    (void)quicr_track_handler_destroy(namespace_track_handler);
     (void)quicr_track_handler_destroy(fetch_handler);
 
     quicr_full_track_name_destroy(full_track_name);

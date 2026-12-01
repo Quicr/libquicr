@@ -1597,7 +1597,7 @@ namespace quicr {
         SendPublish(ctrl_stream, *track_handler->GetRequestId(), publish);
     }
 
-    void Session::PublishNamespace(std::shared_ptr<PublishNamespaceHandler> ns_handler, bool passive)
+    void Session::PublishNamespace(std::shared_ptr<PublishNamespaceHandler> ns_handler)
     {
         const auto connection = GetDefaultConnection();
         if (!connection) {
@@ -1614,33 +1614,26 @@ namespace quicr {
         QUICR_LOGGER_INFO(logger_, "Publish namespace conn_id: {} hash: {}", connection->GetID(), prefix_hash);
 
         ns_handler->SetConnectionId(connection->GetID());
+        ns_handler->SetStatus(PublishNamespaceHandler::Status::kPendingResponse);
 
-        if (!passive) {
-            QUICR_LOGGER_INFO(logger_, "Publishing to namespace hash: {} sending ANNOUNCE message", prefix_hash);
+        const auto request_stream = quic_transport_->CreateRequestStream(connection);
+        ns_handler->SetRequestStream(request_stream);
 
-            ns_handler->SetStatus(PublishNamespaceHandler::Status::kPendingResponse);
+        std::uint64_t request_id;
+        {
+            std::lock_guard _(state_mutex_);
 
-            const auto request_stream = quic_transport_->CreateRequestStream(connection);
-            ns_handler->SetRequestStream(request_stream);
+            request_id = GetNextRequestID();
+            ns_handler->SetRequestId(request_id);
 
-            std::uint64_t request_id;
-            {
-                std::lock_guard lock(state_mutex_);
-
-                request_id = GetNextRequestID();
-                ns_handler->SetRequestId(request_id);
-
-                request_by_stream[{ request_stream->GetConnectionID(), request_stream->GetStreamId() }] = {
-                    .request_id = request_id,
-                    .is_request_stream = true,
-                };
-                request_handlers[request_id] = ns_handler;
-            }
-
-            SendPublishNamespace(request_stream, request_id, ns_handler->GetPrefix());
-        } else {
-            ns_handler->SetStatus(PublishNamespaceHandler::Status::kOk);
+            request_by_stream[{ request_stream->GetConnectionID(), request_stream->GetStreamId() }] = {
+                .request_id = request_id,
+                .is_request_stream = true,
+            };
+            request_handlers[request_id] = ns_handler;
         }
+
+        SendPublishNamespace(request_stream, request_id, ns_handler->GetPrefix());
     }
 
     void Session::PublishNamespaceDone(const std::shared_ptr<PublishNamespaceHandler>& track_handler)
