@@ -131,14 +131,6 @@ namespace quicr {
                 eflags.use_reliable = true;
 
                 if (is_new_stream) {
-                    // Disable creating stream and doing pipeline on new stream considering delta and subgroups needs
-                    // first object parsed
-#if 0
-                    auto stream =
-                      session->CreateStream(GetConnection(), *GetRequestId(), GetPublishObjectPriority());
-                    stream_info_by_group_[group_id][subgroup_id] = { stream, group_id, subgroup_id };
-#endif
-
                     // Do not pipeline on new stream till PublishObject() is called once
                     return PublishObjectStatus::kObjectDataIncomplete;
                 }
@@ -242,7 +234,6 @@ namespace quicr {
 
         std::map<std::uint64_t, StreamInfo> subgroup_it;
         bool is_stream_header_needed{ false };
-        uint64_t group_id_delta{ 0 };
         uint64_t object_id_delta{ 0 };
         std::shared_ptr<Stream> stream;
         std::optional<messages::StreamHeaderProperties> subgroup_properties;
@@ -265,9 +256,7 @@ namespace quicr {
                 publish_track_metrics_.opened_streams++;
 
                 auto& subgroup_map = stream_info_by_group_[object_headers.group_id];
-                auto [it, _] = subgroup_map.emplace(
-                  object_headers.subgroup_id,
-                  StreamInfo{ stream, properties, object_headers.group_id, object_headers.subgroup_id });
+                auto [it, _] = subgroup_map.emplace(object_headers.subgroup_id, StreamInfo{ stream, properties });
                 subgroup_it = std::move(it);
             }
 
@@ -278,10 +267,6 @@ namespace quicr {
             subgroup_properties.emplace(properties);
 
             if (subgroup_it->second.last_object_id.has_value()) {
-                group_id_delta = subgroup_it->second.last_group_id > object_headers.group_id
-                                   ? 0
-                                   : object_headers.group_id - subgroup_it->second.last_group_id;
-
                 object_id_delta = subgroup_it->second.last_object_id > object_headers.object_id
                                     ? object_headers.object_id
                                     : object_headers.object_id - *subgroup_it->second.last_object_id;
@@ -292,13 +277,6 @@ namespace quicr {
             if (object_id_delta)
                 object_id_delta--; // Adjust for delta in missing objects
 
-            if (group_id_delta) {
-                // Group change, reset pending new group request
-                pending_new_group_request_id_ = std::nullopt;
-            }
-
-            subgroup_it->second.last_group_id = object_headers.group_id;
-            subgroup_it->second.last_subgroup_id = object_headers.subgroup_id;
             subgroup_it->second.last_object_id = object_headers.object_id;
 
             stream = subgroup_it->second.stream;

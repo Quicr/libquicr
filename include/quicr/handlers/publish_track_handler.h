@@ -447,11 +447,9 @@ namespace quicr {
              *      costs no lookup. The transport may close the stream underneath this handle, which
              *      it detects and rejects on send.
              */
-            std::shared_ptr<Stream> stream;
+            const std::shared_ptr<Stream> stream;
 
             messages::StreamHeaderProperties properties;            ///< Subgroup framing in use.
-            uint64_t last_group_id{ 0 };                            ///< Last group encoded on the stream.
-            uint64_t last_subgroup_id{ 0 };                         ///< Last subgroup encoded on the stream.
             std::optional<uint64_t> last_object_id{ std::nullopt }; ///< Last object used for delta encoding.
         };
 
@@ -466,9 +464,6 @@ namespace quicr {
         Bytes object_msg_buffer_; // TODO(tievens): Review shrink/resize
 
         bool support_new_group_request_{ true }; ///< Whether PUBLISH_OK may request dynamic groups.
-
-        /// Pending requested group ID, when one has been recorded.
-        std::optional<uint64_t> pending_new_group_request_id_;
 
       private:
         void EndSubgroupInternal(uint64_t group_id, uint64_t subgroup_id, bool completed);
