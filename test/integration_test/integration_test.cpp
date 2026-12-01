@@ -2271,7 +2271,9 @@ TEST_CASE("Integration - Publish namespace request stream FIN")
     auto server_session_future = server_session_promise.get_future();
     server->SetSessionEstablishedPromise(std::move(server_session_promise));
 
-    auto [session, callbacks] = MakeTestClient(session_mgr);
+    auto client = MakeTestClient(session_mgr);
+    auto session = client.first;
+    auto callbacks = client.second;
     REQUIRE(server_session_future.wait_for(kDefaultTimeout) == std::future_status::ready);
     const auto server_session = server_session_future.get();
     REQUIRE(server_session != nullptr);
@@ -4255,6 +4257,7 @@ TEST_CASE("Integration - PUBLISH_DONE Stream Count")
 
         REQUIRE(WaitFor([&sub_handler] { return sub_handler->GetPublishDoneStreamCount().has_value(); }));
         CHECK_EQ(*sub_handler->GetPublishDoneStreamCount(), nb_streams);
+        CHECK(WaitFor([&subscriber] { return GetOpenRequestStreamIds(subscriber).empty(); }));
     };
 
     // The server only forwards a client's PUBLISH once someone subscribes to the track.

@@ -290,7 +290,7 @@ class TestTransport : public quicr::Transport
                  std::shared_ptr<const std::vector<uint8_t>> bytes,
                  uint8_t,
                  uint32_t,
-                 EnqueueFlags) override
+                 EnqueueFlags flags) override
     {
         if (++enqueue_count == fail_enqueue) {
             return false;
@@ -301,6 +301,7 @@ class TestTransport : public quicr::Transport
             if (stream->GetStreamId() == 0 && !bytes->empty() &&
                 bytes->front() == static_cast<std::uint8_t>(quicr::messages::ControlMessageType::kPublishDone)) {
                 reset_streams_at_publish_done = reset_streams;
+                publish_done_closes_stream = flags.close_stream;
             }
         }
         return true;
@@ -344,7 +345,7 @@ class TestTransport : public quicr::Transport
 
     void RunDeferredReplies()
     {
-        auto replies = std::move(deferred_replies);
+        auto replies = std::move(deferred_replies_);
         for (auto& reply : replies) {
             reply();
         }
@@ -359,13 +360,14 @@ class TestTransport : public quicr::Transport
     std::map<std::uint64_t, quicr::Bytes> stream_data;
     std::vector<std::uint64_t> reset_streams;
     std::optional<std::vector<std::uint64_t>> reset_streams_at_publish_done;
+    bool publish_done_closes_stream{ false };
     std::function<void()> create_data_stream_hook;
     std::function<void()> create_request_stream_hook;
 
   private:
-    void QueueDeferredReply(std::function<void()>&& reply) override { deferred_replies.push_back(std::move(reply)); }
+    void QueueDeferredReply(std::function<void()>&& reply) override { deferred_replies_.push_back(std::move(reply)); }
 
-    std::vector<std::function<void()>> deferred_replies;
+    std::vector<std::function<void()>> deferred_replies_;
 };
 
 class DeferredPublishCallbacks : public quicr::Session::ClientCallbacks
@@ -846,6 +848,21 @@ TEST_CASE("PUBLISH_DONE follows the reset of every unfinished subgroup stream")
 
     REQUIRE(transport->reset_streams_at_publish_done.has_value());
     CHECK_EQ(*transport->reset_streams_at_publish_done, std::vector{ first_stream_id, second_stream_id });
+    CHECK(transport->publish_done_closes_stream);
+}
+
+TEST_CASE("Paused publication ends with PUBLISH_DONE and FIN")
+{
+    auto transport = std::make_shared<TestTransport>();
+    auto session = CreateTestSession(transport);
+    auto handler = std::make_shared<TestStreamPublishTrackHandler>();
+
+    session->PublishTrack(handler);
+    handler->SetStatus(quicr::PublishTrackHandler::Status::kPaused);
+    session->UnpublishTrack(handler);
+
+    CHECK(transport->reset_streams_at_publish_done.has_value());
+    CHECK(transport->publish_done_closes_stream);
 }
 
 TEST_CASE("Inbound fetch closure before binding removes the request")

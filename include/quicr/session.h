@@ -614,10 +614,6 @@ namespace quicr {
         // Publish Namespace
         /*===================================================================*/
 
-        bool SendPublishNamespace(const std::shared_ptr<Connection>& connection,
-                                  const TrackNamespace& track_namespace,
-                                  std::optional<std::pair<std::uint64_t, std::uint64_t>> source_request = std::nullopt);
-
         bool SendPublishNamespace(const std::shared_ptr<Stream>& stream,
                                   std::uint64_t request_id,
                                   const TrackNamespace& track_namespace);
@@ -730,9 +726,6 @@ namespace quicr {
           QUICR_REQUIRES(state_mutex_);
 
         bool RemoveRequest(const std::shared_ptr<Request>& request) QUICR_REQUIRES(state_mutex_);
-
-        std::vector<std::shared_ptr<Stream>> RemoveForwardedPublishNamespaces(const RequestKey& source)
-          QUICR_REQUIRES(state_mutex_);
 
         bool UnbindHandler(const std::shared_ptr<Request>& request, TrackHandler& handler) QUICR_REQUIRES(state_mutex_);
 
@@ -903,9 +896,6 @@ namespace quicr {
         /// Lookup the request each stream carries, by stream ID.
         using StreamKey = std::pair<std::uint64_t, std::uint64_t>;
         std::map<StreamKey, StreamRequest> request_by_stream QUICR_GUARDED_BY(state_mutex_);
-
-        /// Outbound PUBLISH_NAMESPACE requests generated while forwarding an inbound request.
-        std::multimap<RequestKey, RequestKey> forwarded_publish_namespaces QUICR_GUARDED_BY(state_mutex_);
 
         std::map<RequestKey, std::shared_ptr<Request>> requests QUICR_GUARDED_BY(state_mutex_);
 
