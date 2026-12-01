@@ -165,6 +165,9 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a7eb13451950e95386176d8bf79b64ac6"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1TrackNamespace.html#a7eb13451950e95386176d8bf79b64ac6">empty</a> () const noexcept</td></tr>
 <tr class="memdesc:a7eb13451950e95386176d8bf79b64ac6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return whether the flattened namespace contains no bytes.  <a href="classquicr_1_1TrackNamespace.html#a7eb13451950e95386176d8bf79b64ac6">More...</a><br /></td></tr>
 <tr class="separator:a7eb13451950e95386176d8bf79b64ac6"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:abcdbe8ddf477e6db804ac413802b912f"><td class="memItemLeft" align="right" valign="top">constexpr std::uint64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1TrackNamespace.html#abcdbe8ddf477e6db804ac413802b912f">Hash</a> () const noexcept</td></tr>
+<tr class="memdesc:abcdbe8ddf477e6db804ac413802b912f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Hash the namespace tuple in order.  <a href="classquicr_1_1TrackNamespace.html#abcdbe8ddf477e6db804ac413802b912f">More...</a><br /></td></tr>
+<tr class="separator:abcdbe8ddf477e6db804ac413802b912f"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a178ed47901b85bd717375e857e7f9299"><td class="memItemLeft" align="right" valign="top">std::partial_ordering&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1TrackNamespace.html#a178ed47901b85bd717375e857e7f9299">IsPrefixOf</a> (const <a class="el" href="classquicr_1_1TrackNamespace.html">TrackNamespace</a> &amp;rhs) const noexcept</td></tr>
 <tr class="memdesc:a178ed47901b85bd717375e857e7f9299"><td class="mdescLeft">&#160;</td><td class="mdescRight">Compare this namespace with <code>rhs</code> by tuple-entry prefix.  <a href="classquicr_1_1TrackNamespace.html#a178ed47901b85bd717375e857e7f9299">More...</a><br /></td></tr>
 <tr class="separator:a178ed47901b85bd717375e857e7f9299"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -782,6 +785,34 @@ template&lt;typename... S, std::enable_if_t&lt; std::is_same_v&lt; std::common_t
   </table>
   </dd>
 </dl>
+
+</div>
+</div>
+<a id="abcdbe8ddf477e6db804ac413802b912f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abcdbe8ddf477e6db804ac413802b912f">&#9670;&nbsp;</a></span>Hash()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">constexpr std::uint64_t quicr::TrackNamespace::Hash </td>
+          <td>(</td>
+          <td class="paramname"></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span><span class="mlabel">constexpr</span><span class="mlabel">noexcept</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Hash the namespace tuple in order. </p>
+<p>An empty namespace hashes zero bytes and one entry hashes that entry. Each later entry hashes the previous value as 8 big-endian bytes followed by the entry. </p><dl class="section return"><dt>Returns</dt><dd>Hash value compatible with <code>operator==</code>. </dd></dl>
 
 </div>
 </div>

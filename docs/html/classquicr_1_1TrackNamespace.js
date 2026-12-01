@@ -18,6 +18,7 @@ var classquicr_1_1TrackNamespace =
     [ "GetHashes", "classquicr_1_1TrackNamespace.html#abee2c5740ee9a678978211a6b4b4068a", null ],
     [ "GetPrefix", "classquicr_1_1TrackNamespace.html#adee85311a3d8eef7c3c24e2c65b48829", null ],
     [ "GetSuffix", "classquicr_1_1TrackNamespace.html#a1e19aa45fa264dd845db38f0434645b9", null ],
+    [ "Hash", "classquicr_1_1TrackNamespace.html#abcdbe8ddf477e6db804ac413802b912f", null ],
     [ "HasSamePrefix", "classquicr_1_1TrackNamespace.html#a8f7feab21465d130568f1eb32781490c", null ],
     [ "IsPrefixOf", "classquicr_1_1TrackNamespace.html#a178ed47901b85bd717375e857e7f9299", null ],
     [ "operator=", "classquicr_1_1TrackNamespace.html#a37f0362ab02fd420c0c2b824de15673f", null ],
