@@ -1,6 +1,5 @@
 var NAVTREEINDEX11 =
 {
-"structquicr__subscribe__namespace__handler__callbacks.html#ae4411832647256eee78d887eb4f5b8af":[2,0,36,3],
 "structquicr__subscribe__namespace__handler__callbacks.html#aed4c4fc19e3036cfaafcf74d6c882f46":[2,0,36,2],
 "structquicr__subscribe__namespace__handler__callbacks.html#af7afe889d7c15c78cfb34e9863c1164f":[2,0,36,0],
 "structquicr__subscribe__response.html":[2,0,37],
@@ -93,6 +92,7 @@ var NAVTREEINDEX11 =
 "track__handler_8h.html":[3,0,1,0,1,8],
 "track__handler_8h_source.html":[3,0,1,0,1,8],
 "track__name_8h.html":[3,0,1,0,16],
+"track__name_8h.html#a4d53b1f47823c9deca51119537ac9c26":[3,0,1,0,16,5],
 "track__name_8h_source.html":[3,0,1,0,16],
 "track__status__handler_8h.html":[3,0,1,0,1,9],
 "track__status__handler_8h_source.html":[3,0,1,0,1,9],

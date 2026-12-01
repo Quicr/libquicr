@@ -40,12 +40,6 @@ var dir_63c2ae21967f3a5a594ee14d8245c5a5 =
       [ "SessionManager", "classquicr_1_1SessionManager.html", "classquicr_1_1SessionManager" ],
       [ "Callbacks", "structquicr_1_1SessionManager_1_1Callbacks.html", "structquicr_1_1SessionManager_1_1Callbacks" ]
     ] ],
-    [ "track_name.h", "track__name_8h.html", [
-      [ "TrackNamespace", "classquicr_1_1TrackNamespace.html", "classquicr_1_1TrackNamespace" ],
-      [ "hash< quicr::TrackNamespace >", "structstd_1_1hash_3_01quicr_1_1TrackNamespace_01_4.html", "structstd_1_1hash_3_01quicr_1_1TrackNamespace_01_4" ],
-      [ "FullTrackName", "structquicr_1_1FullTrackName.html", "structquicr_1_1FullTrackName" ],
-      [ "hash< quicr::FullTrackName >", "structstd_1_1hash_3_01quicr_1_1FullTrackName_01_4.html", "structstd_1_1hash_3_01quicr_1_1FullTrackName_01_4" ],
-      [ "TrackHash", "structquicr_1_1TrackHash.html", "structquicr_1_1TrackHash" ]
-    ] ],
+    [ "track_name.h", "track__name_8h.html", "track__name_8h" ],
     [ "transport.h", "transport_8h.html", "transport_8h" ]
 ];

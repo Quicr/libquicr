@@ -144,12 +144,6 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a1e19aa45fa264dd845db38f0434645b9"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classquicr_1_1TrackNamespace.html">TrackNamespace</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1TrackNamespace.html#a1e19aa45fa264dd845db38f0434645b9">GetSuffix</a> (std::size_t length) const</td></tr>
 <tr class="memdesc:a1e19aa45fa264dd845db38f0434645b9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Copy the last <code>length</code> tuple entries.  <a href="classquicr_1_1TrackNamespace.html#a1e19aa45fa264dd845db38f0434645b9">More...</a><br /></td></tr>
 <tr class="separator:a1e19aa45fa264dd845db38f0434645b9"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:addd8054ca7d22732e94b365dd8a0ffa0"><td class="memItemLeft" align="right" valign="top">auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1TrackNamespace.html#addd8054ca7d22732e94b365dd8a0ffa0">begin</a> () noexcept</td></tr>
-<tr class="memdesc:addd8054ca7d22732e94b365dd8a0ffa0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return an iterator to the first byte in the flattened namespace.  <a href="classquicr_1_1TrackNamespace.html#addd8054ca7d22732e94b365dd8a0ffa0">More...</a><br /></td></tr>
-<tr class="separator:addd8054ca7d22732e94b365dd8a0ffa0"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:aff84c308ad8f65f729df2baf961b5064"><td class="memItemLeft" align="right" valign="top">auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1TrackNamespace.html#aff84c308ad8f65f729df2baf961b5064">end</a> () noexcept</td></tr>
-<tr class="memdesc:aff84c308ad8f65f729df2baf961b5064"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return an iterator past the last byte in the flattened namespace.  <a href="classquicr_1_1TrackNamespace.html#aff84c308ad8f65f729df2baf961b5064">More...</a><br /></td></tr>
-<tr class="separator:aff84c308ad8f65f729df2baf961b5064"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:af927104c43dccd234eeb96251052f630"><td class="memItemLeft" align="right" valign="top">auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1TrackNamespace.html#af927104c43dccd234eeb96251052f630">begin</a> () const noexcept</td></tr>
 <tr class="memdesc:af927104c43dccd234eeb96251052f630"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return a const iterator to the first byte in the flattened namespace.  <a href="classquicr_1_1TrackNamespace.html#af927104c43dccd234eeb96251052f630">More...</a><br /></td></tr>
 <tr class="separator:af927104c43dccd234eeb96251052f630"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -483,7 +477,7 @@ template&lt;typename... S, std::enable_if_t&lt; std::is_same_v&lt; std::common_t
 </div>
 <h2 class="groupheader">Member Function Documentation</h2>
 <a id="af927104c43dccd234eeb96251052f630"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#af927104c43dccd234eeb96251052f630">&#9670;&nbsp;</a></span>begin() <span class="overload">[1/2]</span></h2>
+<h2 class="memtitle"><span class="permalink"><a href="#af927104c43dccd234eeb96251052f630">&#9670;&nbsp;</a></span>begin()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -507,34 +501,6 @@ template&lt;typename... S, std::enable_if_t&lt; std::is_same_v&lt; std::common_t
 
 <p>Return a const iterator to the first byte in the flattened namespace. </p>
 <dl class="section return"><dt>Returns</dt><dd>Const byte iterator. </dd></dl>
-
-</div>
-</div>
-<a id="addd8054ca7d22732e94b365dd8a0ffa0"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#addd8054ca7d22732e94b365dd8a0ffa0">&#9670;&nbsp;</a></span>begin() <span class="overload">[2/2]</span></h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">auto quicr::TrackNamespace::begin </td>
-          <td>(</td>
-          <td class="paramname"></td><td>)</td>
-          <td></td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">inline</span><span class="mlabel">noexcept</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Return an iterator to the first byte in the flattened namespace. </p>
-<dl class="section return"><dt>Returns</dt><dd>Mutable byte iterator. </dd></dl>
 
 </div>
 </div>
@@ -595,7 +561,7 @@ template&lt;typename... S, std::enable_if_t&lt; std::is_same_v&lt; std::common_t
 </div>
 </div>
 <a id="aaa88817be4478819ea3f94dd613e9aae"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aaa88817be4478819ea3f94dd613e9aae">&#9670;&nbsp;</a></span>end() <span class="overload">[1/2]</span></h2>
+<h2 class="memtitle"><span class="permalink"><a href="#aaa88817be4478819ea3f94dd613e9aae">&#9670;&nbsp;</a></span>end()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -619,34 +585,6 @@ template&lt;typename... S, std::enable_if_t&lt; std::is_same_v&lt; std::common_t
 
 <p>Return a const iterator past the last byte in the flattened namespace. </p>
 <dl class="section return"><dt>Returns</dt><dd>Past-the-end const byte iterator. </dd></dl>
-
-</div>
-</div>
-<a id="aff84c308ad8f65f729df2baf961b5064"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aff84c308ad8f65f729df2baf961b5064">&#9670;&nbsp;</a></span>end() <span class="overload">[2/2]</span></h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">auto quicr::TrackNamespace::end </td>
-          <td>(</td>
-          <td class="paramname"></td><td>)</td>
-          <td></td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">inline</span><span class="mlabel">noexcept</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Return an iterator past the last byte in the flattened namespace. </p>
-<dl class="section return"><dt>Returns</dt><dd>Past-the-end mutable byte iterator. </dd></dl>
 
 </div>
 </div>

@@ -184,6 +184,7 @@ var namespacequicr =
     [ "CheckCloseStream", "namespacequicr.html#a32dc2b2c271e74b7d2e7cc03b05231f3", null ],
     [ "format", "namespacequicr.html#a97e2f5a8f434f696859875513c5666fc", null ],
     [ "FromBytes", "namespacequicr.html#a088480399fd9673ec7bf1b85bc9fabc4", null ],
+    [ "hash", "namespacequicr.html#a4d53b1f47823c9deca51119537ac9c26", null ],
     [ "hash", "namespacequicr.html#a590f36a26bdd0f42c35a2f560312d54e", null ],
     [ "hash_combine", "namespacequicr.html#a5b1daf94b6ece39883143188241fdbb3", null ],
     [ "operator<<", "namespacequicr.html#a01fe9c0b1185899c532e67725b8f6eec", null ],
