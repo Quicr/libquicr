@@ -1,6 +1,5 @@
 var NAVTREEINDEX3 =
 {
-"classquicr_1_1SubscribeNamespaceHandler.html#a45d9d534950208d30c67f59d01e40ac2":[2,0,0,30,9],
 "classquicr_1_1SubscribeNamespaceHandler.html#a4ef6013879ff39766a50eb788465cc26":[2,0,0,30,21],
 "classquicr_1_1SubscribeNamespaceHandler.html#a5035f60d560022c50c89d0ec241cdde7":[2,0,0,30,23],
 "classquicr_1_1SubscribeNamespaceHandler.html#a55a790880763d16550a4715d3c82e866":[2,0,0,30,25],
@@ -249,5 +248,6 @@ var NAVTREEINDEX3 =
 "classquicr_1_1messages_1_1Message.html#acfe8b3a9562c30352200e8929fd440e2":[2,0,0,1,9,0],
 "classquicr_1_1messages_1_1Message.html#ad71a3c3f33d199eb69a0fb7855dacb18":[2,0,0,1,9,7],
 "classquicr_1_1messages_1_1Message.html#af0b3bc95062b219a4c3c925f4d327173":[2,0,0,1,9,1],
-"classquicr_1_1messages_1_1Message.html#afb00bfcf5a9af55625bc7d8bcc2090f2":[2,0,0,1,9,2]
+"classquicr_1_1messages_1_1Message.html#afb00bfcf5a9af55625bc7d8bcc2090f2":[2,0,0,1,9,2],
+"classquicr_1_1messages_1_1Message.html#afea7f5791fbf3f92c421555e24141326":[2,0,0,1,9,5]
 };

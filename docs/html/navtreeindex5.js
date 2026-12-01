@@ -1,6 +1,5 @@
 var NAVTREEINDEX5 =
 {
-"functions_func_h.html":[2,3,1,7],
 "functions_func_i.html":[2,3,1,8],
 "functions_func_j.html":[2,3,1,9],
 "functions_func_k.html":[2,3,1,10],
@@ -61,8 +60,8 @@ var NAVTREEINDEX5 =
 "functions_w.html":[2,3,0,22],
 "functions_z.html":[2,3,0,23],
 "functions_~.html":[2,3,0,24],
-"globals.html":[3,1,0,0],
 "globals.html":[3,1,0],
+"globals.html":[3,1,0,0],
 "globals_defs.html":[3,1,4],
 "globals_eval.html":[3,1,3],
 "globals_func.html":[3,1,1],
@@ -249,5 +248,6 @@ var NAVTREEINDEX5 =
 "namespacequicr.html#afa08da627c4aa379f61774da6ba93b61a3826524c2ca9f2fd3dec26f15cb5fe83":[1,0,0,71,6],
 "namespacequicr.html#afa08da627c4aa379f61774da6ba93b61a428619f5cc217376ae939f57c8dc15ba":[1,0,0,71,7],
 "namespacequicr.html#afa08da627c4aa379f61774da6ba93b61a48c50422b1c29cab752a33584ff6e112":[1,0,0,71,5],
-"namespacequicr.html#afa08da627c4aa379f61774da6ba93b61a51c5f45c45adcb62bd3c5cec28bbb203":[1,0,0,71,4]
+"namespacequicr.html#afa08da627c4aa379f61774da6ba93b61a51c5f45c45adcb62bd3c5cec28bbb203":[1,0,0,71,4],
+"namespacequicr.html#afa08da627c4aa379f61774da6ba93b61a5c48d581fa169cd2d25a74ed834acb4f":[1,0,0,71,14]
 };

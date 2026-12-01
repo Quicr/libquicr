@@ -1,8 +1,5 @@
 var NAVTREEINDEX11 =
 {
-"structquicr__stream__header__properties.html#ad4de76f1f434cbbc212e966c7e95a3d7":[2,0,35,4],
-"structquicr__subscribe__namespace__handler__callbacks.html":[2,0,36],
-"structquicr__subscribe__namespace__handler__callbacks.html#a2b953cb760db85dd97e71f4b83c31291":[2,0,36,1],
 "structquicr__subscribe__namespace__handler__callbacks.html#ae4411832647256eee78d887eb4f5b8af":[2,0,36,3],
 "structquicr__subscribe__namespace__handler__callbacks.html#aed4c4fc19e3036cfaafcf74d6c882f46":[2,0,36,2],
 "structquicr__subscribe__namespace__handler__callbacks.html#af7afe889d7c15c78cfb34e9863c1164f":[2,0,36,0],
@@ -132,6 +129,5 @@ var NAVTREEINDEX11 =
 "transport_8h.html#addc5b4757eb7e5a3545d99b2c2516a06af469e2a5b05d423dd49764004270f117":[3,0,1,0,17,10,3],
 "transport_8h_source.html":[3,0,1,0,17],
 "uintvar_8h.html":[3,0,1,0,2,5],
-"uintvar_8h_source.html":[3,0,1,0,2,5],
-"":[1,0,1]
+"uintvar_8h_source.html":[3,0,1,0,2,5]
 };

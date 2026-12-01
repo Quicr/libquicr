@@ -1,6 +1,5 @@
 var NAVTREEINDEX8 =
 {
-"quicr_8h.html#ae20a4597769008d7de221099e4e43c65":[3,0,1,0,11,208],
 "quicr_8h.html#ae22871e53fca098bfe038317a8be2288":[3,0,1,0,11,147],
 "quicr_8h.html#ae28a50ebdcd503b3f9a7f6784026f98f":[3,0,1,0,11,159],
 "quicr_8h.html#ae43bd27adb3a9896503b8327b68c7546":[3,0,1,0,11,89],
@@ -165,11 +164,9 @@ var NAVTREEINDEX8 =
 "structquicr_1_1PublishResponse.html#a493305ac2a9f990d2ab8894723c70514":[2,0,0,50,1],
 "structquicr_1_1PublishResponse.html#ab1062073134c81d7ae3be9301496ddf4":[2,0,0,50,0],
 "structquicr_1_1PublishTrackHandler_1_1StreamInfo.html":[2,0,0,29,0],
-"structquicr_1_1PublishTrackHandler_1_1StreamInfo.html#a07968b7fc6665b789406a052bd720283":[2,0,0,29,0,0],
-"structquicr_1_1PublishTrackHandler_1_1StreamInfo.html#a0bdd6bd5608f01df45eb2fb8afa72c80":[2,0,0,29,0,3],
-"structquicr_1_1PublishTrackHandler_1_1StreamInfo.html#a0d9f6487b30b8fbb46a87705d92a804d":[2,0,0,29,0,2],
-"structquicr_1_1PublishTrackHandler_1_1StreamInfo.html#a6cb5a8563ab3748ded44bc3964311c8a":[2,0,0,29,0,4],
-"structquicr_1_1PublishTrackHandler_1_1StreamInfo.html#adee0ee3448dae9a2879cba529130d5f5":[2,0,0,29,0,1],
+"structquicr_1_1PublishTrackHandler_1_1StreamInfo.html#a0bdd6bd5608f01df45eb2fb8afa72c80":[2,0,0,29,0,1],
+"structquicr_1_1PublishTrackHandler_1_1StreamInfo.html#a51230c93cb4926a98e2f9d33a5916139":[2,0,0,29,0,2],
+"structquicr_1_1PublishTrackHandler_1_1StreamInfo.html#adee0ee3448dae9a2879cba529130d5f5":[2,0,0,29,0,0],
 "structquicr_1_1PublishTrackMetrics.html":[2,0,0,45],
 "structquicr_1_1PublishTrackMetrics.html#a1b904152d53e05c40a548bff30c2c68c":[2,0,0,45,1],
 "structquicr_1_1PublishTrackMetrics.html#a5329ac823fd89261234dfb5d5d11d6d0":[2,0,0,45,3],
@@ -249,5 +246,8 @@ var NAVTREEINDEX8 =
 "structquicr_1_1ServerConfig.html#a600aeb1938992178f439f50a73dec508":[2,0,0,16,1],
 "structquicr_1_1ServerConfig.html#a8eced9153335235a4fd396d34606b081":[2,0,0,16,5],
 "structquicr_1_1ServerConfig.html#ac61dcd9337d55b4694552338af12fe2e":[2,0,0,16,0],
-"structquicr_1_1ServerConfig.html#ad8895576bc8e8fba62da81e6096c1aea":[2,0,0,16,4]
+"structquicr_1_1ServerConfig.html#ad8895576bc8e8fba62da81e6096c1aea":[2,0,0,16,4],
+"structquicr_1_1ServerConfig.html#ad89c841e7e25fd909452b6d1550a4c78":[2,0,0,16,2],
+"structquicr_1_1SessionManager_1_1Callbacks.html":[2,0,0,51,0],
+"structquicr_1_1SessionManager_1_1Callbacks.html#a78416d910d12ccf66a8e3a164395f357":[2,0,0,51,0,2]
 };

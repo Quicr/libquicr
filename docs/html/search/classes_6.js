@@ -1,6 +1,6 @@
 var searchData=
 [
-  ['joiningfetch_1526',['JoiningFetch',['../structquicr_1_1SubscribeTrackHandler_1_1JoiningFetch.html',1,'quicr::SubscribeTrackHandler']]],
-  ['joiningfetchattributes_1527',['JoiningFetchAttributes',['../structquicr_1_1JoiningFetchAttributes.html',1,'quicr']]],
-  ['joiningfetchhandler_1528',['JoiningFetchHandler',['../classquicr_1_1JoiningFetchHandler.html',1,'quicr']]]
+  ['joiningfetch_1523',['JoiningFetch',['../structquicr_1_1SubscribeTrackHandler_1_1JoiningFetch.html',1,'quicr::SubscribeTrackHandler']]],
+  ['joiningfetchattributes_1524',['JoiningFetchAttributes',['../structquicr_1_1JoiningFetchAttributes.html',1,'quicr']]],
+  ['joiningfetchhandler_1525',['JoiningFetchHandler',['../classquicr_1_1JoiningFetchHandler.html',1,'quicr']]]
 ];

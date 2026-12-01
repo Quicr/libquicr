@@ -79,7 +79,6 @@ var classquicr_1_1PublishFetchHandler =
     [ "full_track_name_", "classquicr_1_1PublishFetchHandler.html#a84b841fe2b3128993a2ccaba645c1ced", null ],
     [ "largest_location_", "classquicr_1_1PublishFetchHandler.html#aea9f5e6042013fe066908fe993622612", null ],
     [ "object_msg_buffer_", "classquicr_1_1PublishFetchHandler.html#acc5c809d1d89ba2eb2a049e9267bce9e", null ],
-    [ "pending_new_group_request_id_", "classquicr_1_1PublishFetchHandler.html#af8e8ab14fbe693f39e4d96769b02ac27", null ],
     [ "publish_object_priority_", "classquicr_1_1PublishFetchHandler.html#af1811e0c37296b5014a724818a7ebeb8", null ],
     [ "publish_status_", "classquicr_1_1PublishFetchHandler.html#a001fc1b70c83845ca4101df1953e9ac4", null ],
     [ "publish_track_metrics_", "classquicr_1_1PublishFetchHandler.html#af79af534e92140d0b5a98fb84c60a199", null ],

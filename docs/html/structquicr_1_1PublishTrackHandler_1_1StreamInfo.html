@@ -97,17 +97,11 @@ $(document).ready(function(){initNavTree('structquicr_1_1PublishTrackHandler_1_1
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a name="pub-attribs"></a>
 Public Attributes</h2></td></tr>
-<tr class="memitem:a6cb5a8563ab3748ded44bc3964311c8a"><td class="memItemLeft" align="right" valign="top">std::shared_ptr&lt; Stream &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1PublishTrackHandler_1_1StreamInfo.html#a6cb5a8563ab3748ded44bc3964311c8a">stream</a></td></tr>
-<tr class="separator:a6cb5a8563ab3748ded44bc3964311c8a"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a51230c93cb4926a98e2f9d33a5916139"><td class="memItemLeft" align="right" valign="top">const std::shared_ptr&lt; Stream &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1PublishTrackHandler_1_1StreamInfo.html#a51230c93cb4926a98e2f9d33a5916139">stream</a></td></tr>
+<tr class="separator:a51230c93cb4926a98e2f9d33a5916139"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a0bdd6bd5608f01df45eb2fb8afa72c80"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structquicr_1_1messages_1_1StreamHeaderProperties.html">messages::StreamHeaderProperties</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1PublishTrackHandler_1_1StreamInfo.html#a0bdd6bd5608f01df45eb2fb8afa72c80">properties</a></td></tr>
 <tr class="memdesc:a0bdd6bd5608f01df45eb2fb8afa72c80"><td class="mdescLeft">&#160;</td><td class="mdescRight">Subgroup framing in use.  <a href="structquicr_1_1PublishTrackHandler_1_1StreamInfo.html#a0bdd6bd5608f01df45eb2fb8afa72c80">More...</a><br /></td></tr>
 <tr class="separator:a0bdd6bd5608f01df45eb2fb8afa72c80"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a07968b7fc6665b789406a052bd720283"><td class="memItemLeft" align="right" valign="top">uint64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1PublishTrackHandler_1_1StreamInfo.html#a07968b7fc6665b789406a052bd720283">last_group_id</a> { 0 }</td></tr>
-<tr class="memdesc:a07968b7fc6665b789406a052bd720283"><td class="mdescLeft">&#160;</td><td class="mdescRight">Last group encoded on the stream.  <a href="structquicr_1_1PublishTrackHandler_1_1StreamInfo.html#a07968b7fc6665b789406a052bd720283">More...</a><br /></td></tr>
-<tr class="separator:a07968b7fc6665b789406a052bd720283"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a0d9f6487b30b8fbb46a87705d92a804d"><td class="memItemLeft" align="right" valign="top">uint64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1PublishTrackHandler_1_1StreamInfo.html#a0d9f6487b30b8fbb46a87705d92a804d">last_subgroup_id</a> { 0 }</td></tr>
-<tr class="memdesc:a0d9f6487b30b8fbb46a87705d92a804d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Last subgroup encoded on the stream.  <a href="structquicr_1_1PublishTrackHandler_1_1StreamInfo.html#a0d9f6487b30b8fbb46a87705d92a804d">More...</a><br /></td></tr>
-<tr class="separator:a0d9f6487b30b8fbb46a87705d92a804d"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:adee0ee3448dae9a2879cba529130d5f5"><td class="memItemLeft" align="right" valign="top">std::optional&lt; uint64_t &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1PublishTrackHandler_1_1StreamInfo.html#adee0ee3448dae9a2879cba529130d5f5">last_object_id</a> { std::nullopt }</td></tr>
 <tr class="memdesc:adee0ee3448dae9a2879cba529130d5f5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Last object used for delta encoding.  <a href="structquicr_1_1PublishTrackHandler_1_1StreamInfo.html#adee0ee3448dae9a2879cba529130d5f5">More...</a><br /></td></tr>
 <tr class="separator:adee0ee3448dae9a2879cba529130d5f5"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -115,22 +109,6 @@ Public Attributes</h2></td></tr>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>State retained for one open subgroup stream. </p>
 </div><h2 class="groupheader">Member Data Documentation</h2>
-<a id="a07968b7fc6665b789406a052bd720283"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a07968b7fc6665b789406a052bd720283">&#9670;&nbsp;</a></span>last_group_id</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">uint64_t quicr::PublishTrackHandler::StreamInfo::last_group_id { 0 }</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-<p>Last group encoded on the stream. </p>
-
-</div>
-</div>
 <a id="adee0ee3448dae9a2879cba529130d5f5"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#adee0ee3448dae9a2879cba529130d5f5">&#9670;&nbsp;</a></span>last_object_id</h2>
 
@@ -144,22 +122,6 @@ Public Attributes</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Last object used for delta encoding. </p>
-
-</div>
-</div>
-<a id="a0d9f6487b30b8fbb46a87705d92a804d"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a0d9f6487b30b8fbb46a87705d92a804d">&#9670;&nbsp;</a></span>last_subgroup_id</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">uint64_t quicr::PublishTrackHandler::StreamInfo::last_subgroup_id { 0 }</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-<p>Last subgroup encoded on the stream. </p>
 
 </div>
 </div>
@@ -179,14 +141,14 @@ Public Attributes</h2></td></tr>
 
 </div>
 </div>
-<a id="a6cb5a8563ab3748ded44bc3964311c8a"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a6cb5a8563ab3748ded44bc3964311c8a">&#9670;&nbsp;</a></span>stream</h2>
+<a id="a51230c93cb4926a98e2f9d33a5916139"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a51230c93cb4926a98e2f9d33a5916139">&#9670;&nbsp;</a></span>stream</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">std::shared_ptr&lt;Stream&gt; quicr::PublishTrackHandler::StreamInfo::stream</td>
+          <td class="memname">const std::shared_ptr&lt;Stream&gt; quicr::PublishTrackHandler::StreamInfo::stream</td>
         </tr>
       </table>
 </div><div class="memdoc">

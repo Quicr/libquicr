@@ -1,8 +1,5 @@
 var NAVTREEINDEX10 =
 {
-"structquicr_1_1messages_1_1StreamHeaderProperties.html#a8bff5c90ba11abed1bfeb8caf62e15d0":[2,0,0,1,10,5],
-"structquicr_1_1messages_1_1StreamHeaderProperties.html#a951e3712027d2803e2d179639cbc5c32":[2,0,0,1,10,3],
-"structquicr_1_1messages_1_1StreamHeaderProperties.html#aa1835e7e77f96492c017bca3f54c0e17":[2,0,0,1,10,4],
 "structquicr_1_1messages_1_1StreamHeaderProperties.html#aadeba0f6b3571072bb8c293522ac569d":[2,0,0,1,10,0],
 "structquicr_1_1messages_1_1StreamHeaderSubGroup.html":[2,0,0,1,19],
 "structquicr_1_1messages_1_1StreamHeaderSubGroup.html#a1f0a0b634cd27d7498df7a3bdadaee8c":[2,0,0,1,19,3],
@@ -249,5 +246,8 @@ var NAVTREEINDEX10 =
 "structquicr__stream__header__properties.html#a0403ac5aff3760195dac2966655f18d1":[2,0,35,3],
 "structquicr__stream__header__properties.html#a42d9dae2a2f8e0517bbcbae0553e3686":[2,0,35,0],
 "structquicr__stream__header__properties.html#a4a9da8814b52d7bf4833331d7fd4371a":[2,0,35,2],
-"structquicr__stream__header__properties.html#a958c99b039c6d4cd5acbe09b209dc9ca":[2,0,35,1]
+"structquicr__stream__header__properties.html#a958c99b039c6d4cd5acbe09b209dc9ca":[2,0,35,1],
+"structquicr__stream__header__properties.html#ad4de76f1f434cbbc212e966c7e95a3d7":[2,0,35,4],
+"structquicr__subscribe__namespace__handler__callbacks.html":[2,0,36],
+"structquicr__subscribe__namespace__handler__callbacks.html#a2b953cb760db85dd97e71f4b83c31291":[2,0,36,1]
 };
