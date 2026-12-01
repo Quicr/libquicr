@@ -1250,11 +1250,21 @@ namespace quicr {
             case SubscribeTrackHandler::Status::kDoneByReset:
                 [[fallthrough]];
             case SubscribeTrackHandler::Status::kOk:
+                [[fallthrough]];
+            case SubscribeTrackHandler::Status::kPaused:
+                [[fallthrough]];
+            case SubscribeTrackHandler::Status::kNewGroupRequested:
+                [[fallthrough]];
+            case SubscribeTrackHandler::Status::kPendingResponse:
                 try {
                     if (not handler.IsPublisherInitiated()) {
-                        // TODO: Is it possible for these to not be sent at this point?
+                        // The last subscriber is removed by pausing first. A paused subscription is
+                        // still live, and leaving its request stream open keeps the publisher's
+                        // handler registered for the next SUBSCRIBE.
                         const auto request_stream = handler.GetRequestStream();
-                        quic_transport_->CloseStream(request_stream, StreamOperation::kCancel);
+                        if (request_stream != nullptr) {
+                            quic_transport_->CloseStream(request_stream, StreamOperation::kCancel);
+                        }
                     }
                 } catch (const std::exception& e) {
                     QUICR_LOGGER_ERROR(logger_, "Failed to send unsubscribe: {}", e.what());
@@ -1417,12 +1427,14 @@ namespace quicr {
         }
 
         if (auto pub_handler = handler->Get<PublishTrackHandler>()) {
-            // The subscriber has closed the request stream.
+            // The subscriber has closed the request stream. Drop the session registration too:
+            // an announce publisher keeps this handler and binds it again on the next SUBSCRIBE.
             pub_handler->SetStatus(is_reset ? PublishTrackHandler::Status::kUnsubscribed
                                             : PublishTrackHandler::Status::kDoneByFin);
             pub_handler->EndAllSubgroups(false);
             quic_transport_->CloseStream(stream, operation);
             pub_handler->SetRequestStream(nullptr);
+            pub_handler->UnregisterSession(GetSharedPtr());
 
             if (auto callbacks = std::dynamic_pointer_cast<ServerCallbacks>(callbacks_)) {
                 callbacks->UnsubscribeReceived(GetSharedPtr(), request_id);
