@@ -53,6 +53,14 @@ TEST_CASE("Hash single entry namespace")
     CHECK_EQ(ns.Hash(), hash({ ns.begin(), ns.end() }));
 }
 
+TEST_CASE("Namespace Hash functions return same result")
+{
+    TrackNamespace ab_c{ "ab"s, "c"s };
+
+    CHECK_EQ(ab_c.Hash(), quicr::hash(ab_c));
+    CHECK_EQ(quicr::hash(ab_c), std::hash<quicr::TrackNamespace>{}(ab_c));
+}
+
 TEST_CASE("Entry boundaries are significant")
 {
     TrackNamespace ab_c{ "ab"s, "c"s };
