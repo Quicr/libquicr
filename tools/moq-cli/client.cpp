@@ -13,18 +13,25 @@
 #include <quicr/session_callbacks.h>
 #include <quicr/session_manager.h>
 #include <quicr/utilities/defer.h>
-#include <timeq/tick_service.h>
 
+#include <algorithm>
 #include <atomic>
+#include <condition_variable>
 #include <csignal>
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
+#include <mutex>
 #include <regex>
 #include <set>
 #include <thread>
 
 using namespace std::chrono_literals;
+
+void
+PublishWithHandler(const std::shared_ptr<quicr::Session>& session,
+                   const std::shared_ptr<quicr::PublishTrackHandler> track_handler,
+                   std::atomic_bool& stop);
 
 /**
  * @brief Defines an object received from an announcer that lives in the cache.
@@ -50,7 +57,7 @@ namespace qclient_vars {
     std::chrono::milliseconds subgroup_test_interval_ms(100);
     std::chrono::milliseconds cache_duration_ms(180000);
     std::unordered_map<std::uint64_t, quicr::Cache<std::uint64_t, std::set<CacheObject>>> cache;
-    std::shared_ptr<timeq::threaded_tick_service> tick_service = std::make_shared<timeq::threaded_tick_service>();
+    std::shared_ptr<quicr::Clock> tick_service = quicr::Clock::Create();
     std::optional<std::filesystem::path> watch_path;
     std::chrono::milliseconds watch_interval_ms(5000);
     std::uint8_t publisher_priority{ 200 };
@@ -308,7 +315,47 @@ class MyClient : public quicr::Session::ClientCallbacks
     MyClient() = default;
 
   public:
+    struct AnnounceTrack
+    {
+        quicr::FullTrackName full_track_name;
+        std::shared_ptr<quicr::PublishTrackHandler> handler;
+        bool start_sending{ false };
+        bool started{ false };
+    };
+
     static std::shared_ptr<MyClient> Create() { return std::shared_ptr<MyClient>(new MyClient()); }
+
+    void ArmAnnounce(quicr::TrackNamespace track_namespace,
+                     std::shared_ptr<quicr::Session> session,
+                     std::atomic_bool& stop,
+                     std::vector<AnnounceTrack> tracks)
+    {
+        std::lock_guard lock(announce_mutex_);
+        announce_namespace_ = std::move(track_namespace);
+        announce_session_ = std::move(session);
+        announce_stop_ = &stop;
+        announce_tracks_ = std::move(tracks);
+        announce_closed_ = false;
+        announce_armed_ = true;
+    }
+
+    void FinishAnnounce()
+    {
+        std::vector<std::thread> threads;
+        {
+            std::unique_lock lock(announce_mutex_);
+            announce_armed_ = false;
+            announce_closed_ = true;
+            announce_cv_.wait(lock, [&] { return announce_in_flight_ == 0; });
+            threads.swap(announce_threads_);
+        }
+
+        for (auto& thread : threads) {
+            if (thread.joinable()) {
+                thread.join();
+            }
+        }
+    }
 
     // -- quicr::Session::Callbacks (base, used in client mode) ---------------------------------
 
@@ -340,15 +387,135 @@ class MyClient : public quicr::Session::ClientCallbacks
         return {};
     }
 
-    quicr::Reply<void, quicr::ErrorCode> UnpublishedSubscribeReceived(
-      [[maybe_unused]] const std::shared_ptr<quicr::Session>& session,
+    quicr::Reply<quicr::SubscribeResponse, quicr::RequestErrorCode> SubscribeReceived(
+      const std::shared_ptr<quicr::Session>& session,
+      std::uint64_t request_id,
       const quicr::FullTrackName& track_full_name,
       [[maybe_unused]] const quicr::SubscribeAttributes& subscribe_attributes) override
     {
+        const auto accept = [] {
+            quicr::SubscribeResponse response;
+            // Zero means the subscription does not expire.
+            response.expires = std::chrono::milliseconds(0);
+            response.track_properties.Add(quicr::messages::ExtensionType::kDefaultPublisherPriority, 1);
+            response.track_properties.Add(quicr::messages::ExtensionType::kDynamicGroups, true);
+            return response;
+        };
+
+        std::shared_ptr<quicr::PublishTrackHandler> handler;
+        std::shared_ptr<quicr::Session> publish_session;
+        std::atomic_bool* stop = nullptr;
+        bool start_sending = false;
+        bool already_started = false;
+
+        {
+            std::lock_guard lock(announce_mutex_);
+            if (!announce_armed_) {
+                QUICR_LOGGER_INFO(qclient_vars::logger,
+                                  "Received subscribe for a track that is not currently published: {}",
+                                  track_full_name.NameStr());
+                return quicr::Unexpected<quicr::Error<quicr::RequestErrorCode>>(quicr::RequestErrorCode::kDoesNotExist,
+                                                                                "Track does not exist");
+            }
+
+            if (track_full_name.name_space != announce_namespace_) {
+                QUICR_LOGGER_INFO(qclient_vars::logger,
+                                  "Subscribe for {} does not match --pub_namespace, track does not exist",
+                                  track_full_name.NamespaceStr());
+                return quicr::Unexpected<quicr::Error<quicr::RequestErrorCode>>(quicr::RequestErrorCode::kDoesNotExist,
+                                                                                "Track does not exist");
+            }
+
+            auto track_it =
+              std::find_if(announce_tracks_.begin(), announce_tracks_.end(), [&](const AnnounceTrack& track) {
+                  return track.full_track_name.name == track_full_name.name;
+              });
+            if (track_it == announce_tracks_.end()) {
+                QUICR_LOGGER_INFO(qclient_vars::logger,
+                                  "Subscribe for {} does not match --pub_name, track does not exist",
+                                  track_full_name.NameStr());
+                return quicr::Unexpected<quicr::Error<quicr::RequestErrorCode>>(quicr::RequestErrorCode::kDoesNotExist,
+                                                                                "Track does not exist");
+            }
+
+            if (track_it->started) {
+                handler = track_it->handler;
+                already_started = true;
+            } else {
+                track_it->started = true;
+                handler = track_it->handler;
+                start_sending = track_it->start_sending;
+                stop = announce_stop_;
+                publish_session = announce_session_;
+                ++announce_in_flight_;
+            }
+        }
+
+        if (already_started) {
+            try {
+                const auto connection = session->GetDefaultConnection();
+                if (!connection) {
+                    throw std::runtime_error("Session has no connection");
+                }
+                session->BindPublisherTrack(connection->GetID(), request_id, handler, false);
+            } catch (const std::exception& e) {
+                QUICR_LOGGER_ERROR(qclient_vars::logger, "Failed to publish track for subscribe: {}", e.what());
+                return quicr::Unexpected<quicr::Error<quicr::RequestErrorCode>>(quicr::RequestErrorCode::kInternalError,
+                                                                                std::string(e.what()));
+            }
+            return accept();
+        }
+
         QUICR_LOGGER_INFO(qclient_vars::logger,
-                          "Received subscribe for a track that is not currently published: {}",
+                          "Subscribe matched namespace {} name {}, publishing track",
+                          track_full_name.NamespaceStr(),
                           track_full_name.NameStr());
-        return {};
+
+        try {
+            // Answer this subscribe. PublishTrack() would open a new PUBLISH, which the peer rejects
+            // and whose stream close marks the handler finished before any objects are sent.
+            const auto connection = session->GetDefaultConnection();
+            if (!connection) {
+                throw std::runtime_error("Session has no connection");
+            }
+            session->BindPublisherTrack(connection->GetID(), request_id, handler, false);
+        } catch (const std::exception& e) {
+            {
+                std::lock_guard lock(announce_mutex_);
+                for (auto& track : announce_tracks_) {
+                    if (track.handler == handler) {
+                        track.started = false;
+                    }
+                }
+                --announce_in_flight_;
+                announce_cv_.notify_all();
+            }
+            QUICR_LOGGER_ERROR(qclient_vars::logger, "Failed to publish track for subscribe: {}", e.what());
+            return quicr::Unexpected<quicr::Error<quicr::RequestErrorCode>>(quicr::RequestErrorCode::kInternalError,
+                                                                            std::string(e.what()));
+        }
+
+        bool closed = false;
+        {
+            std::lock_guard lock(announce_mutex_);
+            --announce_in_flight_;
+            closed = announce_closed_;
+            if (!closed && start_sending && stop != nullptr) {
+                announce_threads_.emplace_back([publish_session, handler, stop] {
+                    PublishWithHandler(publish_session, handler, *stop);
+                    publish_session->UnpublishTrack(handler);
+                    std::this_thread::sleep_for(100ms);
+                    stop->store(true, std::memory_order_release);
+                });
+            }
+            announce_cv_.notify_all();
+        }
+
+        if (closed) {
+            publish_session->UnpublishTrack(handler);
+        }
+
+        return accept();
     }
 
     quicr::Reply<void, quicr::PublishNamespaceErrorCode> PublishNamespaceReceived(
@@ -424,12 +591,10 @@ class MyClient : public quicr::Session::ClientCallbacks
                              { joining_start, std::nullopt });
     }
 
-    quicr::Reply<void, quicr::FetchErrorCode> FetchCancelReceived(
-      [[maybe_unused]] const std::shared_ptr<quicr::Session>& session,
-      std::uint64_t request_id) override
+    void FetchCancelReceived([[maybe_unused]] const std::shared_ptr<quicr::Session>& session,
+                             std::uint64_t request_id) override
     {
         QUICR_LOGGER_INFO(qclient_vars::logger, "Fetch cancelled for request_id: {}", request_id);
-        return {};
     }
 
     quicr::Reply<quicr::TrackStatusResponse, quicr::RequestErrorCode> TrackStatusReceived(
@@ -548,6 +713,17 @@ class MyClient : public quicr::Session::ClientCallbacks
 
         return quicr::FetchResponse{ largest_location, resolved_group_order };
     }
+
+    std::mutex announce_mutex_;
+    std::condition_variable announce_cv_;
+    bool announce_armed_{ false };
+    bool announce_closed_{ false };
+    int announce_in_flight_{ 0 };
+    quicr::TrackNamespace announce_namespace_;
+    std::shared_ptr<quicr::Session> announce_session_;
+    std::atomic_bool* announce_stop_{ nullptr };
+    std::vector<AnnounceTrack> announce_tracks_;
+    std::vector<std::thread> announce_threads_;
 };
 
 class MySubscribeNamespaceHandler : public quicr::SubscribeNamespaceHandler
@@ -585,7 +761,8 @@ PublishWithHandler(const std::shared_ptr<quicr::Session>& session,
 
     const auto& full_track_name = track_handler->GetFullTrackName();
 
-    bool published_track{ false };
+    // A matching announce subscribe publishes the track before this loop starts.
+    bool published_track = track_handler->GetRequestId().has_value();
     bool sending{ false };
     uint64_t group_id{ 0 };
     uint64_t object_id{ 0 };
@@ -634,8 +811,10 @@ PublishWithHandler(const std::shared_ptr<quicr::Session>& session,
 
             if (qclient_vars::publish_clock) {
                 QUICR_LOGGER_INFO(qclient_vars::logger, " Publishing clock timestamp every second");
-            } else {
+            } else if (!qclient_vars::watch_path.has_value()) {
                 QUICR_LOGGER_INFO(qclient_vars::logger, " Type message and press enter to send");
+                QUICR_LOGGER_INFO(qclient_vars::logger,
+                                  " Send EOF to stop input (Ctrl+D on macOS/Linux; Ctrl+Z then Enter on Windows)");
             }
 
             QUICR_LOGGER_INFO(qclient_vars::logger,
@@ -791,10 +970,34 @@ PublishWithHandler(const std::shared_ptr<quicr::Session>& session,
     QUICR_LOGGER_INFO(qclient_vars::logger, "Publisher done track");
 }
 
+bool
+WaitForNamespaceOk(const std::shared_ptr<MyPublisherNamespaceHandler>& ns_handler, const std::atomic_bool& stop)
+{
+    while (!stop.load(std::memory_order_acquire)) {
+        switch (ns_handler->GetStatus()) {
+            case MyPublisherNamespaceHandler::Status::kOk:
+                return true;
+            case MyPublisherNamespaceHandler::Status::kPublishNotAuthorized:
+            case MyPublisherNamespaceHandler::Status::kError:
+            case MyPublisherNamespaceHandler::Status::kNotConnected:
+                QUICR_LOGGER_ERROR(qclient_vars::logger,
+                                   "Publish namespace failed with status {}",
+                                   static_cast<int>(ns_handler->GetStatus()));
+                return false;
+            default:
+                break;
+        }
+        std::this_thread::sleep_for(100ms);
+    }
+
+    return false;
+}
+
 void
 DoPublisher(const std::string prefix_str,
             const std::vector<std::string>& names,
             const std::shared_ptr<quicr::Session>& session,
+            const std::shared_ptr<MyClient>& client,
             bool use_announce,
             std::atomic_bool& stop)
 {
@@ -821,39 +1024,48 @@ DoPublisher(const std::string prefix_str,
 
     const quicr::TrackNamespace prefix = quicr::example::MakeTrackNamespace(prefix_str);
 
-    auto ns_handler = MyPublisherNamespaceHandler::Create(prefix);
-    session->PublishNamespace(ns_handler);
-
-    std::this_thread::sleep_for(1s);
-
-    if (ns_handler->GetStatus() != MyPublisherNamespaceHandler::Status::kOk) {
-        QUICR_LOGGER_ERROR(qclient_vars::logger, "Did not get Publish Namespace OK for prefix, exiting...");
-        return;
-    }
-
-    std::vector<std::weak_ptr<quicr::PublishTrackHandler>> handlers;
+    std::vector<MyClient::AnnounceTrack> tracks;
+    tracks.reserve(names.size());
     for (const auto& name : names) {
         quicr::FullTrackName full_track_name = quicr::example::MakeFullTrackName(prefix_str, name);
         auto handler = MyPublishTrackHandler::Create(full_track_name, quicr::TrackMode::kStream, 200, 3000);
         handler->SetPublisherPriority(qclient_vars::publisher_priority);
-        handlers.push_back(handler);
-        ns_handler->PublishTrack(handler);
+        tracks.push_back(MyClient::AnnounceTrack{ std::move(full_track_name), handler, true });
     }
 
-    std::vector<std::thread> pub_threads;
-    for (const auto& w_handler : handlers) {
-        auto handler = w_handler.lock();
-        if (!handler) {
-            continue;
+    client->ArmAnnounce(prefix, session, stop, std::move(tracks));
+    defer({
+        stop.store(true, std::memory_order_release);
+        client->FinishAnnounce();
+    });
+
+    auto ns_handler = MyPublisherNamespaceHandler::Create(prefix);
+    session->PublishNamespace(ns_handler);
+
+    if (!WaitForNamespaceOk(ns_handler, stop)) {
+        QUICR_LOGGER_ERROR(qclient_vars::logger, "Did not get Publish Namespace OK for prefix, exiting...");
+        return;
+    }
+
+    std::string name_list;
+    for (const auto& name : names) {
+        if (!name_list.empty()) {
+            name_list += ',';
         }
-
-        pub_threads.emplace_back(&PublishWithHandler, session, handler, std::ref(stop));
+        name_list += name;
     }
 
-    for (auto&& thread : pub_threads) {
-        thread.join();
+    QUICR_LOGGER_INFO(qclient_vars::logger,
+                      "Announced namespace {}, waiting for a subscribe that matches namespace {} name {}",
+                      prefix_str,
+                      prefix_str,
+                      name_list);
+
+    while (!stop.load(std::memory_order_acquire)) {
+        std::this_thread::sleep_for(100ms);
     }
 
+    client->FinishAnnounce();
     session->PublishNamespaceDone(ns_handler);
 }
 
@@ -864,7 +1076,8 @@ DoPublisher(const std::string prefix_str,
 void
 DoSubgroupTest(const quicr::FullTrackName& full_track_name,
                const std::shared_ptr<quicr::Session>& session,
-               [[maybe_unused]] bool use_announce,
+               const std::shared_ptr<MyClient>& client,
+               bool use_announce,
                std::atomic_bool& stop)
 {
     auto track_handler = MyPublishTrackHandler::Create(
@@ -878,17 +1091,44 @@ DoSubgroupTest(const quicr::FullTrackName& full_track_name,
 
     QUICR_LOGGER_INFO(qclient_vars::logger, "Started subgroup/stream test publisher");
 
-    bool published_track{ false };
-
-    // Wait for connection and publish track
-    while (not stop.load(std::memory_order_acquire)) {
-        if ((!published_track) && (session->GetStatus() == quicr::Session::Status::kReady)) {
-            QUICR_LOGGER_INFO(qclient_vars::logger, "Publish track for subgroup test");
-            session->PublishTrack(track_handler);
-            published_track = true;
-            break;
+    defer({
+        if (use_announce) {
+            client->FinishAnnounce();
         }
-        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    });
+
+    std::shared_ptr<MyPublisherNamespaceHandler> announce_ns;
+    if (use_announce) {
+        announce_ns = MyPublisherNamespaceHandler::Create(full_track_name.name_space);
+        client->ArmAnnounce(full_track_name.name_space,
+                            session,
+                            stop,
+                            { MyClient::AnnounceTrack{ full_track_name, track_handler, false } });
+
+        session->PublishNamespace(announce_ns);
+        if (!WaitForNamespaceOk(announce_ns, stop)) {
+            QUICR_LOGGER_ERROR(qclient_vars::logger, "Did not get Publish Namespace OK for prefix, exiting...");
+            return;
+        }
+
+        QUICR_LOGGER_INFO(qclient_vars::logger, "Waiting for subscribe before publishing subgroup test track");
+        while (!stop.load(std::memory_order_acquire) && !track_handler->GetRequestId().has_value()) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        }
+        if (!track_handler->GetRequestId().has_value()) {
+            session->PublishNamespaceDone(announce_ns);
+            return;
+        }
+    } else {
+        // Wait for connection and publish track
+        while (not stop.load(std::memory_order_acquire)) {
+            if (session->GetStatus() == quicr::Session::Status::kReady) {
+                QUICR_LOGGER_INFO(qclient_vars::logger, "Publish track for subgroup test");
+                session->PublishTrack(track_handler);
+                break;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        }
     }
 
     // Wait for track handler to be ready
@@ -1058,6 +1298,10 @@ DoSubgroupTest(const quicr::FullTrackName& full_track_name,
     session->UnpublishTrack(track_handler);
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
 
+    if (announce_ns) {
+        session->PublishNamespaceDone(announce_ns);
+    }
+
     QUICR_LOGGER_INFO(qclient_vars::logger, "Subgroup test publisher done after {} iterations", iteration);
 }
 
@@ -1188,7 +1432,8 @@ InitConfig(cxxopts::ParseResult& cli_opts, bool& enable_pub, bool& enable_sub, b
 
     if (cli_opts.count("use_announce")) {
         use_announce = true;
-        QUICR_LOGGER_INFO(qclient_vars::logger, "Publisher will use announce flow");
+        QUICR_LOGGER_INFO(qclient_vars::logger,
+                          "Publisher will announce the namespace and publish after a matching subscribe");
     }
 
     if (cli_opts.count("clock") && cli_opts["clock"].as<bool>() == true) {
@@ -1307,18 +1552,19 @@ InitConfig(cxxopts::ParseResult& cli_opts, bool& enable_pub, bool& enable_sub, b
         } else if (!config.connect_uri.starts_with("https://")) {
             QUICR_LOGGER_WARN(qclient_vars::logger, "WebTransport requires https:// URL scheme");
         }
-    } else if (transport_type == "quic") {
-        // Convert URL scheme to moq:// for raw QUIC if needed
+    } else if (transport_type == "quic" || transport_type == "qmux") {
+        // Convert URL scheme to moq:// for native MoQ if needed
         if (config.connect_uri.starts_with("https://")) {
             size_t scheme_end = config.connect_uri.find("://");
             if (scheme_end != std::string::npos) {
                 config.connect_uri = "moq://" + config.connect_uri.substr(scheme_end + 3);
-                QUICR_LOGGER_INFO(qclient_vars::logger, "Using raw QUIC with URL: {}", config.connect_uri);
+                QUICR_LOGGER_INFO(qclient_vars::logger, "Using native MoQ with URL: {}", config.connect_uri);
             }
         }
+        config.use_qmux = transport_type == "qmux";
     } else {
         QUICR_LOGGER_ERROR(
-          qclient_vars::logger, "Invalid transport type: {}. Valid options: quic, webtransport", transport_type);
+          qclient_vars::logger, "Invalid transport type: {}. Valid options: quic, webtransport, qmux", transport_type);
         exit(-1);
     }
 
@@ -1356,10 +1602,12 @@ main(int argc, char* argv[])
         ("e,endpoint_id", "This client endpoint ID", cxxopts::value<std::string>()->default_value("moq-cli"))
         ("q,qlog", "Enable qlog using path", cxxopts::value<std::string>())
         ("s,ssl_keylog", "Enable SSL Keylog for transport debugging")
-        ("t,transport", "Session protocol: quic, webtransport", cxxopts::value<std::string>()->default_value("quic"));
+        ("t,transport", "Session protocol: quic, webtransport, qmux", cxxopts::value<std::string>()->default_value("quic"));
 
     options.add_options("Publisher")
-        ("use_announce", "Use Announce flow instead of publish flow", cxxopts::value<bool>())
+        ("use_announce",
+         "Announce the namespace, then publish a track only after a matching subscribe",
+         cxxopts::value<bool>())
         ("track_alias", "Track alias to use", cxxopts::value<uint64_t>())
         ("pub_namespace", "Track namespace", cxxopts::value<std::string>())
         ("pub_name", "Track name", cxxopts::value<std::vector<std::string>>())
@@ -1404,11 +1652,7 @@ main(int argc, char* argv[])
     }
 
     std::signal(SIGINT, HandleSignal);
-
-#ifndef _WIN32
-    std::signal(SIGHUP, HandleSignal);
-    std::signal(SIGQUIT, HandleSignal);
-#endif
+    std::signal(SIGTERM, HandleSignal);
 
     bool enable_pub{ false };
     bool enable_sub{ false };
@@ -1419,7 +1663,8 @@ main(int argc, char* argv[])
     try {
         quicr::SessionManager session_mgr(qclient_vars::tick_service, qclient_vars::logger);
 
-        auto w_session = session_mgr.AddTransport(config, MyClient::Create());
+        auto client = MyClient::Create();
+        auto w_session = session_mgr.AddTransport(config, client);
 
         auto session = w_session.lock();
         if (!session) {
@@ -1472,12 +1717,14 @@ main(int argc, char* argv[])
             if (qclient_vars::subgroup_test) {
                 const auto& pub_track_name = quicr::example::MakeFullTrackName(
                   result["pub_namespace"].as<std::string>(), result["pub_name"].as<std::string>());
-                pub_thread = std::thread(DoSubgroupTest, pub_track_name, session, use_announce, std::ref(stop_threads));
+                pub_thread =
+                  std::thread(DoSubgroupTest, pub_track_name, session, client, use_announce, std::ref(stop_threads));
             } else {
                 pub_thread = std::thread(DoPublisher,
                                          result["pub_namespace"].as<std::string>(),
                                          result["pub_name"].as<std::vector<std::string>>(),
                                          session,
+                                         client,
                                          use_announce,
                                          std::ref(stop_threads));
             }

@@ -3,8 +3,8 @@
 
 #pragma once
 
+#include "containers/priority_queue.h"
 #include "picoquic_connection.h"
-#include "quicr/containers/priority_queue.h"
 #include "quicr/containers/safe_queue.h"
 #include "quicr/containers/stream_buffer.h"
 #include "quicr/log.h"
@@ -33,14 +33,9 @@
 #include <thread>
 #include <vector>
 
-#ifdef _WIN32
-#include <windows.h>
-#else
-#include <netinet/in.h>
-#include <sys/types.h>
-#endif
-
 namespace quicr {
+
+    class Clock;
 
     /// Reserve 0 for control/requests and map data to 127 even, round-robin priorities (2-254).
     /// MoQ priorities share levels in pairs ({0,1}, {2,3}, ...), with 252-255 sharing the lowest.
@@ -93,6 +88,7 @@ namespace quicr {
             std::atomic<std::thread::id> thread_id{};
 
             picoquic_quic_t* quic_ctx{ nullptr };
+            picoquic_quic_t* qmux_ctx{ nullptr };
             picoquic_network_thread_ctx_t* quic_network_thread_ctx{ nullptr };
             picoquic_packet_loop_param_t quic_network_thread_params{};
             int quic_loop_return_value{ 0 };
@@ -135,15 +131,16 @@ namespace quicr {
         PicoQuicTransport(const TransportRemote& server,
                           const TransportConfig& tcfg,
                           bool is_server_mode,
-                          std::shared_ptr<timeq::tick_service> tick_service,
-                          std::shared_ptr<Logger> logger,
-                          Connection::API connection_api);
+                          std::shared_ptr<Clock> tick_service,
+                          std::shared_ptr<Logger> logger);
 
         virtual ~PicoQuicTransport();
 
         TransportStatus Status() const override;
 
         std::shared_ptr<Connection> Start() override;
+
+        std::shared_ptr<Connection> Connect(const TransportRemote& remote) override;
 
         void Shutdown() override;
 
@@ -153,19 +150,17 @@ namespace quicr {
         void CloseInternal(const std::shared_ptr<Connection>& connection,
                            AppReasonForClose app_reason = AppReasonForClose::kRemoteRequestClose);
 
-        virtual bool GetPeerAddrInfo(const std::shared_ptr<Connection>& connection, sockaddr_storage* addr) override;
+        void EnqueueDatagram(const std::shared_ptr<Connection>& connection,
+                             std::shared_ptr<const std::vector<uint8_t>> bytes,
+                             uint8_t priority,
+                             uint32_t ttl_ms) override;
 
-        TransportError EnqueueDatagram(const std::shared_ptr<Connection>& connection,
-                                       std::shared_ptr<const std::vector<uint8_t>> bytes,
-                                       uint8_t priority,
-                                       uint32_t ttl_ms) override;
-
-        TransportError Enqueue(const std::shared_ptr<Connection>& connection,
-                               const std::shared_ptr<Stream>& stream,
-                               std::shared_ptr<const std::vector<uint8_t>> bytes,
-                               uint8_t priority,
-                               uint32_t ttl_ms,
-                               EnqueueFlags flags) override;
+        bool Enqueue(const std::shared_ptr<Connection>& connection,
+                     const std::shared_ptr<Stream>& stream,
+                     std::shared_ptr<const std::vector<uint8_t>> bytes,
+                     uint8_t priority,
+                     uint32_t ttl_ms,
+                     EnqueueFlags flags) override;
 
         std::shared_ptr<const std::vector<uint8_t>> Dequeue(const std::shared_ptr<Connection>& connection) override;
 
@@ -208,8 +203,9 @@ namespace quicr {
         /// @returns A TX queue for a send-capable stream.
         std::unique_ptr<timeq::time_queue<ConnData>> MakeStreamTxQueue() const;
 
-        const std::shared_ptr<PicoQuicConnection>& CreateConnection(picoquic_cnx_t* pq_cnx,
-                                                                    Connection::API api = Connection::API::kNativeQuic);
+        const std::shared_ptr<PicoQuicConnection>& CreateConnection(
+          picoquic_cnx_t* pq_cnx,
+          Connection::Protocol protocol = Connection::Protocol::kNativeQuic);
 
         void SendNextDatagram(const std::shared_ptr<PicoQuicConnection>& conn_ctx, uint8_t* bytes_ctx, size_t max_len);
 
@@ -234,9 +230,7 @@ namespace quicr {
                                int is_fin,
                                std::span<const uint8_t> bytes);
 
-        void OnStreamClosed(std::shared_ptr<PicoQuicConnection> connection,
-                            std::shared_ptr<PicoQuicStream> stream,
-                            StreamClosedFlag flag);
+        void OnStreamClosed(std::shared_ptr<PicoQuicStream> stream, StreamClosedFlag flag);
 
         // Notify new stream data arrived.
         void NotifyStreamRecv(const std::shared_ptr<PicoQuicConnection>& connection,
@@ -249,9 +243,7 @@ namespace quicr {
         void EmitMetrics(std::size_t shard_idx);
         void RemoveClosedStreams(std::size_t shard_idx);
 
-        void CloseStream(const std::shared_ptr<Connection>& connection,
-                         const std::shared_ptr<Stream>& stream,
-                         StreamOperation operation) override;
+        void CloseStream(const std::shared_ptr<Stream>& stream, StreamOperation operation) override;
 
         /**
          * @brief Deregister WebTransport context
@@ -330,7 +322,6 @@ namespace quicr {
         bool is_server_mode;
         bool is_unidirectional{ false };
         bool debug{ false };
-        Connection::API connection_api{ Connection::API::kNativeQuic };
 
       private:
         /// Get shard ID for given connection ID.
@@ -339,7 +330,7 @@ namespace quicr {
         std::shared_ptr<Connection> StartClient();
 
         /// Create a picoquic instance for the current config.
-        picoquic_quic_t* CreateQuicInstance(uint64_t current_time);
+        picoquic_quic_t* CreateQuicInstance(uint64_t current_time, bool qmux = false);
 
         void Server();
         bool ClientLoop();
@@ -441,14 +432,6 @@ namespace quicr {
                                                                bool bidir,
                                                                uint8_t priority);
 
-        /// @brief Queue bytes on an already-resolved stream handle.
-        TransportError EnqueueStream(const std::shared_ptr<PicoQuicConnection>& connection,
-                                     const std::shared_ptr<PicoQuicStream>& stream,
-                                     std::shared_ptr<const std::vector<uint8_t>> bytes,
-                                     uint8_t priority,
-                                     uint32_t ttl_ms,
-                                     EnqueueFlags flags);
-
         std::shared_ptr<PicoQuicStream> CreateStreamInternal(const std::shared_ptr<Connection>& connection,
                                                              bool bidir,
                                                              uint8_t priority);
@@ -460,13 +443,10 @@ namespace quicr {
          *
          * @warning This method must be called within the picoquic thread
          *
-         * @param conn_ctx      Connection context for the stream
          * @param stream        Stream to close; no-op if the transport has already torn it down
-         * @param send_reset    Indicates if the stream should be closed by RESET, otherwise FIN
+         * @param operation     How to close the stream
          */
-        void CloseStream(const std::shared_ptr<PicoQuicConnection>& connection,
-                         const std::shared_ptr<PicoQuicStream>& stream,
-                         StreamOperation operation);
+        void CloseStream(const std::shared_ptr<PicoQuicStream>& stream, StreamOperation operation);
 
         void QueueDeferredReply(std::function<void()>&& reply_handler) override;
 
@@ -487,7 +467,7 @@ namespace quicr {
         TransportConfig tconfig_;
 
         std::map<std::uint64_t, std::shared_ptr<PicoQuicConnection>> connections_;
-        std::shared_ptr<timeq::tick_service> tick_service_;
+        std::shared_ptr<Clock> clock_;
 
         // WebTransport configuration (server-wide, not per-connection)
         struct WebTransportConfig
