@@ -13,7 +13,7 @@ export MERMAID_FILTER_THEME=neutral
 CLANG_FORMAT=clang-format -i
 FORMAT_DIRS=include src test examples benchmark tools c-bridge
 
-.PHONY: all clean cclean format fuzz test c-bridge c-bridge-only cert licenses package-lock
+.PHONY: all clean cclean format fuzz test c-bridge c-bridge-only cert licenses package-lock update-cpm
 
 # Build.
 all: ${BUILD_DIR}
@@ -82,8 +82,16 @@ format:
 		\( -iname "*.c" -o -iname "*.cc" -o -iname "*.cpp" -o -iname "*.h" -o -iname "*.hpp" \) \
 		-print0 | xargs -0 ${CLANG_FORMAT}
 
+# Performs a REUSE lint to check all repo files comply with REUSE Standard.
 lint:
 	reuse lint
 
+# Generates an SBOM from the information provided by the REUSE compliant files.
 sbom:
 	reuse spdx -o libquicr.spdx
+
+# Updates the CPM.cmake file when needed.
+update-cpm:
+	rm cmake/CPM.cmake
+	wget -O cmake/CPM.cmake https://github.com/cpm-cmake/CPM.cmake/releases/latest/download/get_cpm.cmake
+
