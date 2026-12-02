@@ -95,6 +95,13 @@ namespace quicr {
         }
     }
 
+    void Connection::OnMetricsSampled(const MetricsTimeStamp sample_time, const QuicConnectionMetrics& metrics)
+    {
+        if (auto delegate = GetDelegate()) {
+            delegate->OnConnectionMetricsSampled(shared_from_this(), sample_time, metrics);
+        }
+    }
+
     bool Connection::RecordSetupSent()
     {
         std::lock_guard _(mutex_);

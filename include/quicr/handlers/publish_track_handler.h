@@ -319,8 +319,7 @@ namespace quicr {
          * @param data Full complete payload data for the object
          * @param stream_mode Subgroup header properties
          *
-         * @return Publication result; unsuccessful state checks increment
-         * `publish_track_metrics_.objects_dropped_not_ok`, except a missing request ID.
+         * @return Publication result.
          * @throws TransportException if enqueueing fails.
          * @throws std::bad_optional_access if required track alias or stream properties were not set.
          * @note `data` is borrowed and copied into an owned queue buffer before return. Calls must
@@ -394,22 +393,6 @@ namespace quicr {
         }
 
         // --------------------------------------------------------------------------
-        // Metrics
-        // --------------------------------------------------------------------------
-
-        /**
-         * @brief Publish metrics for the track
-         *
-         * @details Public live counters updated by publication and session metrics processing.
-         * Byte/object counters increase when an object passes state checks, before enqueue success;
-         * forwarded bytes increase before the request-ID check. Rejected states increment
-         * `objects_dropped_not_ok`; missing request IDs and later encoding/enqueue failures do not.
-         * Counters are cumulative except the QUIC min/max/average aggregates cleared after sampling.
-         * Unsynchronized application writes race with library updates.
-         */
-        PublishTrackMetrics publish_track_metrics_;
-
-        // --------------------------------------------------------------------------
         // Internals
         // --------------------------------------------------------------------------
       protected:
@@ -468,6 +451,9 @@ namespace quicr {
       private:
         void EndSubgroupInternal(uint64_t group_id, uint64_t subgroup_id, bool completed);
 
+        /// Snapshot all metrics and report.
+        void SampleMetrics(MetricsTimeStampUs sample_time);
+
         void EndAllSubgroupsInternal(bool completed);
 
         // Subscriber requested STOP_SENDING on this stream.
@@ -475,6 +461,12 @@ namespace quicr {
 
         // Update status without firing the callback.
         std::optional<Status> UpdateStatus(Status status) noexcept;
+
+        // Metrics.
+        PublishTrackMetrics publish_track_metrics_;
+
+        // Shared TX metrics for subgroup streams.
+        const std::shared_ptr<QuicStreamTxMetrics> tx_metrics_{ std::make_shared<QuicStreamTxMetrics>() };
 
         friend class Session;
     };

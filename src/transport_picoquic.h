@@ -283,12 +283,14 @@ namespace quicr {
          *
          * @param connection        Connection to create the stream on
          * @param priority          Priority of the stream
+         * @param tx_metrics        Transmit metrics the stream records into
          *
          * @return Handle to the created stream
          * @throws PicoQuicException if unable to create stram
          */
         std::shared_ptr<Stream> CreateDataStream(const std::shared_ptr<Connection>& connection,
-                                                 uint8_t priority) override;
+                                                 uint8_t priority,
+                                                 std::shared_ptr<QuicStreamTxMetrics> tx_metrics) override;
 
         std::shared_ptr<Stream> CreateControlStream(const std::shared_ptr<Connection>& connection) override;
 
@@ -423,18 +425,21 @@ namespace quicr {
         /**
          * @brief Create a stream on the picoquic thread and wait for it.
          *
-         * @param bidir     Whether to open a bidirectional stream.
-         * @param priority  Mapped picoquic priority; 0 for control/requests.
+         * @param bidir       Whether to open a bidirectional stream.
+         * @param priority    Mapped picoquic priority; 0 for control/requests.
+         * @param tx_metrics  Transmit metrics the stream records into, or nullptr for none.
          *
          * @throws PicoQuicException if the stream could not be created in time.
          */
         std::shared_ptr<PicoQuicStream> CreateStreamOnPqThread(const std::shared_ptr<Connection>& connection,
                                                                bool bidir,
-                                                               uint8_t priority);
+                                                               uint8_t priority,
+                                                               std::shared_ptr<QuicStreamTxMetrics> tx_metrics);
 
         std::shared_ptr<PicoQuicStream> CreateStreamInternal(const std::shared_ptr<Connection>& connection,
                                                              bool bidir,
-                                                             uint8_t priority);
+                                                             uint8_t priority,
+                                                             std::shared_ptr<QuicStreamTxMetrics> tx_metrics);
 
         /**
          * @brief App initiated Close stream

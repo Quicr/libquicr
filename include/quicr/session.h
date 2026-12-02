@@ -529,12 +529,6 @@ namespace quicr {
 
                                         const QuicConnectionMetrics& quic_connection_metrics) override;
 
-        void OnStreamMetricsStampled(const std::shared_ptr<Connection>& connection,
-                                     MetricsTimeStamp sample_time,
-                                     std::uint64_t stream_id,
-                                     const QuicStreamMetrics& quic_stream_metrics,
-                                     bool is_final) override;
-
         /*===================================================================*/
         // Private methods
         /*===================================================================*/
@@ -730,7 +724,8 @@ namespace quicr {
         // Other member functions
         /*===================================================================*/
 
-        void RemoveSubscribeTrack(SubscribeTrackHandler& handler, bool remove_handler = true);
+        void RemoveSubscribeTrack(SubscribeTrackHandler& handler, bool remove_handler = true)
+          QUICR_REQUIRES(state_mutex_);
 
         void CloseRequestHandler(std::uint64_t request_id, const std::shared_ptr<Stream>& stream, StreamClosedFlag flag)
           QUICR_EXCLUDES(state_mutex_);
@@ -890,9 +885,6 @@ namespace quicr {
 
             /**
              * Whether this is the request's own bidirectional stream, whose close ends the request.
-             *
-             * @details A track's data streams are mapped here too, but only so that their metrics
-             *      find the right handler; they come and go while the request stays open.
              */
             bool is_request_stream;
         };
