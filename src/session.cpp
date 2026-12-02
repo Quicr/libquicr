@@ -3876,7 +3876,7 @@ namespace quicr {
                 if (client_mode_) {
                     // TODO: These should not exist and only be set by a callback, but preserving existing behaviour.
                     SubscribeResponse default_response;
-                    default_response.expires = std::chrono::milliseconds(kSubscribeExpires);
+                    default_response.expires = std::chrono::milliseconds{ 0 };
                     default_response.track_properties = TrackExtensions{}
                                                           .Add(ExtensionType::kDefaultPublisherPriority, 1)
                                                           .Add(ExtensionType::kDynamicGroups, true);
@@ -5048,13 +5048,11 @@ namespace quicr {
                               bool request_is_current = true;
                               try {
                                   std::lock_guard lock(self->state_mutex_);
-                                  const auto request =
-                                    self->FindRequest({ stream->GetConnectionID(), request_id });
+                                  const auto request = self->FindRequest({ stream->GetConnectionID(), request_id });
                                   if (!request || request->GetStream() != stream) {
                                       request_is_current = false;
                                   } else {
-                                      if (request->type != Request::Type::kPublish ||
-                                          request->is_locally_initiated) {
+                                      if (request->type != Request::Type::kPublish || request->is_locally_initiated) {
                                           throw std::logic_error("Subscriber track cannot bind to this request");
                                       }
 

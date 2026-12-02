@@ -693,8 +693,7 @@ joining_subscribe_received(quicr_session_t* session,
         return;
     }
     if (quicr_session_bind_publish_track_handler(
-          session, request.connection_id, request.request_id, server->relay_publish_handler, true) !=
-        QUICR_STATUS_OK) {
+          session, request.connection_id, request.request_id, server->relay_publish_handler, true) != QUICR_STATUS_OK) {
         (void)quicr_reply_reject(reply, QUICR_REQUEST_ERROR_INTERNAL_ERROR, "failed to prepare relay publisher", NULL);
         return;
     }
