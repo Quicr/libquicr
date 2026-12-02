@@ -2808,15 +2808,18 @@ namespace quicr {
         return false;
     }
 
-    std::shared_ptr<Stream> Session::CreateStream(const std::shared_ptr<PublishTrackHandler>& handler)
+    std::shared_ptr<Stream> Session::CreateStream(const std::shared_ptr<PublishTrackHandler>& handler,
+                                                  const std::shared_ptr<Request>& request,
+                                                  const std::shared_ptr<Connection>& connection)
     {
         if (handler == nullptr) {
             throw std::invalid_argument("Handler cannot be null");
         }
 
-        const auto request = handler->GetRequest();
-        const auto request_stream = request ? request->GetStream() : nullptr;
-        const auto connection = request_stream ? request_stream->GetConnection() : nullptr;
+        if (!request) {
+            throw std::invalid_argument("Request cannot be null");
+        }
+
         if (!connection) {
             throw std::invalid_argument("Connection cannot be null");
         }

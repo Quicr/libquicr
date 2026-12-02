@@ -808,9 +808,13 @@ namespace quicr {
          * @brief Create a data stream for a track.
          *
          * @param handler The handler for the track.
+         * @param request Request retained by the in-flight publication.
+         * @param connection Connection retained from the request stream.
          * @return Shared handle to the created stream.
          */
-        std::shared_ptr<Stream> CreateStream(const std::shared_ptr<PublishTrackHandler>& handler);
+        std::shared_ptr<Stream> CreateStream(const std::shared_ptr<PublishTrackHandler>& handler,
+                                             const std::shared_ptr<Request>& request,
+                                             const std::shared_ptr<Connection>& connection);
 
         /**
          * @brief Send published data.
