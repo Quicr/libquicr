@@ -35,11 +35,11 @@ namespace {
 
     std::chrono::milliseconds TestTimeout()
     {
-        static const auto timeout = [] {
-            constexpr std::uint32_t kDefaultTimeoutMs = 30'000;
+        static const auto kTimeout = [] {
+            constexpr std::uint32_t default_timeout_ms = 30'000;
             const char* const value = std::getenv("LIBQUICR_TEST_TIMEOUT_MS");
             if (value == nullptr) {
-                return kDefaultTimeoutMs;
+                return default_timeout_ms;
             }
 
             const std::string_view text(value);
@@ -47,9 +47,9 @@ namespace {
             const auto result = std::from_chars(text.data(), text.data() + text.size(), parsed);
             return result.ec == std::errc{} && result.ptr == text.data() + text.size() && parsed != 0
                      ? parsed
-                     : kDefaultTimeoutMs;
+                     : default_timeout_ms;
         }();
-        return std::chrono::milliseconds(timeout);
+        return std::chrono::milliseconds(kTimeout);
     }
 
     constexpr std::uint32_t kInactiveMetricsSampleMs = 3'600'000;
@@ -386,9 +386,9 @@ namespace {
 
     enum class Delivery
     {
-        Stream,
-        Datagram,
-        Forwarding,
+        kStream,
+        kDatagram,
+        kForwarding,
     };
 
     void RunPublishSubscribe(const Delivery delivery)
@@ -402,14 +402,14 @@ namespace {
         REQUIRE(quicr_session_manager_create(nullptr, &created_manager) == QUICR_STATUS_OK);
         manager.reset(created_manager);
 
-        const auto metrics_interval = delivery == Delivery::Stream ? 10U : kInactiveMetricsSampleMs;
+        const auto metrics_interval = delivery == Delivery::kStream ? 10U : kInactiveMetricsSampleMs;
         auto* subscriber_session =
           AddClient(manager.get(), uri, "c-api-subscriber", subscriber_session_context, metrics_interval);
         auto* publisher_session =
           AddClient(manager.get(), uri, "c-api-publisher", publisher_session_context, metrics_interval);
-        Names names(delivery == Delivery::Stream     ? "stream"
-                    : delivery == Delivery::Datagram ? "datagram"
-                                                     : "forwarding");
+        Names names(delivery == Delivery::kStream     ? "stream"
+                    : delivery == Delivery::kDatagram ? "datagram"
+                                                      : "forwarding");
 
         TrackContext subscriber;
         const quicr_subscribe_track_handler_callbacks_t track_callbacks{
@@ -419,10 +419,10 @@ namespace {
             .object_received = ObjectReceived,
             .object_status_received = ObjectStatusReceived,
             .subgroup_ended = SubgroupEnded,
-            .datagram_received = delivery == Delivery::Datagram ? DatagramReceived : nullptr,
+            .datagram_received = delivery == Delivery::kDatagram ? DatagramReceived : nullptr,
         };
         quicr_subscribe_track_handler_t* created_subscriber = nullptr;
-        if (delivery == Delivery::Forwarding) {
+        if (delivery == Delivery::kForwarding) {
             const quicr_forwarding_subscribe_track_handler_callbacks_t callbacks{
                 .track_callbacks = track_callbacks,
                 .subgroup_started = ForwardingStarted,
@@ -457,8 +457,8 @@ namespace {
         quicr_publish_track_handler_t* created_publisher = nullptr;
         REQUIRE(quicr_publish_track_handler_create(&publish_callbacks,
                                                    names.full_track_name.get(),
-                                                   delivery == Delivery::Datagram ? QUICR_TRACK_MODE_DATAGRAM
-                                                                                  : QUICR_TRACK_MODE_STREAM,
+                                                   delivery == Delivery::kDatagram ? QUICR_TRACK_MODE_DATAGRAM
+                                                                                   : QUICR_TRACK_MODE_STREAM,
                                                    0,
                                                    0,
                                                    1000,
@@ -469,7 +469,7 @@ namespace {
                 QUICR_STATUS_OK);
         REQUIRE(publisher.ready.Wait());
         REQUIRE(publisher.publish_status == QUICR_PUBLISH_TRACK_HANDLER_STATUS_OK);
-        if (delivery == Delivery::Stream) {
+        if (delivery == Delivery::kStream) {
             REQUIRE(publisher.metrics.Wait());
             REQUIRE(subscriber.metrics.Wait());
         }
@@ -480,16 +480,16 @@ namespace {
         headers.object_id = 11;
         headers.payload_length = kPayload.size();
         headers.has_track_mode = true;
-        headers.track_mode = delivery == Delivery::Datagram ? QUICR_TRACK_MODE_DATAGRAM : QUICR_TRACK_MODE_STREAM;
+        headers.track_mode = delivery == Delivery::kDatagram ? QUICR_TRACK_MODE_DATAGRAM : QUICR_TRACK_MODE_STREAM;
         quicr_publish_object_status_t publish_status = QUICR_PUBLISH_OBJECT_STATUS_INTERNAL_ERROR;
         REQUIRE(quicr_publish_track_handler_publish_object(
                   publish.get(), &headers, { kPayload.data(), kPayload.size() }, nullptr, &publish_status) ==
                 QUICR_STATUS_OK);
         REQUIRE(publish_status == QUICR_PUBLISH_OBJECT_STATUS_OK);
 
-        if (delivery == Delivery::Datagram) {
+        if (delivery == Delivery::kDatagram) {
             REQUIRE(subscriber.datagram.Wait());
-        } else if (delivery == Delivery::Forwarding) {
+        } else if (delivery == Delivery::kForwarding) {
             REQUIRE(subscriber.forwarding_started.Wait());
             REQUIRE(subscriber.forwarding_data.Wait());
         } else {
@@ -509,7 +509,7 @@ namespace {
             CHECK(subscriber.status == QUICR_OBJECT_STATUS_DOES_NOT_EXIST);
         }
 
-        if (delivery != Delivery::Datagram) {
+        if (delivery != Delivery::kDatagram) {
             REQUIRE(quicr_publish_track_handler_end_subgroup(publish.get(), 7, 0, true) == QUICR_STATUS_OK);
             REQUIRE(subscriber.subgroup.Wait());
         }
@@ -635,11 +635,10 @@ namespace {
             }
             quicr_publish_response_destroy(publish_response);
             quicr_subscribe_track_handler_destroy(received_publish);
-            quicr_publish_track_handler_destroy(relay_publish);
+            relay_publishes.clear();
             quicr_publish_fetch_handler_destroy(publish_fetch);
             publish_response = nullptr;
             received_publish = nullptr;
-            relay_publish = nullptr;
             publish_fetch = nullptr;
             publish_fetch_session = nullptr;
         }
@@ -662,7 +661,7 @@ namespace {
         quicr_session_t* session{};
         quicr_session_t* publish_fetch_session{};
         quicr_publish_fetch_handler_t* publish_fetch{};
-        quicr_publish_track_handler_t* relay_publish{};
+        std::vector<PublishTrack> relay_publishes;
         quicr_subscribe_track_handler_t* received_publish{};
         quicr_publish_response_t* publish_response{};
         quicr_status_t joining_fetch_reply_status{ QUICR_STATUS_INTERNAL_ERROR };
@@ -783,14 +782,20 @@ namespace {
         CHECK(start_location.group == 0);
         CHECK(start_location.object == 0);
         CHECK(quicr_subscribe_attributes_rendezvous_timeout(attributes) == 0);
+        quicr_publish_track_handler_t* created_relay_publish = nullptr;
         if (quicr_publish_track_handler_create(
-              nullptr, full_track_name, QUICR_TRACK_MODE_STREAM, 0, 0, 1000, nullptr, &context.relay_publish) !=
-              QUICR_STATUS_OK ||
-            quicr_session_bind_publish_track_handler(session, 17, request_id, context.relay_publish, true) !=
-              QUICR_STATUS_OK) {
+              nullptr, full_track_name, QUICR_TRACK_MODE_STREAM, 0, 0, 1000, nullptr, &created_relay_publish) !=
+            QUICR_STATUS_OK) {
             (void)quicr_reply_reject(reply, QUICR_REQUEST_ERROR_INTERNAL_ERROR, "failed to bind publisher", nullptr);
             return;
         }
+        PublishTrack relay_publish(created_relay_publish, quicr_publish_track_handler_destroy);
+        if (quicr_session_bind_publish_track_handler(session, 17, request_id, relay_publish.get(), true) !=
+            QUICR_STATUS_OK) {
+            (void)quicr_reply_reject(reply, QUICR_REQUEST_ERROR_INTERNAL_ERROR, "failed to bind publisher", nullptr);
+            return;
+        }
+        context.relay_publishes.push_back(std::move(relay_publish));
         context.subscribe_received.Signal();
         const quicr_subscribe_response_t response{};
         CHECK(quicr_reply_accept_subscribe(reply, &response) == QUICR_STATUS_OK);
@@ -891,17 +896,17 @@ TEST_CASE("C session lifecycle and metrics interoperate with the C++ relay")
 
 TEST_CASE("C stream handlers cover object, status, subgroup, metrics, and controls")
 {
-    RunPublishSubscribe(Delivery::Stream);
+    RunPublishSubscribe(Delivery::kStream);
 }
 
 TEST_CASE("C datagram handlers cover the datagram adapter")
 {
-    RunPublishSubscribe(Delivery::Datagram);
+    RunPublishSubscribe(Delivery::kDatagram);
 }
 
 TEST_CASE("C forwarding handlers cover subgroup and byte adapters")
 {
-    RunPublishSubscribe(Delivery::Forwarding);
+    RunPublishSubscribe(Delivery::kForwarding);
 }
 
 TEST_CASE("C fetch, namespace, and track-status handlers interoperate with the C++ relay")
@@ -1150,7 +1155,8 @@ TEST_CASE("C server callbacks accept fetch and namespace requests from a C clien
     server_headers.object_id = 6;
     server_headers.payload_length = kPayload.size();
     quicr_publish_object_status_t server_publish_status = QUICR_PUBLISH_OBJECT_STATUS_INTERNAL_ERROR;
-    REQUIRE(quicr_publish_track_handler_publish_object(server_context.relay_publish,
+    REQUIRE(!server_context.relay_publishes.empty());
+    REQUIRE(quicr_publish_track_handler_publish_object(server_context.relay_publishes.back().get(),
                                                        &server_headers,
                                                        { kPayload.data(), kPayload.size() },
                                                        nullptr,
@@ -1247,8 +1253,10 @@ TEST_CASE("C server callbacks accept fetch and namespace requests from a C clien
         };
         const auto joining = JoiningSubscribeHandler::Create(joining_name);
         cpp_manager.AddHandler(cpp_session, joining);
+        REQUIRE(server_context.subscribe_received.Wait());
         REQUIRE(server_context.joining_fetch_received.Wait());
         REQUIRE(server_context.joining_fetch_reply_status == QUICR_STATUS_OK);
+        REQUIRE(server_context.relay_publishes.size() == 2);
         cpp_manager.RemoveHandler(cpp_session, joining);
     }
 
