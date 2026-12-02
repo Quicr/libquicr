@@ -15,6 +15,7 @@
 #include <functional>
 #include <future>
 #include <thread>
+#include <tuple>
 
 class TestPublishTrackHandler : public quicr::PublishTrackHandler
 {
@@ -101,6 +102,11 @@ class TestSubscribeTrackHandler : public quicr::SubscribeTrackHandler
                                      std::move(stream_mode) });
     }
 
+    void SubgroupEnded(std::uint64_t group_id, std::uint64_t subgroup_id, bool reset) override
+    {
+        ended_subgroups.emplace_back(group_id, subgroup_id, reset);
+    }
+
     struct ReceivedObject
     {
         uint64_t group_id;
@@ -112,6 +118,7 @@ class TestSubscribeTrackHandler : public quicr::SubscribeTrackHandler
     std::optional<ReceivedStatus> last_status;
     int status_received_count{ 0 };
     std::vector<ReceivedObject> received_objects;
+    std::vector<std::tuple<std::uint64_t, std::uint64_t, bool>> ended_subgroups;
 };
 
 TEST_CASE("Subscribe status and priority support concurrent access")
@@ -371,6 +378,20 @@ CreateTestSession(const std::shared_ptr<TestTransport>& transport)
       quicr::Session::Create(quicr::ClientConfig{}, transport, std::make_shared<TestConnection>(), nullptr, nullptr);
     session->GetDefaultConnection()->SetDelegate(session);
     return session;
+}
+
+TEST_CASE("An unbound in-flight receive stream still ends its subgroup")
+{
+    auto transport = std::make_shared<TestTransport>();
+    auto session = CreateTestSession(transport);
+    auto handler = TestSubscribeTrackHandler::Create();
+    auto stream = std::make_shared<TestStream>(2, session->GetDefaultConnection());
+    stream->rx_handler = handler;
+    stream->rx_parse.subgroup = { 7, 11 };
+
+    session->GetDefaultConnection()->OnStreamClosed(stream, quicr::StreamClosedFlag::kFin);
+
+    CHECK(handler->ended_subgroups == std::vector<std::tuple<std::uint64_t, std::uint64_t, bool>>{ { 7, 11, false } });
 }
 
 TEST_CASE("Publishing retains framing for each subgroup stream")
@@ -667,6 +688,9 @@ TEST_CASE("Fetch closure is terminal")
         CHECK(handler->GetStatus() == quicr::PublishTrackHandler::Status::kUnsubscribed);
         CHECK(transport->closed_stream == transport->last_data_stream);
         CHECK(transport->close_operation == quicr::StreamOperation::kReset);
+        REQUIRE(handler->IsRegistered());
+        session->UnbindFetchTrack(handler);
+        CHECK_FALSE(handler->IsRegistered());
     }
     CHECK(handler->PublishObject(headers, payload) == Status::kFetchClosed);
     const auto attempts = transport->enqueue_count;

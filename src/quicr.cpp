@@ -139,7 +139,6 @@ struct quicr_reply
 {
     CReplyKind kind;
     std::weak_ptr<Session> session;
-    bool accepted_handler_adopted{ false };
     bool completed{ false };
     bool accepted{ false };
     std::uint64_t error_code{ 0 };
@@ -1281,11 +1280,7 @@ namespace {
         }
         if (reply.accepted) {
             if (reply.publish_response) {
-                auto response = ToCppType<PublishResponse>(*reply.publish_response);
-                if (reply.accepted_handler_adopted) {
-                    response.handler.reset();
-                }
-                return response;
+                return ToCppType<PublishResponse>(*reply.publish_response);
             }
             return MakeError(PublishErrorCode::kInternalError, "Accepted publish reply has no response");
         }
@@ -1896,24 +1891,20 @@ class SessionCallbacksAdapter : public DerivedSessionCallbacks
                                          cpp_handler ? &c_handler : nullptr,
                                          &reply,
                                          callbacks.user_data);
+
+              // Acquire native ownership while the C handler cannot be destroyed. Session::ProcessCtrlMessage
+              // performs the request binding after this adapter returns.
               if (reply.accepted && reply.publish_response && reply.publish_response->callback_state) {
-                  const auto handler = reply.publish_response->impl;
-                  const bool adopted = RunWhileCallbacksAlive(*reply.publish_response->callback_state, [&] {
-                      handler->SetPublishInitiated();
-                      handler->SetRequestId(request_id);
-                      handler->SetReceivedTrackAlias(attributes.track_alias);
-                      handler->SetSubscriberPriority(attributes.publisher_priority);
-                      const std::uint64_t delivery_timeout_ms = attributes.delivery_timeout.value_or(0);
-                      handler->SetDeliveryTimeout(std::chrono::milliseconds(delivery_timeout_ms));
-                      handler->SetPublisherDefaultGroupOrder(attributes.default_publisher_group_order);
-                      handler->SupportNewGroupRequest(attributes.dynamic_groups);
-                      session->SubscribeTrack(handler);
-                  });
-                  if (!adopted) {
+                  std::optional<Reply<const PublishResponse, PublishErrorCode>> adopted;
+                  const bool handler_alive =
+                    RunWhileCallbacksAlive(*reply.publish_response->callback_state, [&] {
+                        adopted.emplace(ToCppType<Reply<const PublishResponse, PublishErrorCode>>(reply));
+                    });
+                  if (!handler_alive) {
                       return MakeError(PublishErrorCode::kInternalError,
                                        "Accepted publish handler was destroyed before adoption");
                   }
-                  reply.accepted_handler_adopted = true;
+                  return std::move(*adopted);
               }
 
               return ToCppType<Reply<const PublishResponse, PublishErrorCode>>(reply);

@@ -35,6 +35,7 @@ namespace quicr {
     constexpr int kReadLoopMax = 100; ///< Support packet/frame bursts, but do not allow starving whatever reads next
 
     namespace {
+        void AssertMutexHeld(const std::mutex& mutex) QUICR_ASSERT_CAPABILITY(mutex) {}
 
         /**
          * @brief Try to decode a uintvar from the front of a span, advancing past it on success.
@@ -2700,7 +2701,7 @@ namespace quicr {
 
         const auto request = handler_ptr->GetRequest();
         const auto request_stream = request ? request->GetStream() : nullptr;
-        if (!request_stream || request_stream->GetConnection() != connection) {
+        if (request_stream && request_stream->GetConnection() != connection) {
             return;
         }
 
@@ -3848,9 +3849,11 @@ namespace quicr {
         defer({ track_handler->UnregisterSession(GetSharedPtr()); });
 
         std::scoped_lock _(track_handler->binding_operation_mutex_, state_mutex_);
+        AssertMutexHeld(state_mutex_);
 
         const auto& request = track_handler->GetRequest();
         if (!request) {
+            track_handler->UnregisterSession(GetSharedPtr());
             return;
         }
         const auto request_id = request->request_id;
@@ -4045,7 +4048,7 @@ namespace quicr {
 
                     // TODO: These should not exist and only be set by a callback, but preserving existing behaviour.
                     SubscribeResponse default_response;
-                    default_response.expires = std::chrono::milliseconds(kSubscribeExpires);
+                    default_response.expires = std::chrono::milliseconds{ 0 };
                     default_response.track_properties = TrackExtensions{}
                                                           .Add(ExtensionType::kDefaultPublisherPriority, 1)
                                                           .Add(ExtensionType::kDynamicGroups, true);
