@@ -323,7 +323,7 @@ historical fetch range with the live subscription.
 
 Applications serving fetches answer `StandaloneFetchReceived()` or
 `JoiningFetchReceived()`, create a `PublishFetchHandler`, and bind it with
-`BindFetchTrack(request_id, handler)`. After publishing the requested
+`BindFetchTrack(request, handler)`, passing the callback's `RequestInfo`. After publishing the requested
 range, call `UnbindFetchTrack()` to drain and finish the fetch stream.
 
 `FetchCancelReceived()` exists in the callback interface, but FETCH_CANCEL send
@@ -410,7 +410,7 @@ For relay use:
 
 - accept a subscriber's `SubscribeReceived()` request;
 - create a `PublishTrackHandler` for that subscriber;
-- call `BindPublisherTrack(source_id, request_id, handler)`;
+- call `BindPublisherTrack(request, handler)`, passing the callback's `RequestInfo`;
 - receive publisher objects through a `SubscribeTrackHandler`;
 - publish or forward those objects to the bound subscriber handlers.
 

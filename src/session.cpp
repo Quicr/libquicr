@@ -3666,7 +3666,7 @@ namespace quicr {
 
             track_handler->EndAllSubgroupsInternal(false);
 
-            if (send_publish_done && request_stream) {
+            if (send_publish_done && request_stream && request->handlers.empty()) {
                 SendPublishDone(request_stream,
                                 request->request_id,
                                 messages::PublishDoneStatusCode::kSubscriptionEnded,
