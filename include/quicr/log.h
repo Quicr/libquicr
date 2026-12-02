@@ -136,13 +136,13 @@ namespace quicr {
         }
     };
 
-    constexpr const Logger::Level Logger::Level::Trace(QUICR_LOG_TRACE);
-    constexpr const Logger::Level Logger::Level::Debug(QUICR_LOG_DEBUG);
-    constexpr const Logger::Level Logger::Level::Info(QUICR_LOG_INFO);
-    constexpr const Logger::Level Logger::Level::Warn(QUICR_LOG_WARN);
-    constexpr const Logger::Level Logger::Level::Error(QUICR_LOG_ERROR);
-    constexpr const Logger::Level Logger::Level::Critical(QUICR_LOG_CRITICAL);
-    constexpr const Logger::Level Logger::Level::Off(QUICR_LOG_OFF);
+    inline constexpr Logger::Level Logger::Level::Trace(QUICR_LOG_TRACE);
+    inline constexpr Logger::Level Logger::Level::Debug(QUICR_LOG_DEBUG);
+    inline constexpr Logger::Level Logger::Level::Info(QUICR_LOG_INFO);
+    inline constexpr Logger::Level Logger::Level::Warn(QUICR_LOG_WARN);
+    inline constexpr Logger::Level Logger::Level::Error(QUICR_LOG_ERROR);
+    inline constexpr Logger::Level Logger::Level::Critical(QUICR_LOG_CRITICAL);
+    inline constexpr Logger::Level Logger::Level::Off(QUICR_LOG_OFF);
 
     constexpr Logger::Level::operator const char*() const noexcept
     {
