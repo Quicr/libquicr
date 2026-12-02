@@ -765,11 +765,11 @@ joining_publish_received(quicr_session_t* session,
 }
 
 static void
-joining_publish_done_received(quicr_session_t* session, uint64_t request_id, void* user_data)
+joining_publish_done_received(quicr_session_t* session, quicr_request_info_t request, void* user_data)
 {
     quicr_test_joining_server_t* server = user_data;
     (void)session;
-    (void)request_id;
+    (void)request;
 
     if (server != NULL) {
         quicr_test_event_signal(server->publish_done_received);
@@ -777,22 +777,22 @@ joining_publish_done_received(quicr_session_t* session, uint64_t request_id, voi
 }
 
 static void
-joining_unsubscribe_received(quicr_session_t* session, uint64_t request_id, void* user_data)
+joining_unsubscribe_received(quicr_session_t* session, quicr_request_info_t request, void* user_data)
 {
     quicr_test_joining_server_t* server = user_data;
     (void)session;
 
-    if (server != NULL && request_id == server->relay_request_id) {
+    if (server != NULL && request.request_id == server->relay_request_id) {
         quicr_test_event_signal(server->unsubscribe_received);
     }
 }
 
 static void
-joining_publish_namespace_done_received(quicr_session_t* session, uint64_t request_id, void* user_data)
+joining_publish_namespace_done_received(quicr_session_t* session, quicr_request_info_t request, void* user_data)
 {
     quicr_test_joining_server_t* server = user_data;
     (void)session;
-    (void)request_id;
+    (void)request;
 
     if (server != NULL) {
         quicr_test_event_signal(server->publish_namespace_done_received);

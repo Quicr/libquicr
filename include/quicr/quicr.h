@@ -1071,28 +1071,30 @@ extern "C"
          * @brief Peer finished a publisher-initiated track publication.
          *
          * @param session Borrowed session handle.
-         * @param request_id Completed PUBLISH request identifier.
+         * @param request Completed PUBLISH request identity.
          * @param user_data Callback table's opaque user data.
          */
-        void (*publish_done_received)(quicr_session_t* session, uint64_t request_id, void* user_data);
+        void (*publish_done_received)(quicr_session_t* session, quicr_request_info_t request, void* user_data);
 
         /**
          * @brief Peer cancelled a track subscription.
          *
          * @param session Borrowed session handle.
-         * @param request_id Cancelled SUBSCRIBE request identifier.
+         * @param request Cancelled SUBSCRIBE request identity.
          * @param user_data Callback table's opaque user data.
          */
-        void (*unsubscribe_received)(quicr_session_t* session, uint64_t request_id, void* user_data);
+        void (*unsubscribe_received)(quicr_session_t* session, quicr_request_info_t request, void* user_data);
 
         /**
          * @brief Peer finished a namespace publication.
          *
          * @param session Borrowed session handle.
-         * @param request_id Completed PUBLISH_NAMESPACE request identifier.
+         * @param request Completed PUBLISH_NAMESPACE request identity.
          * @param user_data Callback table's opaque user data.
          */
-        void (*publish_namespace_done_received)(quicr_session_t* session, uint64_t request_id, void* user_data);
+        void (*publish_namespace_done_received)(quicr_session_t* session,
+                                                quicr_request_info_t request,
+                                                void* user_data);
 
         /**
          * @brief Peer cancelled a namespace subscription.

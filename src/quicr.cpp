@@ -2073,16 +2073,20 @@ class ServerCallbacksAdapter final
     void PublishDoneReceived(const std::shared_ptr<Session>& session, const RequestInfo& request) override
     {
         if (callbacks.publish_done_received) {
-            SafeCallback(
-              callbacks.publish_done_received, GetSessionHandle(session), request.request_id, callbacks.user_data);
+            SafeCallback(callbacks.publish_done_received,
+                         GetSessionHandle(session),
+                         ToCType<quicr_request_info_t>(request),
+                         callbacks.user_data);
         }
     }
 
     void UnsubscribeReceived(const std::shared_ptr<Session>& session, const RequestInfo& request) override
     {
         if (callbacks.unsubscribe_received) {
-            SafeCallback(
-              callbacks.unsubscribe_received, GetSessionHandle(session), request.request_id, callbacks.user_data);
+            SafeCallback(callbacks.unsubscribe_received,
+                         GetSessionHandle(session),
+                         ToCType<quicr_request_info_t>(request),
+                         callbacks.user_data);
         }
     }
 
@@ -2091,7 +2095,7 @@ class ServerCallbacksAdapter final
         if (callbacks.publish_namespace_done_received) {
             SafeCallback(callbacks.publish_namespace_done_received,
                          GetSessionHandle(session),
-                         request.request_id,
+                         ToCType<quicr_request_info_t>(request),
                          callbacks.user_data);
         }
     }
