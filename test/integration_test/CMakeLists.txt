@@ -1,12 +1,6 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025 Cisco Systems
 # SPDX-License-Identifier: BSD-2-Clause
 
-if (TARGET fmt::fmt)
-    set(SPDLOG_FMT_EXTERNAL ON CACHE BOOL "Use external fmt with libquicr" FORCE)
-endif()
-
-CPMAddPackage("gh:gabime/spdlog@1.17.0")
-
 # Add the integration test executable
 add_executable(quicr_integration_test
     integration_test.cpp
@@ -35,9 +29,8 @@ target_include_directories(quicr_integration_test PRIVATE
 )
 
 target_link_libraries(quicr_integration_test PRIVATE
-    quicr::quicr
     doctest::doctest
-    spdlog::spdlog
+    quicr::quicr
     timeq::timeq
 )
 
@@ -110,10 +103,9 @@ target_include_directories(quicr_c_integration_test PRIVATE
     $<TARGET_PROPERTY:picohttp-core,INTERFACE_INCLUDE_DIRECTORIES>
 )
 target_link_libraries(quicr_c_integration_test PRIVATE
+    doctest::doctest
     quicr::c
     quicr::quicr
-    doctest::doctest
-    spdlog::spdlog
     timeq::timeq
 )
 set_target_properties(quicr_c_integration_test PROPERTIES

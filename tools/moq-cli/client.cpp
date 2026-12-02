@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 
 #include "helper_functions.h"
-#include "spdlog_logger.h"
+#include "logger.h"
 
 #include <cxxopts.hpp>
 #include <quicr/containers/cache.h>
@@ -62,7 +62,7 @@ namespace qclient_vars {
     std::chrono::milliseconds watch_interval_ms(5000);
     std::uint8_t publisher_priority{ 200 };
     std::uint8_t subscriber_priority{ 129 };
-    std::shared_ptr<quicr::Logger> logger = std::make_shared<SpdlogLogger>("MOQ-CLI");
+    std::shared_ptr<quicr::Logger> logger = std::make_shared<IOLogger>("MOQ-CLI");
 
 }
 
