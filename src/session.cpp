@@ -1263,6 +1263,8 @@ namespace quicr {
                         // handler registered for the next SUBSCRIBE.
                         const auto request_stream = handler.GetRequestStream();
                         if (request_stream != nullptr) {
+                            request_by_stream.erase(
+                              { request_stream->GetConnectionID(), request_stream->GetStreamId() });
                             quic_transport_->CloseStream(request_stream, StreamOperation::kCancel);
                         }
                     }
@@ -1668,6 +1670,7 @@ namespace quicr {
             return;
         }
 
+        request_by_stream.erase({ request_stream->GetConnectionID(), request_stream->GetStreamId() });
         quic_transport_->CloseStream(request_stream, StreamOperation::kCancel);
         request_handlers.erase(track_handler->GetRequestId().value());
     }
@@ -2276,6 +2279,7 @@ namespace quicr {
         }
 
         handler.subscribe_track_metrics_.objects_received++;
+        handler.subscribe_track_metrics_.bytes_received += payload.size();
         handler.ObjectReceived(headers, payload, std::move(stream_mode));
         {
             std::lock_guard lock(handler.delivered_location_mutex_);
@@ -2611,14 +2615,9 @@ namespace quicr {
             throw std::invalid_argument("Connection cannot be null");
         }
 
-        const auto stream = quic_transport_->CreateDataStream(connection, handler->GetPublishObjectPriority());
+        const auto stream =
+          quic_transport_->CreateDataStream(connection, handler->GetPublishObjectPriority(), handler->tx_metrics_);
         stream->tx_handler = handler;
-
-        // Streams report their own metrics, so the session needs to know which track each belongs to.
-        std::lock_guard _(state_mutex_);
-        request_by_stream[{ stream->GetConnectionID(), stream->GetStreamId() }] = { .request_id =
-                                                                                      handler->GetRequestId().value(),
-                                                                                    .is_request_stream = false };
 
         return stream;
     }
@@ -2707,9 +2706,7 @@ namespace quicr {
             }
         }
 
-        // The connection sample closes the period, so every handler's counters are final by now.
-        // Handlers are sampled whether or not any of their streams reported, so a track that was idle
-        // for the period still gets a sample.
+        // Sample this connection's handlers.
         const auto last_sample_time = connection->metrics.last_sample_time;
         for (const auto& [_, req] : request_handlers) {
             if (req->GetConnectionId() != connection_id) {
@@ -2719,59 +2716,8 @@ namespace quicr {
                 h->subscribe_track_metrics_.last_sample_time = last_sample_time;
                 h->MetricsSampled(h->subscribe_track_metrics_);
             } else if (auto h = req->Get<PublishTrackHandler>()) {
-                h->publish_track_metrics_.last_sample_time = last_sample_time;
-                h->MetricsSampled(h->publish_track_metrics_);
-
-                // Unlike the counters beside them, these describe a period, so the next starts empty.
-                h->publish_track_metrics_.quic.tx_callback_ms.Clear();
-                h->publish_track_metrics_.quic.tx_object_duration_us.Clear();
-                h->publish_track_metrics_.quic.tx_queue_size.Clear();
+                h->SampleMetrics(last_sample_time);
             }
-        }
-    }
-
-    void Session::OnStreamMetricsStampled(const std::shared_ptr<Connection>& connection,
-                                          const MetricsTimeStamp,
-                                          const std::uint64_t stream_id,
-                                          const QuicStreamMetrics& quic_stream_metrics,
-                                          const bool is_final)
-    {
-        if (!connection) {
-            return;
-        }
-        const auto connection_id = connection->GetID();
-        std::lock_guard _(state_mutex_);
-
-        const auto req_it = request_by_stream.find({ connection_id, stream_id });
-        if (req_it == request_by_stream.end()) {
-            return;
-        }
-
-        if (const auto req_handler_it = request_handlers.find(req_it->second.request_id);
-            req_handler_it != request_handlers.end() && req_handler_it->second->GetConnectionId() == connection_id) {
-
-            // A track can be carried by several streams, so these accumulate across the period and
-            // are handed to the handler when the connection sample closes it.
-            if (auto h = req_handler_it->second->Get<SubscribeTrackHandler>()) {
-                h->subscribe_track_metrics_.bytes_received += quic_stream_metrics.rx_stream_bytes;
-
-            } else if (auto h = req_handler_it->second->Get<PublishTrackHandler>()) {
-                h->publish_track_metrics_.quic.tx_buffer_drops += quic_stream_metrics.tx_buffer_drops;
-                h->publish_track_metrics_.quic.tx_delayed_callback += quic_stream_metrics.tx_delayed_callback;
-                h->publish_track_metrics_.quic.tx_queue_discards += quic_stream_metrics.tx_queue_discards;
-                h->publish_track_metrics_.quic.tx_queue_expired += quic_stream_metrics.tx_queue_expired;
-
-                // Several streams can carry one track, so their periods fold into one distribution.
-                h->publish_track_metrics_.quic.tx_callback_ms.Merge(quic_stream_metrics.tx_callback_ms);
-                h->publish_track_metrics_.quic.tx_object_duration_us.Merge(quic_stream_metrics.tx_object_duration_us);
-                h->publish_track_metrics_.quic.tx_queue_size.Merge(quic_stream_metrics.tx_queue_size);
-            }
-        }
-
-        // The association exists only to route metrics, so it outlives the stream itself by one
-        // sample.
-        if (is_final) {
-            request_by_stream.erase(req_it);
         }
     }
 

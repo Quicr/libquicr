@@ -4,8 +4,10 @@
 #pragma once
 
 #include "quicr/containers/safe_queue.h"
+#include "quicr/utilities/thread_safety.h"
 
 #include <chrono>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -42,29 +44,6 @@ namespace quicr {
 
             if (!value_count)
                 value_count = 1;
-
-            avg = value_sum / value_count;
-        }
-
-        /**
-         * @brief Fold another period's values into this one
-         *
-         * @details Used to report a quantity that several producers contribute to, without having
-         *      them share a counter.
-         *
-         * @param other Aggregate values to add to this period.
-         */
-        void Merge(const MinMaxAvg& other)
-        {
-            if (!other.value_count) {
-                return;
-            }
-
-            min = value_count ? std::min(min, other.min) : other.min;
-            max = std::max(max, other.max);
-
-            value_sum += other.value_sum;
-            value_count += other.value_count;
 
             avg = value_sum / value_count;
         }
@@ -126,65 +105,19 @@ namespace quicr {
     };
 
     /**
-     * @brief Metrics produced by a single QUIC stream over one sample period
-     *
-     * @details Unlike the connection's, these are taken away from the stream at each sample rather
-     *      than read from it, so every value describes the period alone and a consumer adds
-     *      successive samples to build a total.
+     * @brief Transmit metrics container for a set of QUIC streams.
      */
-    struct QuicStreamMetrics
+    struct QuicStreamTxMetrics
     {
-        uint64_t enqueued_objs{ 0 }; ///< Number of objects enqueued by the application for transmission.
+        std::mutex mutex;
 
-        uint64_t rx_stream_cb{ 0 };    ///< Number of receive callbacks.
-        uint64_t rx_stream_bytes{ 0 }; ///< Number of stream bytes received.
+        uint64_t tx_queue_expired QUICR_GUARDED_BY(mutex){ 0 };    ///< Objects that passed their TTL while queued.
+        uint64_t tx_queue_discards QUICR_GUARDED_BY(mutex){ 0 };   ///< Objects dropped because their stream ended.
+        uint64_t tx_delayed_callback QUICR_GUARDED_BY(mutex){ 0 }; ///< Number of delayed transmit callbacks.
 
-        uint64_t tx_buffer_drops{ 0 };   ///< Write-buffer drops caused by stream reset.
-        uint64_t tx_queue_discards{ 0 }; ///< Objects discarded by queue clear or expiry.
-        uint64_t tx_queue_expired{ 0 };  ///< Objects found expired when removed from the queue.
-
-        uint64_t tx_delayed_callback{ 0 }; ///< Number of delayed transmit callbacks.
-        MinMaxAvg tx_queue_size;           ///< Transmit queue size during the period.
-        MinMaxAvg tx_callback_ms;          ///< Transmit callback duration in milliseconds.
-        MinMaxAvg tx_object_duration_us;   ///< Time objects spent queued, in microseconds.
-
-        uint64_t tx_stream_cb{ 0 };      ///< Number of stream-send callbacks.
-        uint64_t tx_stream_objects{ 0 }; ///< Number of stream objects sent.
-        uint64_t tx_stream_bytes{ 0 };   ///< Number of stream bytes sent.
-
-        /// @brief Compare all metric fields.
-        /// @param other Metrics to compare.
-        /// @return Lexicographic comparison of the metric fields.
-        constexpr auto operator<=>(const QuicStreamMetrics& other) const = default;
-
-        /**
-         * @brief Fold another stream's metrics into this one
-         *
-         * @details A flow may be carried by several streams at once, so its sample is the sum over
-         *      the streams carrying it.
-         *
-         * @param other Period metrics to add to this object.
-         */
-        void Merge(const QuicStreamMetrics& other)
-        {
-            enqueued_objs += other.enqueued_objs;
-
-            rx_stream_cb += other.rx_stream_cb;
-            rx_stream_bytes += other.rx_stream_bytes;
-
-            tx_buffer_drops += other.tx_buffer_drops;
-            tx_queue_discards += other.tx_queue_discards;
-            tx_queue_expired += other.tx_queue_expired;
-
-            tx_delayed_callback += other.tx_delayed_callback;
-            tx_queue_size.Merge(other.tx_queue_size);
-            tx_callback_ms.Merge(other.tx_callback_ms);
-            tx_object_duration_us.Merge(other.tx_object_duration_us);
-
-            tx_stream_cb += other.tx_stream_cb;
-            tx_stream_objects += other.tx_stream_objects;
-            tx_stream_bytes += other.tx_stream_bytes;
-        }
+        MinMaxAvg tx_queue_size QUICR_GUARDED_BY(mutex);         ///< Transmit queue size.
+        MinMaxAvg tx_callback_ms QUICR_GUARDED_BY(mutex);        ///< Time between transmit callbacks, in milliseconds.
+        MinMaxAvg tx_object_duration_us QUICR_GUARDED_BY(mutex); ///< Time objects spent queued, in microseconds.
     };
 
     /**
@@ -210,31 +143,6 @@ namespace quicr {
 
         /// @brief Clear the object queue-duration aggregate for the next period.
         void ResetPeriod() { tx_object_duration_us.Clear(); }
-    };
-
-    /**
-     * @brief One sample period's metrics for a connection and the streams on it
-     *
-     * @details Sampling takes the values away from the live counters rather than reading them in
-     *      place, so the sample can be assembled on the thread that writes those counters and
-     *      handed to whichever thread reports it.
-     */
-    struct QuicMetricsSample
-    {
-        /// A single stream's part of the period
-        struct Stream
-        {
-            std::uint64_t stream_id; ///< QUIC stream identifier.
-
-            QuicStreamMetrics metrics; ///< Metrics removed from the stream for this period.
-
-            /// The stream closed during the period; nothing further will be reported for it
-            bool is_final;
-        };
-
-        QuicConnectionMetrics connection; ///< Connection-level metrics for the sample period.
-
-        std::vector<Stream> streams; ///< Metrics for streams active or closed during the sample period.
     };
 
     /// @cond
@@ -364,7 +272,7 @@ namespace quicr {
         struct Quic
         {
             uint64_t tx_buffer_drops{ 0 };   ///< count of write buffer drops of data due to RESET request
-            uint64_t tx_queue_discards{ 0 }; ///< count of objects discarded due clear and transition to new stream
+            uint64_t tx_queue_discards{ 0 }; ///< Objects within their TTL dropped because their stream ended
             uint64_t tx_queue_expired{ 0 };  ///< count of objects expired before pop/front due to TTL expiry
 
             uint64_t tx_delayed_callback{ 0 }; ///< count of times transmit callbacks were delayed

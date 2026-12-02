@@ -381,12 +381,14 @@ namespace quicr {
          *
          * @param connection The connection for the stream.
          * @param priority Priority of the stream
+         * @param tx_metrics Metrics container the stream records into.
          *
          * @returns Handle to the created stream. Hold it for as long as the stream is being written
          *      to, rather than looking it up per object.
          */
         virtual std::shared_ptr<Stream> CreateDataStream(const std::shared_ptr<Connection>& connection,
-                                                         uint8_t priority) = 0;
+                                                         uint8_t priority,
+                                                         std::shared_ptr<QuicStreamTxMetrics> tx_metrics) = 0;
 
         /**
          * @brief Create the connection's unidirectional outbound control stream.

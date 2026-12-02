@@ -113,29 +113,6 @@ namespace quicr {
             virtual void OnConnectionMetricsSampled(const std::shared_ptr<Connection>& connection,
                                                     const MetricsTimeStamp sample_time,
                                                     const QuicConnectionMetrics& quic_connection_metrics) = 0;
-
-            /**
-             * @brief callback notification on stream metrics sampled
-             *
-             * @details Called once per stream per sample period, before
-             *      `OnConnectionMetricsSampled` for the same period. A track carried by several
-             *      streams therefore accumulates several of these before its period is complete.
-             *      A stream that closed during the period reports once more, so one that came and
-             *      went between two samples still counts towards its track.
-             *
-             * @note Every value covers the period alone, so a running total simply adds each one.
-             *
-             * @param connection            Connection the stream belongs to
-             * @param sample_time Sample time in microseconds
-             * @param stream_id Stream the metrics belong to
-             * @param quic_stream_metrics Stream metrics for sample period
-             * @param is_final Last report for this stream; it no longer exists
-             */
-            virtual void OnStreamMetricsStampled(const std::shared_ptr<Connection>& connection,
-                                                 const MetricsTimeStamp sample_time,
-                                                 std::uint64_t stream_id,
-                                                 const QuicStreamMetrics& quic_stream_metrics,
-                                                 bool is_final) = 0;
         };
 
       public:
@@ -177,26 +154,6 @@ namespace quicr {
         void SetDelegate(const std::shared_ptr<Delegate>& session);
 
         /**
-         * @brief Close the sample period, taking its metrics off the connection
-         *
-         * @warning Must be called with whatever excludes the threads that write those counters,
-         *      since it resets them; see `PicoQuicTransport::EmitMetrics` for the transport's.
-         * @return Metrics removed from the connection and its streams for the completed period.
-         */
-        virtual QuicMetricsSample TakeMetricsSample() = 0;
-
-        /**
-         * @brief Report a taken sample to the delegate
-         *
-         * @details Separate from taking it so the reporting can be handed to the delegate's thread
-         *      without leaving the counters exposed to it.
-         *
-         * @param sample_time Wall-clock time associated with the sample.
-         * @param sample Metrics previously returned by `TakeMetricsSample`.
-         */
-        virtual void ReportMetricsSample(const MetricsTimeStamp& sample_time, const QuicMetricsSample& sample) = 0;
-
-        /**
          * @brief Event notification for connection status changes
          *
          * @details Called when the connection changes state/status
@@ -227,6 +184,14 @@ namespace quicr {
          * @param flag Flag value for how the stream was closed. Values are FIN or RST
          */
         virtual void OnStreamClosed(const std::shared_ptr<Stream>& stream, StreamClosedFlag flag);
+
+        /**
+         * @brief Callback notification that the connection's metrics have been sampled.
+         *
+         * @param sample_time Time the sample was taken.
+         * @param metrics Connection metrics for the sample period.
+         */
+        virtual void OnMetricsSampled(MetricsTimeStamp sample_time, const QuicConnectionMetrics& metrics);
 
         bool RecordSetupSent();
 

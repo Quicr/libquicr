@@ -248,8 +248,6 @@ class TestConnection : public quicr::Connection
       : Connection(1)
     {
     }
-    quicr::QuicMetricsSample TakeMetricsSample() override { return {}; }
-    void ReportMetricsSample(const quicr::MetricsTimeStamp&, const quicr::QuicMetricsSample&) override {}
 };
 
 class TestStream : public quicr::Stream
@@ -312,7 +310,8 @@ class TestTransport : public quicr::Transport
     }
     int DrainWebTransportSession(const std::shared_ptr<quicr::Connection>&) override { return 0; }
     std::shared_ptr<quicr::Stream> CreateDataStream(const std::shared_ptr<quicr::Connection>& connection,
-                                                    uint8_t) override
+                                                    uint8_t,
+                                                    std::shared_ptr<quicr::QuicStreamTxMetrics>) override
     {
         last_data_stream = std::make_shared<TestStream>(2 + 4 * created_streams++, connection);
         return last_data_stream;
