@@ -44,16 +44,29 @@ class TestLogger final : public Logger
   public:
     TestLogger() {}
 
-    void SetLevel(Level) override {}
+    void SetLevel(Level level) override
+    {
+        std::lock_guard _(mutex_);
+        min_level_ = level;
+    }
+
+    bool ShouldLog(Level level) const noexcept override
+    {
+        std::lock_guard _(mutex_);
+        return static_cast<int>(level) >= static_cast<int>(min_level_) && Logger::ShouldLog(level);
+    }
 
     void Log(Level level, std::string_view message, std::source_location location) override
     {
         std::lock_guard _(mutex_);
-        std::cerr << quicr::format("[{}] [{}:{}] {}",
-                                   ToColourString(level),
-                                   std::filesystem::path(location.file_name()).filename().string(),
-                                   location.line(),
-                                   message)
+        std::cerr << quicr::format(
+                       "[{}] [{}] [{}:{}] {}",
+                       quicr::format("{:%F %T}",
+                                     std::chrono::floor<std::chrono::microseconds>(std::chrono::system_clock::now())),
+                       ToColourString(level),
+                       std::filesystem::path(location.file_name()).filename().string(),
+                       location.line(),
+                       message)
                   << std::endl;
     }
 
@@ -89,6 +102,8 @@ class TestLogger final : public Logger
 
   private:
     mutable std::mutex mutex_;
+
+    Level min_level_;
 };
 
 static SessionManager

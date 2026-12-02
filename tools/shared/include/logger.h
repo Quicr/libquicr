@@ -20,10 +20,15 @@ class IOLogger final : public quicr::Logger
     {
     }
 
-    void SetLevel(Level level) override { min_level_ = level; }
+    void SetLevel(Level level) override
+    {
+        std::lock_guard _(mutex_);
+        min_level_ = level;
+    }
 
     bool ShouldLog(Level level) const noexcept override
     {
+        std::lock_guard _(mutex_);
         return static_cast<int>(level) >= static_cast<int>(min_level_) && Logger::ShouldLog(level);
     }
 
