@@ -4239,7 +4239,8 @@ TEST_CASE("Integration - PUBLISH_DONE Stream Count")
     // The server unbinds the handler it bound for a subscribing client.
     const auto server_ends = [&](const std::string& protocol_scheme, const std::uint64_t nb_streams) {
         CAPTURE(nb_streams);
-        auto [subscriber, _] = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
+        const auto subscriber_client = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
+        const auto& subscriber = subscriber_client.first;
         const auto ftn = make_track("server");
         const auto track_alias = TrackHash(ftn).track_fullname_hash;
 

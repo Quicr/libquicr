@@ -1041,9 +1041,9 @@ quicr_test_c_publish_subscribe(const char* connect_uri, const int use_datagrams,
     SCENARIO_REQUIRE(
       quicr_session_manager_add_client(manager, &subscribe_config, &subscribe_session_callbacks, &subscribe_session) ==
       QUICR_STATUS_OK);
+    SCENARIO_REQUIRE(quicr_test_event_wait(subscriber.session_ready, QUICR_TEST_TIMEOUT_MS));
     SCENARIO_REQUIRE(quicr_session_manager_add_client(
                        manager, &publish_config, &publish_session_callbacks, &publish_session) == QUICR_STATUS_OK);
-    SCENARIO_REQUIRE(quicr_test_event_wait(subscriber.session_ready, QUICR_TEST_TIMEOUT_MS));
     SCENARIO_REQUIRE(quicr_test_event_wait(publisher.session_ready, QUICR_TEST_TIMEOUT_MS));
     SCENARIO_REQUIRE(create_track_name(track_name, &full_track_name) == QUICR_STATUS_OK);
 
@@ -1412,10 +1412,10 @@ quicr_test_c_rejections(const char* connect_uri)
     };
     SCENARIO_REQUIRE(quicr_session_manager_add_client(
                        manager, &publish_config, &publish_session_callbacks, &publish_session) == QUICR_STATUS_OK);
+    SCENARIO_REQUIRE(quicr_test_event_wait(context.publish_session_ready, QUICR_TEST_TIMEOUT_MS));
     SCENARIO_REQUIRE(
       quicr_session_manager_add_client(manager, &subscribe_config, &subscribe_session_callbacks, &subscribe_session) ==
       QUICR_STATUS_OK);
-    SCENARIO_REQUIRE(quicr_test_event_wait(context.publish_session_ready, QUICR_TEST_TIMEOUT_MS));
     SCENARIO_REQUIRE(quicr_test_event_wait(context.subscribe_session_ready, QUICR_TEST_TIMEOUT_MS));
     SCENARIO_REQUIRE(create_track_name("integration", &full_track_name) == QUICR_STATUS_OK);
 
