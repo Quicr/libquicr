@@ -68,7 +68,7 @@ namespace quicr {
 
             constexpr operator level_t() const noexcept { return level_; }
 
-            constexpr operator std::string_view() const noexcept;
+            constexpr operator const char*() const noexcept;
 
           private:
             level_t level_ : 3 = QUICR_ACTIVE_LOG_LEVEL;
@@ -144,7 +144,7 @@ namespace quicr {
     constexpr const Logger::Level Logger::Level::Critical(QUICR_LOG_CRITICAL);
     constexpr const Logger::Level Logger::Level::Off(QUICR_LOG_OFF);
 
-    constexpr Logger::Level::operator std::string_view() const noexcept
+    constexpr Logger::Level::operator const char*() const noexcept
     {
         switch (level_) {
             case Level::Trace:
