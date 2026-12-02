@@ -1896,10 +1896,9 @@ class SessionCallbacksAdapter : public DerivedSessionCallbacks
               // performs the request binding after this adapter returns.
               if (reply.accepted && reply.publish_response && reply.publish_response->callback_state) {
                   std::optional<Reply<const PublishResponse, PublishErrorCode>> adopted;
-                  const bool handler_alive =
-                    RunWhileCallbacksAlive(*reply.publish_response->callback_state, [&] {
-                        adopted.emplace(ToCppType<Reply<const PublishResponse, PublishErrorCode>>(reply));
-                    });
+                  const bool handler_alive = RunWhileCallbacksAlive(*reply.publish_response->callback_state, [&] {
+                      adopted.emplace(ToCppType<Reply<const PublishResponse, PublishErrorCode>>(reply));
+                  });
                   if (!handler_alive) {
                       return MakeError(PublishErrorCode::kInternalError,
                                        "Accepted publish handler was destroyed before adoption");
@@ -2424,6 +2423,10 @@ class SubscribeTrackHandlerAdapter : public quicr::SubscribeTrackHandler
     std::atomic_uint64_t& CallbackState() noexcept { return callback_state_; }
 
   private:
+    bool BeginRequestBinding() noexcept override { return BeginCallback(callback_state_); }
+
+    void EndRequestBinding() noexcept override { EndCallback(callback_state_); }
+
     quicr_subscribe_track_handler* owner_;
     std::atomic_uint64_t callback_state_{ 0 };
     quicr_subscribe_track_handler_callbacks_t callbacks_;
@@ -2596,6 +2599,10 @@ class ForwardingSubscribeTrackHandlerAdapter : public quicr::ForwardingSubscribe
     std::atomic_uint64_t& CallbackState() noexcept { return callback_state_; }
 
   private:
+    bool BeginRequestBinding() noexcept override { return BeginCallback(callback_state_); }
+
+    void EndRequestBinding() noexcept override { EndCallback(callback_state_); }
+
     quicr_subscribe_track_handler* owner_;
     std::atomic_uint64_t callback_state_{ 0 };
     quicr_forwarding_subscribe_track_handler_callbacks_t callbacks_;

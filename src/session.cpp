@@ -5173,27 +5173,46 @@ namespace quicr {
                               }
                               handler->RegisterSession(self);
 
-                              std::lock_guard lock(self->state_mutex_);
-                              auto request = self->FindRequest({ stream->GetConnectionID(), request_id });
-                              if (request) {
-                                  if (request->type != Request::Type::kPublish || request->is_locally_initiated) {
-                                      throw std::logic_error("Subscriber track cannot bind to this request");
-                                  }
-                              } else {
-                                  request = std::make_shared<Request>(Request{
-                                    .request_id = request_id,
-                                    .type = Request::Type::kPublish,
-                                    .stream = stream,
-                                    .name = handler->GetFullTrackName(),
-                                    .handlers = {},
-                                    .is_locally_initiated = false,
-                                  });
-                                  self->AddRequest(request);
-                              }
+                              try {
+                                  std::lock_guard lock(self->state_mutex_);
+                                  auto request = self->FindRequest({ stream->GetConnectionID(), request_id });
+                                  const bool created_request = !request;
+                                  bool bound_handler = false;
+                                  try {
+                                      if (request) {
+                                          if (request->type != Request::Type::kPublish ||
+                                              request->is_locally_initiated) {
+                                              throw std::logic_error("Subscriber track cannot bind to this request");
+                                          }
+                                      } else {
+                                          request = std::make_shared<Request>(Request{
+                                            .request_id = request_id,
+                                            .type = Request::Type::kPublish,
+                                            .stream = stream,
+                                            .name = handler->GetFullTrackName(),
+                                            .handlers = {},
+                                            .is_locally_initiated = false,
+                                          });
+                                          self->AddRequest(request);
+                                      }
 
-                              self->BindHandlerToRequest(request, handler);
-                              self->sub_by_recv_track_alias[{ stream->GetConnectionID(), publish.track_alias }] =
-                                handler;
+                                      self->BindHandlerToRequest(request, handler);
+                                      bound_handler = true;
+                                      self
+                                        ->sub_by_recv_track_alias[{ stream->GetConnectionID(), publish.track_alias }] =
+                                        handler;
+                                  } catch (...) {
+                                      if (created_request) {
+                                          self->RemoveRequest(request);
+                                      } else if (bound_handler) {
+                                          self->UnbindHandler(request, *handler);
+                                      }
+                                      throw;
+                                  }
+                              } catch (...) {
+                                  handler->UnregisterSession(self);
+                                  throw;
+                              }
                           }
 
                           self->SendPublishOk(stream, result->attributes);

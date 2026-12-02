@@ -3,6 +3,7 @@
 
 #include "quicr/handlers/track_handler.h"
 #include "quicr/session.h"
+#include "quicr/utilities/defer.h"
 #include "request.h"
 #include "stream.h"
 
@@ -11,6 +12,11 @@
 namespace quicr {
     void TrackHandler::BindRequest(std::shared_ptr<Request> request)
     {
+        if (!BeginRequestBinding()) {
+            throw std::logic_error("Handler was destroyed before request binding");
+        }
+        defer({ EndRequestBinding(); });
+
         if (!request) {
             throw std::invalid_argument("Request cannot be null.");
         }
