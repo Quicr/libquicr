@@ -258,7 +258,7 @@ sequenceDiagram
     App->>SubSession: SubscribeTrack(handler)
     SubSession->>PeerSession: SUBSCRIBE on request stream
     PeerSession->>PeerApp: SubscribeReceived(...)
-    PeerApp->>PeerSession: BindPublisherTrack(request_id handler)
+    PeerApp->>PeerSession: BindPublisherTrack(request, handler)
     PeerApp-->>PeerSession: Reply with SubscribeResponse
     PeerSession-->>SubSession: SUBSCRIBE_OK with alias
     SubSession-->>App: handler StatusChanged(kOk)
@@ -332,8 +332,8 @@ Standalone fetch:
 
 1. `FetchTrack()` sends FETCH with inclusive start and end locations.
 2. The peer invokes `StandaloneFetchReceived()`.
-3. The serving application creates `PublishFetchHandler` with the incoming
-   request ID and calls `BindFetchTrack()`.
+3. The serving application creates `PublishFetchHandler` and calls
+   `BindFetchTrack(request, handler)` with the callback's `RequestInfo`.
 4. Fetch objects are published on a fetch data stream.
 5. The serving application calls `UnbindFetchTrack()` to drain queued objects,
    finish the fetch stream, and remove its publisher binding.
@@ -370,8 +370,8 @@ A typical subscriber-initiated relay flow is:
 1. A subscriber session invokes `SubscribeReceived()`.
 2. The relay authorizes the request and locates the publishing session.
 3. The relay creates an outbound `PublishTrackHandler`.
-4. It calls `BindPublisherTrack(source_id, request_id, handler)` on the
-   subscriber session.
+4. It calls `BindPublisherTrack(request, handler)` on the subscriber session,
+   passing the callback's `RequestInfo`.
 5. It records the relationship between the publisher's inbound subscribe
    handler and the subscriber's outbound publish handler.
 6. Received objects or raw subgroup bytes are forwarded to every bound

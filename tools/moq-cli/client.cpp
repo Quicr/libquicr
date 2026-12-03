@@ -389,7 +389,7 @@ class MyClient : public quicr::Session::ClientCallbacks
 
     quicr::Reply<quicr::SubscribeResponse, quicr::RequestErrorCode> SubscribeReceived(
       const std::shared_ptr<quicr::Session>& session,
-      std::uint64_t request_id,
+      const quicr::RequestInfo& request,
       const quicr::FullTrackName& track_full_name,
       [[maybe_unused]] const quicr::SubscribeAttributes& subscribe_attributes) override
     {
@@ -453,11 +453,7 @@ class MyClient : public quicr::Session::ClientCallbacks
 
         if (already_started) {
             try {
-                const auto connection = session->GetDefaultConnection();
-                if (!connection) {
-                    throw std::runtime_error("Session has no connection");
-                }
-                session->BindPublisherTrack(connection->GetID(), request_id, handler, false);
+                session->BindPublisherTrack(request, handler, false);
             } catch (const std::exception& e) {
                 QUICR_LOGGER_ERROR(qclient_vars::logger, "Failed to publish track for subscribe: {}", e.what());
                 return quicr::Unexpected<quicr::Error<quicr::RequestErrorCode>>(quicr::RequestErrorCode::kInternalError,
@@ -474,11 +470,7 @@ class MyClient : public quicr::Session::ClientCallbacks
         try {
             // Answer this subscribe. PublishTrack() would open a new PUBLISH, which the peer rejects
             // and whose stream close marks the handler finished before any objects are sent.
-            const auto connection = session->GetDefaultConnection();
-            if (!connection) {
-                throw std::runtime_error("Session has no connection");
-            }
-            session->BindPublisherTrack(connection->GetID(), request_id, handler, false);
+            session->BindPublisherTrack(request, handler, false);
         } catch (const std::exception& e) {
             {
                 std::lock_guard lock(announce_mutex_);
@@ -530,7 +522,7 @@ class MyClient : public quicr::Session::ClientCallbacks
 
     quicr::Reply<const quicr::PublishResponse, quicr::PublishErrorCode> PublishReceived(
       [[maybe_unused]] const std::shared_ptr<quicr::Session>& session,
-      std::uint64_t request_id,
+      const quicr::RequestInfo& request,
       const quicr::PublishAttributes& publish_attributes,
       std::weak_ptr<quicr::SubscribeNamespaceHandler> ns_handler) override
     {
@@ -541,7 +533,7 @@ class MyClient : public quicr::Session::ClientCallbacks
           th.track_namespace_hash,
           th.track_name_hash,
           th.track_fullname_hash,
-          request_id,
+          request.request_id,
           ns_handler.lock() ? true : false);
 
         // Accept the PUBLISH.
@@ -552,12 +544,12 @@ class MyClient : public quicr::Session::ClientCallbacks
 
     quicr::Reply<const quicr::FetchResponse, quicr::FetchErrorCode> StandaloneFetchReceived(
       const std::shared_ptr<quicr::Session>& session,
-      std::uint64_t request_id,
+      const quicr::RequestInfo& request,
       const quicr::FullTrackName& track_full_name,
       const quicr::StandaloneFetchAttributes& attributes) override
     {
         return FetchReceived(session,
-                             request_id,
+                             request,
                              track_full_name,
                              attributes.priority,
                              attributes.group_order,
@@ -567,7 +559,7 @@ class MyClient : public quicr::Session::ClientCallbacks
 
     quicr::Reply<const quicr::FetchResponse, quicr::FetchErrorCode> JoiningFetchReceived(
       const std::shared_ptr<quicr::Session>& session,
-      std::uint64_t request_id,
+      const quicr::RequestInfo& request,
       const quicr::FullTrackName& track_full_name,
       const quicr::JoiningFetchAttributes& attributes) override
     {
@@ -583,7 +575,7 @@ class MyClient : public quicr::Session::ClientCallbacks
         }
 
         return FetchReceived(session,
-                             request_id,
+                             request,
                              track_full_name,
                              attributes.priority,
                              attributes.group_order,
@@ -592,9 +584,9 @@ class MyClient : public quicr::Session::ClientCallbacks
     }
 
     void FetchCancelReceived([[maybe_unused]] const std::shared_ptr<quicr::Session>& session,
-                             std::uint64_t request_id) override
+                             const quicr::RequestInfo& request) override
     {
-        QUICR_LOGGER_INFO(qclient_vars::logger, "Fetch cancelled for request_id: {}", request_id);
+        QUICR_LOGGER_INFO(qclient_vars::logger, "Fetch cancelled for request_id: {}", request.request_id);
     }
 
     quicr::Reply<quicr::TrackStatusResponse, quicr::RequestErrorCode> TrackStatusReceived(
@@ -629,7 +621,7 @@ class MyClient : public quicr::Session::ClientCallbacks
 
     quicr::Expected<const quicr::FetchResponse, quicr::Error<quicr::FetchErrorCode>> FetchReceived(
       const std::shared_ptr<quicr::Session>& session,
-      uint64_t request_id,
+      const quicr::RequestInfo& request,
       const quicr::FullTrackName& track_full_name,
       std::uint8_t priority,
       std::optional<quicr::messages::GroupOrder> group_order,
@@ -660,7 +652,7 @@ class MyClient : public quicr::Session::ClientCallbacks
 
         QUICR_LOGGER_INFO(qclient_vars::logger,
                           "Fetch received request id: {} largest group: {} object: {}",
-                          request_id,
+                          request.request_id,
                           largest_location->group,
                           largest_location->object);
 
@@ -678,9 +670,8 @@ class MyClient : public quicr::Session::ClientCallbacks
         const auto resolved_group_order = group_order.value_or(quicr::messages::GroupOrder::kAscending);
 
         // TODO: Adjust the TTL
-        auto pub_fetch_h =
-          quicr::PublishFetchHandler::Create(track_full_name, priority, request_id, resolved_group_order, 50000);
-        session->BindFetchTrack(pub_fetch_h);
+        auto pub_fetch_h = quicr::PublishFetchHandler::Create(track_full_name, priority, resolved_group_order, 50000);
+        session->BindFetchTrack(request, pub_fetch_h);
 
         std::thread retrieve_cache_thread([session, pub_fetch_h, cache_entries = std::move(cache_entries), start, end] {
             defer(session->UnbindFetchTrack(pub_fetch_h));

@@ -5,6 +5,7 @@
 
 #include "quicr/track_name.h"
 
+#include <atomic>
 #include <cstdint>
 #include <memory>
 #include <vector>
@@ -23,6 +24,7 @@ namespace quicr {
             kFetch,
             kPublishNamespace,
             kSubscribeNamespace,
+            kSubscribeTracks,
             kTrackStatus,
         };
 
@@ -32,6 +34,16 @@ namespace quicr {
         const FullTrackName name;
         std::vector<std::shared_ptr<TrackHandler>> handlers;
         const bool is_locally_initiated;
+
+        std::shared_ptr<Stream> GetStream() const noexcept
+        {
+            return std::atomic_load_explicit(&stream, std::memory_order_acquire);
+        }
+
+        void SetStream(std::shared_ptr<Stream> new_stream) noexcept
+        {
+            std::atomic_store_explicit(&stream, std::move(new_stream), std::memory_order_release);
+        }
     };
 
 }

@@ -8,6 +8,7 @@
 #include "quicr/messages/message_serialisation.h"
 #include "quicr/messages/parameters.h"
 #include "quicr/session.h"
+#include "request.h"
 
 namespace quicr {
 
@@ -77,7 +78,8 @@ namespace quicr {
             throw std::runtime_error("Handlers must be registered to a session to perform track actions");
         }
 
-        const auto request_stream = GetRequestStream();
+        const auto& request = GetRequest();
+        const auto request_stream = request ? request->GetStream() : nullptr;
         if (status_ == Status::kPaused || status_ == Status::kNotConnected || request_stream == nullptr) {
             return false;
         }
@@ -96,7 +98,8 @@ namespace quicr {
             throw std::runtime_error("Handlers must be registered to a session to perform track actions");
         }
 
-        const auto request_stream = GetRequestStream();
+        const auto& request = GetRequest();
+        const auto request_stream = request ? request->GetStream() : nullptr;
         if (request_stream == nullptr) {
             return false;
         }
@@ -119,7 +122,8 @@ namespace quicr {
             throw std::runtime_error("Handlers must be registered to a session to perform track actions");
         }
 
-        const auto request_stream = GetRequestStream();
+        const auto& request = GetRequest();
+        const auto request_stream = request ? request->GetStream() : nullptr;
         if ((status_ != Status::kOk && status_ != Status::kPaused) || !support_new_group_request_ ||
             request_stream == nullptr) {
             return false;
