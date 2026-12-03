@@ -3,24 +3,36 @@
 
 #include "quicr/handlers/track_handler.h"
 #include "quicr/session.h"
+#include "quicr/utilities/defer.h"
+#include "request.h"
 #include "stream.h"
 
 #include <stdexcept>
 
 namespace quicr {
-    std::optional<uint64_t> TrackHandler::GetRequestStreamId() const
+    void TrackHandler::BindRequest(std::shared_ptr<Request> request)
     {
-        std::lock_guard lock(request_stream_mutex_);
-        if (request_stream_ == nullptr) {
-            return std::nullopt;
+        if (!BeginRequestBinding()) {
+            throw std::logic_error("Handler was destroyed before request binding");
         }
-        return request_stream_->GetStreamId();
+        defer({ EndRequestBinding(); });
+
+        if (!request) {
+            throw std::invalid_argument("Request cannot be null.");
+        }
+
+        std::lock_guard lock(request_mutex_);
+        if (!request_.expired()) {
+            throw std::logic_error("Handler is already bound to a request.");
+        }
+
+        request_ = std::move(request);
     }
 
-    std::shared_ptr<Connection> TrackHandler::GetConnection() const
+    void TrackHandler::UnbindRequest()
     {
-        std::lock_guard lock(request_stream_mutex_);
-        return request_stream_ ? request_stream_->GetConnection() : nullptr;
+        std::lock_guard lock(request_mutex_);
+        request_.reset();
     }
 
     std::weak_ptr<Session> TrackHandler::GetSession() const
@@ -52,6 +64,25 @@ namespace quicr {
         }
 
         registered_session_.reset();
+    }
+
+    std::shared_ptr<Request> TrackHandler::GetRequest() const
+    {
+        std::lock_guard lock(request_mutex_);
+        return request_.lock();
+    }
+
+    std::optional<std::uint64_t> TrackHandler::GetRequestId() const noexcept
+    {
+        const auto request = GetRequest();
+        return request ? std::optional{ request->request_id } : std::nullopt;
+    }
+
+    std::shared_ptr<Connection> TrackHandler::GetConnection() const
+    {
+        const auto request = GetRequest();
+        const auto stream = request ? request->GetStream() : nullptr;
+        return stream ? stream->GetConnection() : nullptr;
     }
 
     bool TrackHandler::IsRegistered() const
