@@ -50,7 +50,7 @@ var searchData=
   ['createcontrolstream_89',['CreateControlStream',['../classquicr_1_1Transport.html#a3e196d770cb26145aded207d39858f27',1,'quicr::Transport']]],
   ['createdatastream_90',['CreateDataStream',['../classquicr_1_1Transport.html#a6b5fdbe7d69e95ce1ccb3d2b5f964878',1,'quicr::Transport']]],
   ['createrequeststream_91',['CreateRequestStream',['../classquicr_1_1Transport.html#ad39bed1b75a6ca7854636ecb51ef4cc0',1,'quicr::Transport']]],
-  ['critical_92',['Critical',['../classquicr_1_1Logger.html#a0330a76fe0d4300fae385e56f6d56235a278d01e5af56273bae1bb99a98b370cd',1,'quicr::Logger']]],
+  ['critical_92',['Critical',['../classquicr_1_1Logger_1_1Level.html#a5a76079954652ed60fd9893b44b3f97b',1,'quicr::Logger::Level']]],
   ['ctrl_5fmessage_5ftypes_2eh_93',['ctrl_message_types.h',['../ctrl__message__types_8h.html',1,'']]],
   ['cwin_5fcongested_94',['cwin_congested',['../structquicr__quic__connection__metrics.html#a9be05a7fc2c09276233d42d3cf813bda',1,'quicr_quic_connection_metrics::cwin_congested()'],['../structquicr_1_1QuicConnectionMetrics.html#abf5e8d6a1d4ce19c7c1acb615c3151d4',1,'quicr::QuicConnectionMetrics::cwin_congested()']]]
 ];

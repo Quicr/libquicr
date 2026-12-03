@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['level_2563',['Level',['../classquicr_1_1Logger.html#a0330a76fe0d4300fae385e56f6d56235',1,'quicr::Logger']]]
+  ['mode_2577',['Mode',['../classquicr_1_1SubscribeNamespaceHandler.html#a05d0d885562e215628b7bb1e4482b426',1,'quicr::SubscribeNamespaceHandler']]]
 ];

@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['mode_2564',['Mode',['../classquicr_1_1SubscribeNamespaceHandler.html#a05d0d885562e215628b7bb1e4482b426',1,'quicr::SubscribeNamespaceHandler']]]
+  ['objectstatus_2578',['ObjectStatus',['../namespacequicr.html#a960fb04ec2c5b5aee1ff1b6b125ea4b3',1,'quicr']]]
 ];

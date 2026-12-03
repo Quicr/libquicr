@@ -94,7 +94,6 @@ $(document).ready(function(){initNavTree('log_8h.html',''); initResizable(); });
 <code>#include &lt;memory&gt;</code><br />
 <code>#include &lt;source_location&gt;</code><br />
 <code>#include &lt;string_view&gt;</code><br />
-<code>#include &lt;version&gt;</code><br />
 </div>
 <p><a href="log_8h_source.html">Go to the source code of this file.</a></p>
 <table class="memberdecls">
@@ -102,6 +101,9 @@ $(document).ready(function(){initNavTree('log_8h.html',''); initResizable(); });
 Classes</h2></td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Logger.html">quicr::Logger</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Abstract sink for libquicr diagnostic messages.  <a href="classquicr_1_1Logger.html#details">More...</a><br /></td></tr>
+<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Logger_1_1Level.html">quicr::Logger::Level</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Log severity in increasing order.  <a href="classquicr_1_1Logger_1_1Level.html#details">More...</a><br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a name="namespaces"></a>
@@ -111,6 +113,8 @@ Namespaces</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a name="define-members"></a>
 Macros</h2></td></tr>
+<tr class="memitem:a7c2aac3a5e760659bc10d8440d98d2cb"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="log_8h.html#a7c2aac3a5e760659bc10d8440d98d2cb">QUICR_ACTIVE_LOG_LEVEL</a>&#160;&#160;&#160;<a class="el" href="log_8h.html#a717bff55010bd843f3d5226a7e86d34a">QUICR_LOG_DEBUG</a></td></tr>
+<tr class="separator:a7c2aac3a5e760659bc10d8440d98d2cb"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ad14190af7bfc7ab1fe60047a863378e2"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="log_8h.html#ad14190af7bfc7ab1fe60047a863378e2">QUICR_LOG_TRACE</a>&#160;&#160;&#160;0</td></tr>
 <tr class="separator:ad14190af7bfc7ab1fe60047a863378e2"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a717bff55010bd843f3d5226a7e86d34a"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="log_8h.html#a717bff55010bd843f3d5226a7e86d34a">QUICR_LOG_DEBUG</a>&#160;&#160;&#160;1</td></tr>
@@ -127,19 +131,17 @@ Macros</h2></td></tr>
 <tr class="separator:a9b8b5e23cf8f38d15decb010ab9a9bc6"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aa08cf1528acd2a96f87fdc44b972e104"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="log_8h.html#aa08cf1528acd2a96f87fdc44b972e104">QUICR_LOGGER_LOG</a>(logger,  level,  msg, ...)</td></tr>
 <tr class="separator:aa08cf1528acd2a96f87fdc44b972e104"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a7c2aac3a5e760659bc10d8440d98d2cb"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="log_8h.html#a7c2aac3a5e760659bc10d8440d98d2cb">QUICR_ACTIVE_LOG_LEVEL</a>&#160;&#160;&#160;<a class="el" href="log_8h.html#a717bff55010bd843f3d5226a7e86d34a">QUICR_LOG_DEBUG</a></td></tr>
-<tr class="separator:a7c2aac3a5e760659bc10d8440d98d2cb"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a5a2acaac29795b396549e4e1f0a4ddc2"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="log_8h.html#a5a2acaac29795b396549e4e1f0a4ddc2">QUICR_LOGGER_TRACE</a>(logger,  msg, ...)</td></tr>
 <tr class="separator:a5a2acaac29795b396549e4e1f0a4ddc2"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a370319a1bb201b04a1908622c8f272df"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="log_8h.html#a370319a1bb201b04a1908622c8f272df">QUICR_LOGGER_DEBUG</a>(logger,  msg, ...)&#160;&#160;&#160;    <a class="el" href="log_8h.html#aa08cf1528acd2a96f87fdc44b972e104">QUICR_LOGGER_LOG</a>(logger, <a class="el" href="classquicr_1_1Logger.html#a0330a76fe0d4300fae385e56f6d56235aa603905470e2a5b8c13e96b579ef0dba">quicr::Logger::Level::Debug</a>, msg __VA_OPT__(, ) __VA_ARGS__)</td></tr>
+<tr class="memitem:a370319a1bb201b04a1908622c8f272df"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="log_8h.html#a370319a1bb201b04a1908622c8f272df">QUICR_LOGGER_DEBUG</a>(logger,  msg, ...)&#160;&#160;&#160;    <a class="el" href="log_8h.html#aa08cf1528acd2a96f87fdc44b972e104">QUICR_LOGGER_LOG</a>(logger, <a class="el" href="classquicr_1_1Logger_1_1Level.html#a61386e50904af1bb4ea9a6b69a77b788">quicr::Logger::Level::Debug</a>, msg __VA_OPT__(, ) __VA_ARGS__)</td></tr>
 <tr class="separator:a370319a1bb201b04a1908622c8f272df"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ab1d609de9de74cbe8807f1f78684fb5d"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="log_8h.html#ab1d609de9de74cbe8807f1f78684fb5d">QUICR_LOGGER_INFO</a>(logger,  msg, ...)&#160;&#160;&#160;    <a class="el" href="log_8h.html#aa08cf1528acd2a96f87fdc44b972e104">QUICR_LOGGER_LOG</a>(logger, <a class="el" href="classquicr_1_1Logger.html#a0330a76fe0d4300fae385e56f6d56235a4059b0251f66a18cb56f544728796875">quicr::Logger::Level::Info</a>, msg __VA_OPT__(, ) __VA_ARGS__)</td></tr>
+<tr class="memitem:ab1d609de9de74cbe8807f1f78684fb5d"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="log_8h.html#ab1d609de9de74cbe8807f1f78684fb5d">QUICR_LOGGER_INFO</a>(logger,  msg, ...)&#160;&#160;&#160;    <a class="el" href="log_8h.html#aa08cf1528acd2a96f87fdc44b972e104">QUICR_LOGGER_LOG</a>(logger, <a class="el" href="classquicr_1_1Logger_1_1Level.html#a90cfa7fbb2f500c00c5e2eee2acefeb1">quicr::Logger::Level::Info</a>, msg __VA_OPT__(, ) __VA_ARGS__)</td></tr>
 <tr class="separator:ab1d609de9de74cbe8807f1f78684fb5d"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a0f38e22c4800b208a39127f78144742e"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="log_8h.html#a0f38e22c4800b208a39127f78144742e">QUICR_LOGGER_WARN</a>(logger,  msg, ...)&#160;&#160;&#160;    <a class="el" href="log_8h.html#aa08cf1528acd2a96f87fdc44b972e104">QUICR_LOGGER_LOG</a>(logger, <a class="el" href="classquicr_1_1Logger.html#a0330a76fe0d4300fae385e56f6d56235a56525ae64d370c0b448ac0d60710ef17">quicr::Logger::Level::Warn</a>, msg __VA_OPT__(, ) __VA_ARGS__)</td></tr>
+<tr class="memitem:a0f38e22c4800b208a39127f78144742e"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="log_8h.html#a0f38e22c4800b208a39127f78144742e">QUICR_LOGGER_WARN</a>(logger,  msg, ...)&#160;&#160;&#160;    <a class="el" href="log_8h.html#aa08cf1528acd2a96f87fdc44b972e104">QUICR_LOGGER_LOG</a>(logger, <a class="el" href="classquicr_1_1Logger_1_1Level.html#aa6a37176c14a8aec967e488a226d2d0d">quicr::Logger::Level::Warn</a>, msg __VA_OPT__(, ) __VA_ARGS__)</td></tr>
 <tr class="separator:a0f38e22c4800b208a39127f78144742e"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:acbae7e6b03e1bb367f7640922c2be0b7"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="log_8h.html#acbae7e6b03e1bb367f7640922c2be0b7">QUICR_LOGGER_ERROR</a>(logger,  msg, ...)&#160;&#160;&#160;    <a class="el" href="log_8h.html#aa08cf1528acd2a96f87fdc44b972e104">QUICR_LOGGER_LOG</a>(logger, <a class="el" href="classquicr_1_1Logger.html#a0330a76fe0d4300fae385e56f6d56235a902b0d55fddef6f8d651fe1035b7d4bd">quicr::Logger::Level::Error</a>, msg __VA_OPT__(, ) __VA_ARGS__)</td></tr>
+<tr class="memitem:acbae7e6b03e1bb367f7640922c2be0b7"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="log_8h.html#acbae7e6b03e1bb367f7640922c2be0b7">QUICR_LOGGER_ERROR</a>(logger,  msg, ...)&#160;&#160;&#160;    <a class="el" href="log_8h.html#aa08cf1528acd2a96f87fdc44b972e104">QUICR_LOGGER_LOG</a>(logger, <a class="el" href="classquicr_1_1Logger_1_1Level.html#aa8a67862aa949af3abfde09ef66ab966">quicr::Logger::Level::Error</a>, msg __VA_OPT__(, ) __VA_ARGS__)</td></tr>
 <tr class="separator:acbae7e6b03e1bb367f7640922c2be0b7"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ada6732e499a47dbd10730b6702124159"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="log_8h.html#ada6732e499a47dbd10730b6702124159">QUICR_LOGGER_CRITICAL</a>(logger,  msg, ...)&#160;&#160;&#160;    <a class="el" href="log_8h.html#aa08cf1528acd2a96f87fdc44b972e104">QUICR_LOGGER_LOG</a>(logger, <a class="el" href="classquicr_1_1Logger.html#a0330a76fe0d4300fae385e56f6d56235a278d01e5af56273bae1bb99a98b370cd">quicr::Logger::Level::Critical</a>, msg __VA_OPT__(, ) __VA_ARGS__)</td></tr>
+<tr class="memitem:ada6732e499a47dbd10730b6702124159"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="log_8h.html#ada6732e499a47dbd10730b6702124159">QUICR_LOGGER_CRITICAL</a>(logger,  msg, ...)&#160;&#160;&#160;    <a class="el" href="log_8h.html#aa08cf1528acd2a96f87fdc44b972e104">QUICR_LOGGER_LOG</a>(logger, <a class="el" href="classquicr_1_1Logger_1_1Level.html#a5a76079954652ed60fd9893b44b3f97b">quicr::Logger::Level::Critical</a>, msg __VA_OPT__(, ) __VA_ARGS__)</td></tr>
 <tr class="separator:ada6732e499a47dbd10730b6702124159"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <h2 class="groupheader">Macro Definition Documentation</h2>
@@ -282,7 +284,7 @@ Macros</h2></td></tr>
         <tr>
           <td></td>
           <td>)</td>
-          <td></td><td>&#160;&#160;&#160;    <a class="el" href="log_8h.html#aa08cf1528acd2a96f87fdc44b972e104">QUICR_LOGGER_LOG</a>(logger, <a class="el" href="classquicr_1_1Logger.html#a0330a76fe0d4300fae385e56f6d56235a278d01e5af56273bae1bb99a98b370cd">quicr::Logger::Level::Critical</a>, msg __VA_OPT__(, ) __VA_ARGS__)</td>
+          <td></td><td>&#160;&#160;&#160;    <a class="el" href="log_8h.html#aa08cf1528acd2a96f87fdc44b972e104">QUICR_LOGGER_LOG</a>(logger, <a class="el" href="classquicr_1_1Logger_1_1Level.html#a5a76079954652ed60fd9893b44b3f97b">quicr::Logger::Level::Critical</a>, msg __VA_OPT__(, ) __VA_ARGS__)</td>
         </tr>
       </table>
 </div><div class="memdoc">
@@ -316,7 +318,7 @@ Macros</h2></td></tr>
         <tr>
           <td></td>
           <td>)</td>
-          <td></td><td>&#160;&#160;&#160;    <a class="el" href="log_8h.html#aa08cf1528acd2a96f87fdc44b972e104">QUICR_LOGGER_LOG</a>(logger, <a class="el" href="classquicr_1_1Logger.html#a0330a76fe0d4300fae385e56f6d56235aa603905470e2a5b8c13e96b579ef0dba">quicr::Logger::Level::Debug</a>, msg __VA_OPT__(, ) __VA_ARGS__)</td>
+          <td></td><td>&#160;&#160;&#160;    <a class="el" href="log_8h.html#aa08cf1528acd2a96f87fdc44b972e104">QUICR_LOGGER_LOG</a>(logger, <a class="el" href="classquicr_1_1Logger_1_1Level.html#a61386e50904af1bb4ea9a6b69a77b788">quicr::Logger::Level::Debug</a>, msg __VA_OPT__(, ) __VA_ARGS__)</td>
         </tr>
       </table>
 </div><div class="memdoc">
@@ -350,7 +352,7 @@ Macros</h2></td></tr>
         <tr>
           <td></td>
           <td>)</td>
-          <td></td><td>&#160;&#160;&#160;    <a class="el" href="log_8h.html#aa08cf1528acd2a96f87fdc44b972e104">QUICR_LOGGER_LOG</a>(logger, <a class="el" href="classquicr_1_1Logger.html#a0330a76fe0d4300fae385e56f6d56235a902b0d55fddef6f8d651fe1035b7d4bd">quicr::Logger::Level::Error</a>, msg __VA_OPT__(, ) __VA_ARGS__)</td>
+          <td></td><td>&#160;&#160;&#160;    <a class="el" href="log_8h.html#aa08cf1528acd2a96f87fdc44b972e104">QUICR_LOGGER_LOG</a>(logger, <a class="el" href="classquicr_1_1Logger_1_1Level.html#aa8a67862aa949af3abfde09ef66ab966">quicr::Logger::Level::Error</a>, msg __VA_OPT__(, ) __VA_ARGS__)</td>
         </tr>
       </table>
 </div><div class="memdoc">
@@ -384,7 +386,7 @@ Macros</h2></td></tr>
         <tr>
           <td></td>
           <td>)</td>
-          <td></td><td>&#160;&#160;&#160;    <a class="el" href="log_8h.html#aa08cf1528acd2a96f87fdc44b972e104">QUICR_LOGGER_LOG</a>(logger, <a class="el" href="classquicr_1_1Logger.html#a0330a76fe0d4300fae385e56f6d56235a4059b0251f66a18cb56f544728796875">quicr::Logger::Level::Info</a>, msg __VA_OPT__(, ) __VA_ARGS__)</td>
+          <td></td><td>&#160;&#160;&#160;    <a class="el" href="log_8h.html#aa08cf1528acd2a96f87fdc44b972e104">QUICR_LOGGER_LOG</a>(logger, <a class="el" href="classquicr_1_1Logger_1_1Level.html#a90cfa7fbb2f500c00c5e2eee2acefeb1">quicr::Logger::Level::Info</a>, msg __VA_OPT__(, ) __VA_ARGS__)</td>
         </tr>
       </table>
 </div><div class="memdoc">
@@ -497,7 +499,7 @@ Macros</h2></td></tr>
         <tr>
           <td></td>
           <td>)</td>
-          <td></td><td>&#160;&#160;&#160;    <a class="el" href="log_8h.html#aa08cf1528acd2a96f87fdc44b972e104">QUICR_LOGGER_LOG</a>(logger, <a class="el" href="classquicr_1_1Logger.html#a0330a76fe0d4300fae385e56f6d56235a56525ae64d370c0b448ac0d60710ef17">quicr::Logger::Level::Warn</a>, msg __VA_OPT__(, ) __VA_ARGS__)</td>
+          <td></td><td>&#160;&#160;&#160;    <a class="el" href="log_8h.html#aa08cf1528acd2a96f87fdc44b972e104">QUICR_LOGGER_LOG</a>(logger, <a class="el" href="classquicr_1_1Logger_1_1Level.html#aa6a37176c14a8aec967e488a226d2d0d">quicr::Logger::Level::Warn</a>, msg __VA_OPT__(, ) __VA_ARGS__)</td>
         </tr>
       </table>
 </div><div class="memdoc">

@@ -1,14 +1,7 @@
 var searchData=
 [
-  ['setupoptiontype_2574',['SetupOptionType',['../namespacequicr_1_1messages.html#a606d9262ae59e1a7e078a24f9d01bee1',1,'quicr::messages']]],
-  ['status_2575',['Status',['../classquicr_1_1PublishNamespaceHandler.html#a574b111ab4917771cead57cb765ae98d',1,'quicr::PublishNamespaceHandler::Status()'],['../classquicr_1_1PublishTrackHandler.html#af50c21bea085782c5c0c8f2958a921f7',1,'quicr::PublishTrackHandler::Status()'],['../classquicr_1_1SubscribeNamespaceHandler.html#a6b6ef39c2de1472b4c58328b3623d60a',1,'quicr::SubscribeNamespaceHandler::Status()'],['../classquicr_1_1SubscribeTrackHandler.html#a9de21a18d0ef99ddba39efc9833d74ee',1,'quicr::SubscribeTrackHandler::Status()'],['../classquicr_1_1TrackStatusHandler.html#a4c6669289c679c7e89701855ece90d33',1,'quicr::TrackStatusHandler::Status()'],['../classquicr_1_1Session.html#aac74865cd7822117fc2bd5c1596e2b26',1,'quicr::Session::Status()'],['../classquicr_1_1Connection.html#a6e7ef2f367e7272a78ef606594851273',1,'quicr::Connection::Status()']]],
-  ['streamaction_2576',['StreamAction',['../namespacequicr.html#a4db20e42523cde2b9006d515527d218d',1,'quicr']]],
-  ['streamclosedflag_2577',['StreamClosedFlag',['../namespacequicr.html#a76a22ba36529ce9735bc6d8c5eae4954',1,'quicr']]],
-  ['streamdatamessagestatus_2578',['StreamDataMessageStatus',['../classquicr_1_1Session.html#a155389f885640427e09e0f82e700d71c',1,'quicr::Session']]],
-  ['streammessagetype_2579',['StreamMessageType',['../namespacequicr_1_1messages.html#a7b247d7c5de3e1c911637c987988199c',1,'quicr::messages']]],
-  ['streamoperation_2580',['StreamOperation',['../namespacequicr.html#a4c9eb282fa880bf83c71f10cf386051a',1,'quicr']]],
-  ['streamreseterror_2581',['StreamResetError',['../namespacequicr_1_1messages.html#aea9238b6bd289390663c93bc045ee3ab',1,'quicr::messages']]],
-  ['subgroupidmode_2582',['SubgroupIdMode',['../structquicr_1_1messages_1_1FetchSerializationProperties.html#a06b9f0a1080ddd339a5aee860eacac36',1,'quicr::messages::FetchSerializationProperties']]],
-  ['subgroupidtype_2583',['SubgroupIdType',['../namespacequicr_1_1messages.html#a1c31513a0669c5c5f289e3bc214f5efa',1,'quicr::messages']]],
-  ['subscriptionfiltertype_2584',['SubscriptionFilterType',['../namespacequicr_1_1messages.html#aeabf0f0aba506c7890d4c3e5e497efe8',1,'quicr::messages']]]
+  ['terminationreason_2598',['TerminationReason',['../namespacequicr_1_1messages.html#a0e3a3939117bc66e7b9f6502300f2a60',1,'quicr::messages']]],
+  ['trackmode_2599',['TrackMode',['../namespacequicr.html#a6ed1924889228666b8db0a93bf260048',1,'quicr']]],
+  ['transporterror_2600',['TransportError',['../namespacequicr.html#a56feb738f5107288f472f764f7accc07',1,'quicr']]],
+  ['transportstatus_2601',['TransportStatus',['../namespacequicr.html#addc5b4757eb7e5a3545d99b2c2516a06',1,'quicr']]]
 ];

@@ -1,6 +1,7 @@
 var log_8h =
 [
     [ "Logger", "classquicr_1_1Logger.html", "classquicr_1_1Logger" ],
+    [ "Level", "classquicr_1_1Logger_1_1Level.html", "classquicr_1_1Logger_1_1Level" ],
     [ "QUICR_ACTIVE_LOG_LEVEL", "log_8h.html#a7c2aac3a5e760659bc10d8440d98d2cb", null ],
     [ "QUICR_LOG_CRITICAL", "log_8h.html#a764c19623780f67f5f642c648d91b3ac", null ],
     [ "QUICR_LOG_DEBUG", "log_8h.html#a717bff55010bd843f3d5226a7e86d34a", null ],

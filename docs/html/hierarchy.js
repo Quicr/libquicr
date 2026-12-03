@@ -69,6 +69,7 @@ var hierarchy =
     [ "quicr::JoiningFetchAttributes", "structquicr_1_1JoiningFetchAttributes.html", null ],
     [ "quicr::messages::KeyValuePair< T >", "structquicr_1_1messages_1_1KeyValuePair.html", null ],
     [ "quicr::messages::KeyValuePairs", "classquicr_1_1messages_1_1KeyValuePairs.html", null ],
+    [ "quicr::Logger::Level", "classquicr_1_1Logger_1_1Level.html", null ],
     [ "quicr::messages::Location", "structquicr_1_1messages_1_1Location.html", null ],
     [ "quicr::Logger", "classquicr_1_1Logger.html", null ],
     [ "quicr::messages::Message", "classquicr_1_1messages_1_1Message.html", null ],

@@ -1,5 +1,7 @@
 var NAVTREEINDEX10 =
 {
+"structquicr_1_1messages_1_1SubscriptionFilter.html#a58ecefd2d53f327a9e9def17836017e5":[2,0,0,1,5,0],
+"structquicr_1_1messages_1_1SubscriptionFilter.html#aa7f77d0f2d0f0c79d72750c918f93d92":[2,0,0,1,5,2],
 "structquicr_1_1messages_1_1Token.html":[2,0,0,1,4],
 "structquicr_1_1messages_1_1Token.html#a3b218680248662d91e2e73fa2a3976d8":[2,0,0,1,4,3],
 "structquicr_1_1messages_1_1Token.html#a4cac451bfb342703c2f8fcfa07962f9f":[2,0,0,1,4,0],
@@ -247,7 +249,5 @@ var NAVTREEINDEX10 =
 "structquicr__subscribe__track__metrics.html":[2,0,39],
 "structquicr__subscribe__track__metrics.html#a530b9e4ef17e8529327a39dba9886d72":[2,0,39,0],
 "structquicr__subscribe__track__metrics.html#a95463e339137239f8e12d5323f3430cd":[2,0,39,1],
-"structquicr__subscribe__track__metrics.html#a9998a50036f5e3e2e4fa4b99790e9db1":[2,0,39,2],
-"structquicr__subscription__filter.html":[2,0,40],
-"structquicr__subscription__filter.html#a63152f9cbe51e85e1540d54acca67781":[2,0,40,0]
+"structquicr__subscribe__track__metrics.html#a9998a50036f5e3e2e4fa4b99790e9db1":[2,0,39,2]
 };

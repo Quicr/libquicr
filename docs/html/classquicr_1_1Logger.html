@@ -83,7 +83,7 @@ $(document).ready(function(){initNavTree('classquicr_1_1Logger.html',''); initRe
 
 <div class="header">
   <div class="summary">
-<a href="#pub-types">Public Types</a> &#124;
+<a href="#nested-classes">Classes</a> &#124;
 <a href="#pub-methods">Public Member Functions</a> &#124;
 <a href="classquicr_1_1Logger-members.html">List of all members</a>  </div>
   <div class="headertitle">
@@ -96,85 +96,34 @@ $(document).ready(function(){initNavTree('classquicr_1_1Logger.html',''); initRe
 
 <p><code>#include &lt;<a class="el" href="log_8h_source.html">log.h</a>&gt;</code></p>
 <table class="memberdecls">
-<tr class="heading"><td colspan="2"><h2 class="groupheader"><a name="pub-types"></a>
-Public Types</h2></td></tr>
-<tr class="memitem:a0330a76fe0d4300fae385e56f6d56235"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Logger.html#a0330a76fe0d4300fae385e56f6d56235">Level</a> { <br />
-&#160;&#160;<a class="el" href="classquicr_1_1Logger.html#a0330a76fe0d4300fae385e56f6d56235add4ec0ac4e58f7c32a01244ae91150b1">Trace</a> = QUICR_LOG_TRACE
-, <a class="el" href="classquicr_1_1Logger.html#a0330a76fe0d4300fae385e56f6d56235aa603905470e2a5b8c13e96b579ef0dba">Debug</a> = QUICR_LOG_DEBUG
-, <a class="el" href="classquicr_1_1Logger.html#a0330a76fe0d4300fae385e56f6d56235a4059b0251f66a18cb56f544728796875">Info</a> = QUICR_LOG_INFO
-, <a class="el" href="classquicr_1_1Logger.html#a0330a76fe0d4300fae385e56f6d56235a56525ae64d370c0b448ac0d60710ef17">Warn</a> = QUICR_LOG_WARN
-, <br />
-&#160;&#160;<a class="el" href="classquicr_1_1Logger.html#a0330a76fe0d4300fae385e56f6d56235a902b0d55fddef6f8d651fe1035b7d4bd">Error</a> = QUICR_LOG_ERROR
-, <a class="el" href="classquicr_1_1Logger.html#a0330a76fe0d4300fae385e56f6d56235a278d01e5af56273bae1bb99a98b370cd">Critical</a> = QUICR_LOG_CRITICAL
-, <a class="el" href="classquicr_1_1Logger.html#a0330a76fe0d4300fae385e56f6d56235ad15305d7a4e34e02489c74a5ef542f36">Off</a> = QUICR_LOG_OFF
-<br />
- }</td></tr>
-<tr class="memdesc:a0330a76fe0d4300fae385e56f6d56235"><td class="mdescLeft">&#160;</td><td class="mdescRight">Log severity in increasing order.  <a href="classquicr_1_1Logger.html#a0330a76fe0d4300fae385e56f6d56235">More...</a><br /></td></tr>
-<tr class="separator:a0330a76fe0d4300fae385e56f6d56235"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="heading"><td colspan="2"><h2 class="groupheader"><a name="nested-classes"></a>
+Classes</h2></td></tr>
+<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Logger_1_1Level.html">Level</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Log severity in increasing order.  <a href="classquicr_1_1Logger_1_1Level.html#details">More...</a><br /></td></tr>
+<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
 <tr class="memitem:a536f55bb8b0f3649677a1694c9bd898c"><td class="memItemLeft" align="right" valign="top">virtual&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Logger.html#a536f55bb8b0f3649677a1694c9bd898c">~Logger</a> ()=default</td></tr>
 <tr class="memdesc:a536f55bb8b0f3649677a1694c9bd898c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Destroy the logger.  <a href="classquicr_1_1Logger.html#a536f55bb8b0f3649677a1694c9bd898c">More...</a><br /></td></tr>
 <tr class="separator:a536f55bb8b0f3649677a1694c9bd898c"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a2dafb4fba1e051197a8ead026510eca7"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Logger.html#a2dafb4fba1e051197a8ead026510eca7">SetLevel</a> (<a class="el" href="classquicr_1_1Logger.html#a0330a76fe0d4300fae385e56f6d56235">Level</a> max_level)=0</td></tr>
+<tr class="memitem:a2dafb4fba1e051197a8ead026510eca7"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Logger.html#a2dafb4fba1e051197a8ead026510eca7">SetLevel</a> (<a class="el" href="classquicr_1_1Logger_1_1Level.html">Level</a> max_level)=0</td></tr>
 <tr class="memdesc:a2dafb4fba1e051197a8ead026510eca7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the minimum severity emitted by this logger.  <a href="classquicr_1_1Logger.html#a2dafb4fba1e051197a8ead026510eca7">More...</a><br /></td></tr>
 <tr class="separator:a2dafb4fba1e051197a8ead026510eca7"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a7a63142a965fb823b138460d108e72a1"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Logger.html#a7a63142a965fb823b138460d108e72a1">Log</a> (<a class="el" href="classquicr_1_1Logger.html#a0330a76fe0d4300fae385e56f6d56235">Level</a> level, std::string_view msg, std::source_location location=std::source_location::current())=0</td></tr>
+<tr class="memitem:a7a63142a965fb823b138460d108e72a1"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Logger.html#a7a63142a965fb823b138460d108e72a1">Log</a> (<a class="el" href="classquicr_1_1Logger_1_1Level.html">Level</a> level, std::string_view msg, std::source_location location=std::source_location::current())=0</td></tr>
 <tr class="memdesc:a7a63142a965fb823b138460d108e72a1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Emit an already formatted message.  <a href="classquicr_1_1Logger.html#a7a63142a965fb823b138460d108e72a1">More...</a><br /></td></tr>
 <tr class="separator:a7a63142a965fb823b138460d108e72a1"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a4f9ac8069c6d085abbf20ff4d842322e"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Logger.html#a4f9ac8069c6d085abbf20ff4d842322e">ShouldLog</a> (<a class="el" href="classquicr_1_1Logger.html#a0330a76fe0d4300fae385e56f6d56235">Level</a> level) const noexcept</td></tr>
+<tr class="memitem:a4f9ac8069c6d085abbf20ff4d842322e"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Logger.html#a4f9ac8069c6d085abbf20ff4d842322e">ShouldLog</a> (<a class="el" href="classquicr_1_1Logger_1_1Level.html">Level</a> level) const noexcept</td></tr>
 <tr class="memdesc:a4f9ac8069c6d085abbf20ff4d842322e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Determine whether a message severity is enabled at compile time.  <a href="classquicr_1_1Logger.html#a4f9ac8069c6d085abbf20ff4d842322e">More...</a><br /></td></tr>
 <tr class="separator:a4f9ac8069c6d085abbf20ff4d842322e"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ab74115f1a5051030369a16710308aed0"><td class="memTemplParams" colspan="2">template&lt;typename... Args&gt; </td></tr>
-<tr class="memitem:ab74115f1a5051030369a16710308aed0"><td class="memTemplItemLeft" align="right" valign="top">void&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="classquicr_1_1Logger.html#ab74115f1a5051030369a16710308aed0">Log</a> (std::source_location location, <a class="el" href="classquicr_1_1Logger.html#a0330a76fe0d4300fae385e56f6d56235">Level</a> level, std::conditional_t&lt; sizeof...(Args)==0, std::string_view, std_or_fmt::format_string&lt; Args... &gt;&gt; msg, Args &amp;&amp;... args)</td></tr>
+<tr class="memitem:ab74115f1a5051030369a16710308aed0"><td class="memTemplItemLeft" align="right" valign="top">void&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="classquicr_1_1Logger.html#ab74115f1a5051030369a16710308aed0">Log</a> (std::source_location location, <a class="el" href="classquicr_1_1Logger_1_1Level.html">Level</a> level, std::conditional_t&lt; sizeof...(Args)==0, std::string_view, std_or_fmt::format_string&lt; Args... &gt;&gt; msg, Args &amp;&amp;... args)</td></tr>
 <tr class="memdesc:ab74115f1a5051030369a16710308aed0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Format and emit a message if its severity is enabled.  <a href="classquicr_1_1Logger.html#ab74115f1a5051030369a16710308aed0">More...</a><br /></td></tr>
 <tr class="separator:ab74115f1a5051030369a16710308aed0"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Abstract sink for libquicr diagnostic messages. </p>
-</div><h2 class="groupheader">Member Enumeration Documentation</h2>
-<a id="a0330a76fe0d4300fae385e56f6d56235"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a0330a76fe0d4300fae385e56f6d56235">&#9670;&nbsp;</a></span>Level</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">enum <a class="el" href="classquicr_1_1Logger.html#a0330a76fe0d4300fae385e56f6d56235">quicr::Logger::Level</a></td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">strong</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Log severity in increasing order. </p>
-<table class="fieldtable">
-<tr><th colspan="2">Enumerator</th></tr><tr><td class="fieldname"><a id="a0330a76fe0d4300fae385e56f6d56235add4ec0ac4e58f7c32a01244ae91150b1"></a>Trace&#160;</td><td class="fielddoc"><p>Fine-grained execution tracing. </p>
-</td></tr>
-<tr><td class="fieldname"><a id="a0330a76fe0d4300fae385e56f6d56235aa603905470e2a5b8c13e96b579ef0dba"></a>Debug&#160;</td><td class="fielddoc"><p>Diagnostic information for debugging. </p>
-</td></tr>
-<tr><td class="fieldname"><a id="a0330a76fe0d4300fae385e56f6d56235a4059b0251f66a18cb56f544728796875"></a>Info&#160;</td><td class="fielddoc"><p>Normal operational information. </p>
-</td></tr>
-<tr><td class="fieldname"><a id="a0330a76fe0d4300fae385e56f6d56235a56525ae64d370c0b448ac0d60710ef17"></a>Warn&#160;</td><td class="fielddoc"><p>A recoverable or potentially harmful condition. </p>
-</td></tr>
-<tr><td class="fieldname"><a id="a0330a76fe0d4300fae385e56f6d56235a902b0d55fddef6f8d651fe1035b7d4bd"></a>Error&#160;</td><td class="fielddoc"><p>An operation failed. </p>
-</td></tr>
-<tr><td class="fieldname"><a id="a0330a76fe0d4300fae385e56f6d56235a278d01e5af56273bae1bb99a98b370cd"></a>Critical&#160;</td><td class="fielddoc"><p>A severe failure requiring immediate attention. </p>
-</td></tr>
-<tr><td class="fieldname"><a id="a0330a76fe0d4300fae385e56f6d56235ad15305d7a4e34e02489c74a5ef542f36"></a>Off&#160;</td><td class="fielddoc"><p>Disable logging. </p>
-</td></tr>
-</table>
-
-</div>
-</div>
-<h2 class="groupheader">Constructor &amp; Destructor Documentation</h2>
+</div><h2 class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="a536f55bb8b0f3649677a1694c9bd898c"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a536f55bb8b0f3649677a1694c9bd898c">&#9670;&nbsp;</a></span>~Logger()</h2>
 
@@ -215,7 +164,7 @@ Public Member Functions</h2></td></tr>
         <tr>
           <td class="memname">virtual void quicr::Logger::Log </td>
           <td>(</td>
-          <td class="paramtype"><a class="el" href="classquicr_1_1Logger.html#a0330a76fe0d4300fae385e56f6d56235">Level</a>&#160;</td>
+          <td class="paramtype"><a class="el" href="classquicr_1_1Logger_1_1Level.html">Level</a>&#160;</td>
           <td class="paramname"><em>level</em>, </td>
         </tr>
         <tr>
@@ -275,7 +224,7 @@ template&lt;typename... Args&gt; </div>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype"><a class="el" href="classquicr_1_1Logger.html#a0330a76fe0d4300fae385e56f6d56235">Level</a>&#160;</td>
+          <td class="paramtype"><a class="el" href="classquicr_1_1Logger_1_1Level.html">Level</a>&#160;</td>
           <td class="paramname"><em>level</em>, </td>
         </tr>
         <tr>
@@ -335,7 +284,7 @@ template&lt;typename... Args&gt; </div>
         <tr>
           <td class="memname">virtual void quicr::Logger::SetLevel </td>
           <td>(</td>
-          <td class="paramtype"><a class="el" href="classquicr_1_1Logger.html#a0330a76fe0d4300fae385e56f6d56235">Level</a>&#160;</td>
+          <td class="paramtype"><a class="el" href="classquicr_1_1Logger_1_1Level.html">Level</a>&#160;</td>
           <td class="paramname"><em>max_level</em></td><td>)</td>
           <td></td>
         </tr>
@@ -350,7 +299,7 @@ template&lt;typename... Args&gt; </div>
 <p>Set the minimum severity emitted by this logger. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">max_level</td><td>Severity threshold, or <code><a class="el" href="classquicr_1_1Logger.html#a0330a76fe0d4300fae385e56f6d56235ad15305d7a4e34e02489c74a5ef542f36" title="Disable logging.">Level::Off</a></code> to suppress all messages. </td></tr>
+    <tr><td class="paramname">max_level</td><td>Severity threshold, or <code><a class="el" href="classquicr_1_1Logger_1_1Level.html#a665a3b28d91c11e4c85be469acb74eb2" title="Disable logging.">Level::Off</a></code> to suppress all messages. </td></tr>
   </table>
   </dd>
 </dl>
@@ -369,7 +318,7 @@ template&lt;typename... Args&gt; </div>
         <tr>
           <td class="memname">virtual bool quicr::Logger::ShouldLog </td>
           <td>(</td>
-          <td class="paramtype"><a class="el" href="classquicr_1_1Logger.html#a0330a76fe0d4300fae385e56f6d56235">Level</a>&#160;</td>
+          <td class="paramtype"><a class="el" href="classquicr_1_1Logger_1_1Level.html">Level</a>&#160;</td>
           <td class="paramname"><em>level</em></td><td>)</td>
           <td> const</td>
         </tr>

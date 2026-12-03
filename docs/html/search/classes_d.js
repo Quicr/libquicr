@@ -1,6 +1,6 @@
 var searchData=
 [
-  ['redirect_1579',['Redirect',['../structquicr_1_1Redirect.html',1,'quicr']]],
-  ['reply_1580',['Reply',['../classquicr_1_1Reply.html',1,'quicr']]],
-  ['resolvedfetchobject_1581',['ResolvedFetchObject',['../structquicr_1_1messages_1_1ResolvedFetchObject.html',1,'quicr::messages']]]
+  ['redirect_1582',['Redirect',['../structquicr_1_1Redirect.html',1,'quicr']]],
+  ['reply_1583',['Reply',['../classquicr_1_1Reply.html',1,'quicr']]],
+  ['resolvedfetchobject_1584',['ResolvedFetchObject',['../structquicr_1_1messages_1_1ResolvedFetchObject.html',1,'quicr::messages']]]
 ];
