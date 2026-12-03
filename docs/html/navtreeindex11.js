@@ -1,5 +1,6 @@
 var NAVTREEINDEX11 =
 {
+"structquicr__subscription__filter.html#a63152f9cbe51e85e1540d54acca67781":[2,0,40,0],
 "structquicr__subscription__filter.html#a71cd33b691a7b54feac3bd8990378e83":[2,0,40,1],
 "structquicr__subscription__filter.html#ad642bfead742f0caabc087497f80a895":[2,0,40,2],
 "structquicr__token.html":[2,0,41],
@@ -108,6 +109,5 @@ var NAVTREEINDEX11 =
 "transport_8h.html#addc5b4757eb7e5a3545d99b2c2516a06af469e2a5b05d423dd49764004270f117":[3,0,1,0,17,10,3],
 "transport_8h_source.html":[3,0,1,0,17],
 "uintvar_8h.html":[3,0,1,0,2,5],
-"uintvar_8h_source.html":[3,0,1,0,2,5],
-"":[1,0,1]
+"uintvar_8h_source.html":[3,0,1,0,2,5]
 };

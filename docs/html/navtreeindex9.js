@@ -1,5 +1,6 @@
 var NAVTREEINDEX9 =
 {
+"structquicr_1_1Session_1_1ClientCallbacks.html#a5d63592b3c58052a1387e414934c64a6":[2,0,0,48,1,1],
 "structquicr_1_1Session_1_1ClientCallbacks.html#a7dbf8b73fd7a1b270f07bfa52a2d0e5d":[2,0,0,48,1,2],
 "structquicr_1_1Session_1_1ClientCallbacks.html#a893d2c9c2c4fae079f960c605fec1df4":[2,0,0,48,1,0],
 "structquicr_1_1Session_1_1ClientCallbacks.html#ab2c89f5b6c0785c0f6a5f52c576e0028":[2,0,0,48,1,8],
@@ -248,6 +249,5 @@ var NAVTREEINDEX9 =
 "structquicr_1_1messages_1_1SubscriptionFilter.html":[2,0,0,1,5],
 "structquicr_1_1messages_1_1SubscriptionFilter.html#a39958d02e01c28a0f1593dd982a1377a":[2,0,0,1,5,1],
 "structquicr_1_1messages_1_1SubscriptionFilter.html#a4f42b66e4f6441de78d566919e65e6d0":[2,0,0,1,5,3],
-"structquicr_1_1messages_1_1SubscriptionFilter.html#a58ecefd2d53f327a9e9def17836017e5":[2,0,0,1,5,0],
-"structquicr_1_1messages_1_1SubscriptionFilter.html#aa7f77d0f2d0f0c79d72750c918f93d92":[2,0,0,1,5,2]
+"structquicr_1_1messages_1_1SubscriptionFilter.html#a58ecefd2d53f327a9e9def17836017e5":[2,0,0,1,5,0]
 };

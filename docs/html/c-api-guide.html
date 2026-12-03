@@ -158,7 +158,7 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 
       
       <h1 id="api-overview">API overview</h1>
-<p>The native libquicr C API is declared by <code>&lt;quicr/quicr.h&gt;</code>. It is a direct C interface to the same sessions and handlers as the C++ API and is distinct from the legacy c-bridge. The current wire implementation uses the <code>moqt-18</code> ALPN and draft-18 message encodings.</p>
+<p>The native libquicr C API is declared by <code>&lt;quicr/quicr.h&gt;</code>. It is a direct C interface to the same sessions and handlers as the C++ API. The current wire implementation uses the <code>moqt-18</code> ALPN and draft-18 message encodings.</p>
 <p>With CMake, link the C target:</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode cmake"><code class="sourceCode cmake"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true"></a><span class="kw">target_link_libraries</span>(my_application <span class="ot">PRIVATE</span> quicr::c)</span></code></pre></div>
 <p>The API has the same main layers as the C++ API:</p>
