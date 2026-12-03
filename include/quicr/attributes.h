@@ -8,6 +8,7 @@
 #include "quicr/utilities/bytes.h"
 
 #include <chrono>
+#include <compare>
 #include <optional>
 
 namespace quicr {
@@ -173,4 +174,14 @@ namespace quicr {
         std::optional<std::uint64_t> request_id;
     };
 
+    /**
+     * @brief Information pertaining to an active \p Request object
+     */
+    struct RequestInfo
+    {
+        std::uint64_t connection_id; ///< The ID of the connection the request pertains to.
+        std::uint64_t request_id;    ///< The ID of the request.
+
+        auto operator<=>(const RequestInfo&) const = default;
+    };
 }

@@ -24,6 +24,7 @@ namespace quicr {
             kFetch,
             kPublishNamespace,
             kSubscribeNamespace,
+            kSubscribeTracks,
             kTrackStatus,
         };
 

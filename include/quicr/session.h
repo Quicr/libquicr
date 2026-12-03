@@ -135,20 +135,6 @@ namespace quicr {
             uint16_t port;  ///< remote port
         };
 
-        /// Subscribe Context by received subscribe IDs
-        /// Used to map published tracks to subscribes in client mode and to handle joining fetch lookups
-        struct SubscribeContext
-        {
-            FullTrackName track_full_name; ///< Full name of the subscribed or published track.
-
-            TrackHash track_hash{ 0, 0 }; ///< Cached hashes used to index the track.
-
-            /// @brief Largest object location advertised for the request, when present.
-            std::optional<messages::Location> largest_location{ std::nullopt };
-
-            std::shared_ptr<Stream> stream; ///< Bidirectional request stream associated with the context.
-        };
-
       public:
         /**
          * @brief Create a client-mode endpoint
@@ -392,14 +378,12 @@ namespace quicr {
          * @details The server will create a server publish track handler based on a received subscribe. It will
          *      use this handler to send objects to the subscriber.
          *
-         * @param src_id Connection or peering ID for publisher origin
-         * @param request_id Request ID from the received subscribe
+         * @param request Information from the received subscribe.
          * @param track_handler Server publish track handler
          * @param ephemeral Indicates if persistent state tracking is needed
          * @pre @p track_handler must not be null.
          */
-        void BindPublisherTrack(std::uint64_t src_id,
-                                uint64_t request_id,
+        void BindPublisherTrack(const RequestInfo& request,
                                 const std::shared_ptr<PublishTrackHandler>& track_handler,
                                 bool ephemeral = false);
 
@@ -421,11 +405,11 @@ namespace quicr {
         /**
          * @brief Bind a server fetch publisher track handler
          *
-         * @param request_id The inbound FETCH request identifier.
+         * @param request The inbound FETCH request info.
          * @param track_handler The fetch publisher
          * @pre @p track_handler must not be null.
          */
-        void BindFetchTrack(std::uint64_t request_id, std::shared_ptr<PublishFetchHandler> track_handler);
+        void BindFetchTrack(const RequestInfo& request, std::shared_ptr<PublishFetchHandler> track_handler);
 
         /**
          * @brief Unbind a server fetch publisher track handler
@@ -696,9 +680,7 @@ namespace quicr {
         // Fetch
         /*===================================================================*/
 
-        void ResolveFetch(uint64_t request_id,
-                          std::optional<messages::GroupOrder> group_order,
-                          const FetchResponse& response);
+        void ResolveFetch(const std::shared_ptr<Stream>& stream, uint64_t request_id, const FetchResponse& response);
 
         bool SendFetch(const std::shared_ptr<Stream>& stream,
                        std::uint64_t request_id,
@@ -747,7 +729,8 @@ namespace quicr {
 
         bool UnbindHandler(const std::shared_ptr<Request>& request, TrackHandler& handler) QUICR_REQUIRES(state_mutex_);
 
-        std::shared_ptr<PublishTrackHandler> GetPubTrackHandler(TrackHash& th);
+        std::shared_ptr<PublishTrackHandler> GetPubTrackHandler(const FullTrackName& name) const
+          QUICR_REQUIRES(state_mutex_);
 
         void RemoveTracksForConnectionClose(const std::shared_ptr<Connection>& connection);
 
@@ -900,8 +883,6 @@ namespace quicr {
          */
         std::atomic<uint64_t> next_request_id_;
 
-        std::map<std::uint64_t, SubscribeContext> recv_req_id;
-
         struct StreamRequest
         {
             std::uint64_t request_id;
@@ -916,12 +897,6 @@ namespace quicr {
         using StreamKey = std::pair<std::uint64_t, std::uint64_t>;
         std::map<StreamKey, StreamRequest> request_by_stream QUICR_GUARDED_BY(state_mutex_);
 
-        std::vector<std::uint64_t>
-          recv_publish_namespaces; ///< Active inbound publish namespace notifications (not handler based).
-
-        /// Inbound SUBSCRIBE_NAMESPACE request IDs. The prefix and request stream live in recv_req_id.
-        std::vector<std::uint64_t> recv_subscribe_namespaces;
-
         std::map<RequestKey, std::shared_ptr<Request>> requests QUICR_GUARDED_BY(state_mutex_);
 
         /**
@@ -932,19 +907,6 @@ namespace quicr {
          */
         std::map<std::pair<std::uint64_t, std::uint64_t>, std::shared_ptr<SubscribeTrackHandler>>
           sub_by_recv_track_alias;
-
-        /**
-         * Publish tracks by namespace and name. map[track namespace][track name] = track handler
-         * Used mainly in client mode only
-         */
-        std::map<std::uint64_t, std::map<std::uint64_t, std::shared_ptr<PublishTrackHandler>>> pub_tracks_by_name;
-
-        /// Publish tracks to subscriber by source id of publisher - required for multi-publisher
-        std::map<std::uint64_t, std::map<uint64_t, std::shared_ptr<PublishTrackHandler>>> pub_tracks_by_track_alias
-          QUICR_GUARDED_BY(state_mutex_);
-
-        std::map<std::uint64_t, std::shared_ptr<PublishTrackHandler>>
-          pub_fetch_tracks_by_request_id; ///< Fetch Publishers by request ID.
 
         mutable std::mutex state_mutex_;
 

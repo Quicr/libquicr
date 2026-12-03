@@ -7,6 +7,7 @@
 #include "quicr/handlers/subscribe_track_handler.h"
 #include "quicr/messages/message_serialisation.h"
 #include "quicr/session.h"
+#include "quicr/session_callbacks.h"
 #include "stream.h"
 
 #include <doctest/doctest.h>
@@ -254,8 +255,8 @@ TEST_CASE("Subscribe Track Handler ObjectStatusReceived with extensions")
 class TestConnection : public quicr::Connection
 {
   public:
-    TestConnection()
-      : Connection(1)
+    explicit TestConnection(std::uint64_t id = 1)
+      : Connection(id)
     {
     }
 };
@@ -289,7 +290,7 @@ class TestTransport : public quicr::Transport
                  std::shared_ptr<const std::vector<uint8_t>> bytes,
                  uint8_t,
                  uint32_t,
-                 EnqueueFlags) override
+                 EnqueueFlags flags) override
     {
         if (++enqueue_count == fail_enqueue) {
             return false;
@@ -300,6 +301,7 @@ class TestTransport : public quicr::Transport
             if (stream->GetStreamId() == 0 && !bytes->empty() &&
                 bytes->front() == static_cast<std::uint8_t>(quicr::messages::ControlMessageType::kPublishDone)) {
                 reset_streams_at_publish_done = reset_streams;
+                publish_done_closes_stream = flags.close_stream;
             }
         }
         return true;
@@ -335,7 +337,18 @@ class TestTransport : public quicr::Transport
     }
     std::shared_ptr<quicr::Stream> CreateRequestStream(const std::shared_ptr<quicr::Connection>& connection) override
     {
+        if (create_request_stream_hook) {
+            create_request_stream_hook();
+        }
         return std::make_shared<TestStream>(0, connection);
+    }
+
+    void RunDeferredReplies()
+    {
+        auto replies = std::move(deferred_replies_);
+        for (auto& reply : replies) {
+            reply();
+        }
     }
 
     std::shared_ptr<quicr::Stream> closed_stream;
@@ -347,10 +360,44 @@ class TestTransport : public quicr::Transport
     std::map<std::uint64_t, quicr::Bytes> stream_data;
     std::vector<std::uint64_t> reset_streams;
     std::optional<std::vector<std::uint64_t>> reset_streams_at_publish_done;
+    bool publish_done_closes_stream{ false };
     std::function<void()> create_data_stream_hook;
+    std::function<void()> create_request_stream_hook;
 
   private:
-    void QueueDeferredReply(std::function<void()>&&) override {}
+    void QueueDeferredReply(std::function<void()>&& reply) override { deferred_replies_.push_back(std::move(reply)); }
+
+    std::vector<std::function<void()>> deferred_replies_;
+};
+
+class DeferredPublishCallbacks : public quicr::Session::ClientCallbacks
+{
+  public:
+    using PublishReply = quicr::Reply<const quicr::PublishResponse, quicr::PublishErrorCode>;
+
+    PublishReply PublishReceived(const std::shared_ptr<quicr::Session>&,
+                                 const quicr::RequestInfo&,
+                                 const quicr::PublishAttributes&,
+                                 std::weak_ptr<quicr::SubscribeNamespaceHandler>) override
+    {
+        return PublishReply::Defer(
+          [this](PublishReply::CompletionType&& complete) { publish_completion = std::move(complete); });
+    }
+
+    PublishReply::CompletionType publish_completion;
+};
+
+class AcceptSubscribeCallbacks : public quicr::Session::ServerCallbacks
+{
+  public:
+    quicr::Reply<quicr::SubscribeResponse, quicr::RequestErrorCode> SubscribeReceived(
+      const std::shared_ptr<quicr::Session>&,
+      const quicr::RequestInfo&,
+      const quicr::FullTrackName&,
+      const quicr::SubscribeAttributes&) override
+    {
+        return quicr::SubscribeResponse{};
+    }
 };
 
 class TestStreamPublishTrackHandler : public quicr::PublishTrackHandler
@@ -372,10 +419,21 @@ class TestStreamPublishTrackHandler : public quicr::PublishTrackHandler
 };
 
 static std::shared_ptr<quicr::Session>
-CreateTestSession(const std::shared_ptr<TestTransport>& transport)
+CreateTestSession(const std::shared_ptr<TestTransport>& transport,
+                  std::shared_ptr<quicr::Session::ClientCallbacks> callbacks = nullptr)
 {
-    auto session =
-      quicr::Session::Create(quicr::ClientConfig{}, transport, std::make_shared<TestConnection>(), nullptr, nullptr);
+    auto session = quicr::Session::Create(
+      quicr::ClientConfig{}, transport, std::make_shared<TestConnection>(), std::move(callbacks), nullptr);
+    session->GetDefaultConnection()->SetDelegate(session);
+    return session;
+}
+
+static std::shared_ptr<quicr::Session>
+CreateTestServerSession(const std::shared_ptr<TestTransport>& transport,
+                        std::shared_ptr<quicr::Session::ServerCallbacks> callbacks)
+{
+    auto session = quicr::Session::Create(
+      quicr::ServerConfig{}, transport, std::make_shared<TestConnection>(), std::move(callbacks), nullptr);
     session->GetDefaultConnection()->SetDelegate(session);
     return session;
 }
@@ -392,6 +450,60 @@ TEST_CASE("An unbound in-flight receive stream still ends its subgroup")
     session->GetDefaultConnection()->OnStreamClosed(stream, quicr::StreamClosedFlag::kFin);
 
     CHECK(handler->ended_subgroups == std::vector<std::tuple<std::uint64_t, std::uint64_t, bool>>{ { 7, 11, false } });
+}
+
+TEST_CASE("A closing connection does not register a new request handler")
+{
+    using namespace quicr;
+
+    auto transport = std::make_shared<TestTransport>();
+    auto session = CreateTestSession(transport);
+    session->GetDefaultConnection()->SetStatus(Connection::Status::kDisconnected);
+
+    SUBCASE("Subscribe namespace")
+    {
+        auto handler = SubscribeNamespaceHandler::Create({}, SubscribeNamespaceHandler::Mode::kNamespaces);
+        CHECK_THROWS_AS(session->SubscribeNamespace(handler), std::logic_error);
+        CHECK_FALSE(handler->IsRegistered());
+    }
+    SUBCASE("Publish track")
+    {
+        auto handler = std::make_shared<TestStreamPublishTrackHandler>();
+        CHECK_THROWS_AS(session->PublishTrack(handler), std::logic_error);
+        CHECK_FALSE(handler->IsRegistered());
+    }
+    SUBCASE("Fetch track")
+    {
+        auto handler = FetchTrackHandler::Create({}, 0, {}, {});
+        CHECK_FALSE(handler->GetTrackAlias());
+        CHECK_THROWS_AS(session->FetchTrack(handler), std::logic_error);
+        CHECK_FALSE(handler->IsRegistered());
+        CHECK_FALSE(handler->GetTrackAlias());
+    }
+}
+
+TEST_CASE("Connection teardown removes a request registered while its stream is created")
+{
+    using namespace quicr;
+
+    auto transport = std::make_shared<TestTransport>();
+    auto session = CreateTestSession(transport);
+    auto connection = session->GetDefaultConnection();
+    auto handler = std::make_shared<TestStreamPublishTrackHandler>();
+    std::thread close_thread;
+
+    transport->create_request_stream_hook = [&] {
+        close_thread = std::thread([&] { connection->SetStatus(Connection::Status::kDisconnected); });
+        while (connection->GetStatus() != Connection::Status::kDisconnected) {
+            std::this_thread::yield();
+        }
+    };
+
+    session->PublishTrack(handler);
+    close_thread.join();
+
+    CHECK_FALSE(handler->HasRequest());
+    CHECK(handler->GetStatus() == PublishTrackHandler::Status::kNotConnected);
 }
 
 TEST_CASE("Publishing retains framing for each subgroup stream")
@@ -658,7 +770,7 @@ TEST_CASE("Fetch closure is terminal")
         request_stream->rx_data.Push(std::span<const uint8_t>(*request.ToBytes()));
     }
     session->GetDefaultConnection()->OnRecvStream(request_stream);
-    session->BindFetchTrack(0, handler);
+    session->BindFetchTrack({ session->GetDefaultConnection()->GetID(), 0 }, handler);
     quicr::ObjectHeaders headers{};
     const quicr::Bytes payload{ 1 };
     headers.payload_length = payload.size();
@@ -674,12 +786,14 @@ TEST_CASE("Fetch closure is terminal")
     SUBCASE("Completed before first object")
     {
         session->UnbindFetchTrack(handler);
+        CHECK_FALSE(handler->IsRegistered());
         expected_streams = 0;
     }
     SUBCASE("Completed after an object")
     {
         REQUIRE(handler->PublishObject(headers, payload) == Status::kOk);
         session->UnbindFetchTrack(handler);
+        CHECK_FALSE(handler->IsRegistered());
     }
     SUBCASE("Cancelled by peer")
     {
@@ -697,6 +811,71 @@ TEST_CASE("Fetch closure is terminal")
     CHECK(handler->PublishObject(headers, payload) == Status::kFetchClosed);
     CHECK(transport->enqueue_count == attempts);
     CHECK(transport->created_streams == expected_streams);
+}
+
+TEST_CASE("Connection cleanup removes its fetch request handler")
+{
+    using Status = quicr::PublishTrackHandler::PublishObjectStatus;
+    auto transport = std::make_shared<TestTransport>();
+    auto session = CreateTestSession(transport);
+    auto handler = quicr::PublishFetchHandler::Create({ {}, {} }, 0, quicr::messages::GroupOrder::kAscending, 1000);
+    const auto connection = session->GetDefaultConnection();
+    const auto request_stream = std::make_shared<TestStream>(0, connection);
+    auto request = quicr::messages::Message{}.PrependType(quicr::messages::ControlMessageType::kFetch).ReserveLength();
+    request.Append(quicr::UintVar(0))
+      .Append(quicr::messages::FetchType::kStandalone)
+      .Append(quicr::TrackNamespace{})
+      .Append(quicr::Bytes{})
+      .Append(quicr::messages::Location{})
+      .Append(quicr::messages::Location{})
+      .Append(quicr::messages::Parameters{}.Add(quicr::messages::ParameterType::kSubscriberPriority, 0));
+    {
+        std::lock_guard lock(request_stream->rx_mutex);
+        request_stream->rx_data.Push(std::span<const uint8_t>(*request.ToBytes()));
+    }
+
+    connection->OnRecvStream(request_stream);
+    session->BindFetchTrack({ connection->GetID(), 0 }, handler);
+    REQUIRE(handler->IsRegistered());
+
+    connection->SetStatus(quicr::Connection::Status::kDisconnected);
+
+    CHECK(handler->GetStatus() == quicr::PublishTrackHandler::Status::kNotConnected);
+    CHECK_FALSE(handler->IsRegistered());
+    CHECK(handler->PublishObject({}, {}) == Status::kInternalError);
+}
+
+TEST_CASE("Unbinding one of several publishers keeps the subscriber request open")
+{
+    auto transport = std::make_shared<TestTransport>();
+    auto session = CreateTestServerSession(transport, std::make_shared<AcceptSubscribeCallbacks>());
+    const auto connection = session->GetDefaultConnection();
+    const auto request_stream = std::make_shared<TestStream>(0, connection);
+    auto request =
+      quicr::messages::Message{}.PrependType(quicr::messages::ControlMessageType::kSubscribe).ReserveLength();
+    request.Append(quicr::UintVar(0))
+      .Append(quicr::TrackNamespace{})
+      .Append(quicr::Bytes{})
+      .Append(quicr::messages::Parameters{});
+    {
+        std::lock_guard lock(request_stream->rx_mutex);
+        request_stream->rx_data.Push(std::span<const uint8_t>(*request.ToBytes()));
+    }
+    connection->OnRecvStream(request_stream);
+
+    auto first = std::make_shared<TestStreamPublishTrackHandler>();
+    auto second = std::make_shared<TestStreamPublishTrackHandler>();
+    const quicr::RequestInfo request_info{ connection->GetID(), 0 };
+    session->BindPublisherTrack(request_info, first);
+    session->BindPublisherTrack(request_info, second);
+
+    session->UnbindPublisherTrack(connection->GetID(), first, true);
+
+    CHECK_FALSE(transport->publish_done_closes_stream);
+    CHECK(second->CanPublish());
+
+    session->UnbindPublisherTrack(connection->GetID(), second, true);
+    CHECK(transport->publish_done_closes_stream);
 }
 
 TEST_CASE("PUBLISH_DONE follows the reset of every unfinished subgroup stream")
@@ -725,4 +904,123 @@ TEST_CASE("PUBLISH_DONE follows the reset of every unfinished subgroup stream")
 
     REQUIRE(transport->reset_streams_at_publish_done.has_value());
     CHECK_EQ(*transport->reset_streams_at_publish_done, std::vector{ first_stream_id, second_stream_id });
+    CHECK(transport->publish_done_closes_stream);
+}
+
+TEST_CASE("Paused publication ends with PUBLISH_DONE and FIN")
+{
+    auto transport = std::make_shared<TestTransport>();
+    auto session = CreateTestSession(transport);
+    auto handler = std::make_shared<TestStreamPublishTrackHandler>();
+
+    session->PublishTrack(handler);
+    handler->SetStatus(quicr::PublishTrackHandler::Status::kPaused);
+    session->UnpublishTrack(handler);
+
+    CHECK(transport->reset_streams_at_publish_done.has_value());
+    CHECK(transport->publish_done_closes_stream);
+}
+
+TEST_CASE("Inbound fetch closure before binding removes the request")
+{
+    auto transport = std::make_shared<TestTransport>();
+    auto session = CreateTestSession(transport);
+    auto handler = quicr::PublishFetchHandler::Create({ {}, {} }, 0, quicr::messages::GroupOrder::kAscending, 1000);
+    const auto request_stream = std::make_shared<TestStream>(0, session->GetDefaultConnection());
+    auto request = quicr::messages::Message{}.PrependType(quicr::messages::ControlMessageType::kFetch).ReserveLength();
+    request.Append(quicr::UintVar(0))
+      .Append(quicr::messages::FetchType::kStandalone)
+      .Append(quicr::TrackNamespace{})
+      .Append(quicr::Bytes{})
+      .Append(quicr::messages::Location{})
+      .Append(quicr::messages::Location{})
+      .Append(quicr::messages::Parameters{}.Add(quicr::messages::ParameterType::kSubscriberPriority, 0));
+    {
+        std::lock_guard lock(request_stream->rx_mutex);
+        request_stream->rx_data.Push(std::span<const uint8_t>(*request.ToBytes()));
+    }
+
+    session->GetDefaultConnection()->OnRecvStream(request_stream);
+    session->GetDefaultConnection()->OnStreamClosed(request_stream, quicr::StreamClosedFlag::kReset);
+    session->BindFetchTrack({ session->GetDefaultConnection()->GetID(), 0 }, handler);
+
+    CHECK_FALSE(handler->IsRegistered());
+}
+
+TEST_CASE("Inbound fetch handlers with identical request IDs remain scoped to their connections")
+{
+    auto transport = std::make_shared<TestTransport>();
+    auto session = CreateTestSession(transport);
+    auto second_connection = std::make_shared<TestConnection>(2);
+    second_connection->SetDelegate(session);
+
+    const auto receive_fetch = [](const std::shared_ptr<TestConnection>& connection) {
+        const auto request_stream = std::make_shared<TestStream>(0, connection);
+        auto request =
+          quicr::messages::Message{}.PrependType(quicr::messages::ControlMessageType::kFetch).ReserveLength();
+        request.Append(quicr::UintVar(0))
+          .Append(quicr::messages::FetchType::kStandalone)
+          .Append(quicr::TrackNamespace{})
+          .Append(quicr::Bytes{})
+          .Append(quicr::messages::Location{})
+          .Append(quicr::messages::Location{})
+          .Append(quicr::messages::Parameters{}.Add(quicr::messages::ParameterType::kSubscriberPriority, 0));
+        {
+            std::lock_guard lock(request_stream->rx_mutex);
+            request_stream->rx_data.Push(std::span<const uint8_t>(*request.ToBytes()));
+        }
+        connection->OnRecvStream(request_stream);
+        return request_stream;
+    };
+
+    const auto first_connection = std::static_pointer_cast<TestConnection>(session->GetDefaultConnection());
+    const auto first_stream = receive_fetch(first_connection);
+    auto first_handler =
+      quicr::PublishFetchHandler::Create({ {}, {} }, 0, quicr::messages::GroupOrder::kAscending, 1000);
+    session->BindFetchTrack({ first_connection->GetID(), 0 }, first_handler);
+    REQUIRE(first_handler->IsRegistered());
+
+    const auto second_stream = receive_fetch(second_connection);
+    auto second_handler =
+      quicr::PublishFetchHandler::Create({ {}, {} }, 0, quicr::messages::GroupOrder::kAscending, 1000);
+    session->BindFetchTrack({ second_connection->GetID(), 0 }, second_handler);
+    REQUIRE(second_handler->IsRegistered());
+
+    first_connection->OnStreamClosed(first_stream, quicr::StreamClosedFlag::kReset);
+    CHECK(first_handler->GetStatus() == quicr::PublishTrackHandler::Status::kUnsubscribed);
+    CHECK(second_handler->IsRegistered());
+    CHECK(second_handler->PublishObject({}, {}) == quicr::PublishTrackHandler::PublishObjectStatus::kOk);
+
+    second_connection->OnStreamClosed(second_stream, quicr::StreamClosedFlag::kReset);
+    CHECK(second_handler->GetStatus() == quicr::PublishTrackHandler::Status::kUnsubscribed);
+}
+
+TEST_CASE("Deferred PUBLISH acceptance does not restore a closed request")
+{
+    auto transport = std::make_shared<TestTransport>();
+    auto callbacks = std::make_shared<DeferredPublishCallbacks>();
+    auto session = CreateTestSession(transport, callbacks);
+    auto handler = quicr::SubscribeTrackHandler::Create({ {}, {} }, 0, std::nullopt);
+    const auto request_stream = std::make_shared<TestStream>(0, session->GetDefaultConnection());
+    auto request =
+      quicr::messages::Message{}.PrependType(quicr::messages::ControlMessageType::kPublish).ReserveLength();
+    request.Append(quicr::UintVar(0))
+      .Append(quicr::TrackNamespace{})
+      .Append(quicr::Bytes{})
+      .Append(quicr::UintVar(0))
+      .Append(quicr::messages::Parameters{})
+      .Append(quicr::messages::TrackExtensions{});
+    {
+        std::lock_guard lock(request_stream->rx_mutex);
+        request_stream->rx_data.Push(std::span<const uint8_t>(*request.ToBytes()));
+    }
+
+    session->GetDefaultConnection()->OnRecvStream(request_stream);
+    REQUIRE(callbacks->publish_completion);
+
+    session->GetDefaultConnection()->OnStreamClosed(request_stream, quicr::StreamClosedFlag::kReset);
+    callbacks->publish_completion(quicr::PublishResponse{ {}, handler });
+    transport->RunDeferredReplies();
+
+    CHECK_FALSE(handler->IsRegistered());
 }
