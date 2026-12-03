@@ -1434,8 +1434,7 @@ namespace quicr {
         TrackNamespace sub_ns_prefix;
         {
             std::lock_guard _(state_mutex_);
-            const RequestKey request_key{ stream->GetConnectionID(), request_id };
-            const auto request = FindRequest(request_key);
+            const auto request = stream->request_.lock();
 
             // Incoming SUBSCRIBE_NAMESPACE and PUBLISH_NAMESPACE requests are not handler based.
             // Closing the bidirectional request stream ends the subscription.
@@ -2543,7 +2542,7 @@ namespace quicr {
                           pending != migration->second.pending.end() && pending->second.request_stream == stream;
                     }
 
-                    const auto handler = GetRequestHandler(FindRequest({ connection_id, *request_id }));
+                    const auto handler = GetRequestHandler(stream->request_.lock());
                     const bool handler_uses_connection = handler != nullptr;
 
                     awaiting_migration =
@@ -3542,7 +3541,7 @@ namespace quicr {
         std::shared_ptr<Request> request;
         {
             std::lock_guard lock(state_mutex_);
-            request = stream ? FindRequest({ stream->GetConnectionID(), request_id }) : nullptr;
+            request = stream ? stream->request_.lock() : nullptr;
         }
 
         const auto request_stream = request ? request->GetStream() : nullptr;
@@ -4622,10 +4621,9 @@ namespace quicr {
 
                 // Client unsubscribe. Drop the subscription so later NAMESPACE notifications are
                 // not sent on a request the subscriber has already removed.
-                if (const auto request_id = FindRequestIdByStream(*stream)) {
+                {
                     std::lock_guard _(state_mutex_);
-                    const RequestKey request_key{ connection->GetID(), *request_id };
-                    const auto request = FindRequest(request_key);
+                    const auto request = stream->request_.lock();
                     if (request && request->type == Request::Type::kSubscribeNamespace &&
                         !request->is_locally_initiated) {
                         RemoveRequest(request);
@@ -5049,7 +5047,7 @@ namespace quicr {
                               bool request_is_current = true;
                               try {
                                   std::lock_guard lock(self->state_mutex_);
-                                  const auto request = self->FindRequest({ stream->GetConnectionID(), request_id });
+                                  const auto request = stream->request_.lock();
                                   if (!request || request->GetStream() != stream) {
                                       request_is_current = false;
                                   } else {
@@ -5189,7 +5187,7 @@ namespace quicr {
                 std::shared_ptr<Request> updated_request;
                 {
                     std::lock_guard lock(state_mutex_);
-                    updated_request = FindRequest({ connection->GetID(), request_id });
+                    updated_request = stream->request_.lock();
                 }
                 if (!updated_request || (updated_request->type != Request::Type::kSubscribe &&
                                          updated_request->type != Request::Type::kPublish)) {
