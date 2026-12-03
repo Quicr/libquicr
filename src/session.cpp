@@ -979,6 +979,8 @@ namespace quicr {
                           th.track_namespace_hash,
                           handler->GetMode() == SubscribeNamespaceHandler::Mode::kNamespaces ? "namespaces" : "tracks");
 
+        const bool is_tracks = handler->GetMode() == SubscribeNamespaceHandler::Mode::kTracks;
+
         std::shared_ptr<Request> request;
         {
             std::lock_guard _(state_mutex_);
@@ -991,7 +993,7 @@ namespace quicr {
 
             request = std::make_shared<Request>(Request{
               .request_id = GetNextRequestID(),
-              .type = Request::Type::kSubscribeNamespace,
+              .type = is_tracks ? Request::Type::kSubscribeTracks : Request::Type::kSubscribeNamespace,
               .stream = quic_transport_->CreateRequestStream(connection),
               .name = { prefix, {} },
               .handlers = {},
@@ -1001,7 +1003,6 @@ namespace quicr {
             BindHandlerToRequest(request, handler);
         }
 
-        const bool is_tracks = handler->GetMode() == SubscribeNamespaceHandler::Mode::kTracks;
         QUICR_LOGGER_INFO(logger_,
                           "Subscribe namespace conn_id: {} prefix_hash: {} mode: {}",
                           connection->GetID(),
