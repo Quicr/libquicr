@@ -94,13 +94,10 @@ add_dependencies(quicr_integration_test generate_test_certs)
 
 add_executable(quicr_c_integration_test
     c_api_integration_test.cpp
-    c_api_scenarios.c
     integration_test_support.h
     integration_test_support.cpp
     test_server.h
     test_server.cpp
-    test_client.h
-    test_client.cpp
 )
 target_include_directories(quicr_c_integration_test PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
