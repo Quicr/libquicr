@@ -8,9 +8,24 @@
 #include <memory>
 #include <source_location>
 #include <string_view>
-#include <version>
 
 namespace quicr {
+
+#ifndef QUICR_ACTIVE_LOG_LEVEL
+#ifdef NDEBUG
+#define QUICR_ACTIVE_LOG_LEVEL QUICR_LOG_INFO
+#else
+#define QUICR_ACTIVE_LOG_LEVEL QUICR_LOG_DEBUG
+#endif
+#endif
+
+#undef QUICR_LOG_TRACE
+#undef QUICR_LOG_DEBUG
+#undef QUICR_LOG_INFO
+#undef QUICR_LOG_WARN
+#undef QUICR_LOG_ERROR
+#undef QUICR_LOG_CRITICAL
+#undef QUICR_LOG_OFF
 
 #define QUICR_LOG_TRACE 0
 #define QUICR_LOG_DEBUG 1
@@ -25,16 +40,41 @@ namespace quicr {
     {
       public:
         /// @brief Log severity in increasing order.
-        enum class Level
+        class Level
         {
-            Trace = QUICR_LOG_TRACE,       ///< Fine-grained execution tracing.
-            Debug = QUICR_LOG_DEBUG,       ///< Diagnostic information for debugging.
-            Info = QUICR_LOG_INFO,         ///< Normal operational information.
-            Warn = QUICR_LOG_WARN,         ///< A recoverable or potentially harmful condition.
-            Error = QUICR_LOG_ERROR,       ///< An operation failed.
-            Critical = QUICR_LOG_CRITICAL, ///< A severe failure requiring immediate attention.
-            Off = QUICR_LOG_OFF,           ///< Disable logging.
+            using level_t = unsigned char;
+
+            explicit constexpr Level(level_t level) noexcept
+              : level_(level)
+            {
+            }
+
+          public:
+            static const Level Trace;    ///< Fine-grained execution tracing.
+            static const Level Debug;    ///< Diagnostic information for debugging.
+            static const Level Info;     ///< Normal operational information.
+            static const Level Warn;     ///< A recoverable or potentially harmful condition.
+            static const Level Error;    ///< An operation failed.
+            static const Level Critical; ///< A severe failure requiring immediate attention.
+            static const Level Off;      ///< Disable logging.
+
+            constexpr Level() noexcept = default;
+            constexpr Level(const Level&) noexcept = default;
+            constexpr Level(Level&&) noexcept = default;
+            constexpr Level& operator=(const Level&) noexcept = default;
+            constexpr Level& operator=(Level&&) noexcept = default;
+
+            constexpr auto operator<=>(const Level&) const noexcept = default;
+
+            constexpr operator level_t() const noexcept { return level_; }
+
+            constexpr operator const char*() const noexcept;
+
+          private:
+            level_t level_ : 3 = QUICR_ACTIVE_LOG_LEVEL;
         };
+
+        static_assert(sizeof(Level) == 1);
 
         /// @brief Destroy the logger.
         virtual ~Logger() = default;
@@ -96,6 +136,36 @@ namespace quicr {
         }
     };
 
+    inline constexpr Logger::Level Logger::Level::Trace(QUICR_LOG_TRACE);
+    inline constexpr Logger::Level Logger::Level::Debug(QUICR_LOG_DEBUG);
+    inline constexpr Logger::Level Logger::Level::Info(QUICR_LOG_INFO);
+    inline constexpr Logger::Level Logger::Level::Warn(QUICR_LOG_WARN);
+    inline constexpr Logger::Level Logger::Level::Error(QUICR_LOG_ERROR);
+    inline constexpr Logger::Level Logger::Level::Critical(QUICR_LOG_CRITICAL);
+    inline constexpr Logger::Level Logger::Level::Off(QUICR_LOG_OFF);
+
+    constexpr Logger::Level::operator const char*() const noexcept
+    {
+        switch (level_) {
+            case Level::Trace:
+                return "trace";
+            case Level::Debug:
+                return "debug";
+            case Level::Info:
+                return "info";
+            case Level::Warn:
+                return "warn";
+            case Level::Error:
+                return "error";
+            case Level::Critical:
+                return "critical";
+            case Level::Off:
+                return "off";
+        }
+
+        return "unknown";
+    }
+
 #define QUICR_LOGGER_LOG(logger, level, msg, ...)                                                                      \
     do {                                                                                                               \
         if (logger) {                                                                                                  \
@@ -103,44 +173,47 @@ namespace quicr {
         }                                                                                                              \
     } while (0)
 
-#ifndef QUICR_ACTIVE_LOG_LEVEL
-#ifdef NDEBUG
-#define QUICR_ACTIVE_LOG_LEVEL QUICR_LOG_INFO
-#else
-#define QUICR_ACTIVE_LOG_LEVEL QUICR_LOG_DEBUG
-#endif
-#endif
-
+#undef QUICR_LOGGER_TRACE
 #if QUICR_ACTIVE_LOG_LEVEL <= QUICR_LOG_TRACE
 #define QUICR_LOGGER_TRACE(logger, msg, ...)                                                                           \
     QUICR_LOGGER_LOG(logger, quicr::Logger::Level::Trace, msg __VA_OPT__(, ) __VA_ARGS__)
 #else
 #define QUICR_LOGGER_TRACE(logger, msg, ...)
 #endif
+
+#undef QUICR_LOGGER_DEBUG
 #if QUICR_ACTIVE_LOG_LEVEL <= QUICR_LOG_DEBUG
 #define QUICR_LOGGER_DEBUG(logger, msg, ...)                                                                           \
     QUICR_LOGGER_LOG(logger, quicr::Logger::Level::Debug, msg __VA_OPT__(, ) __VA_ARGS__)
 #else
 #define QUICR_LOGGER_DEBUG(logger, msg, ...)
 #endif
+
+#undef QUICR_LOGGER_INFO
 #if QUICR_ACTIVE_LOG_LEVEL <= QUICR_LOG_INFO
 #define QUICR_LOGGER_INFO(logger, msg, ...)                                                                            \
     QUICR_LOGGER_LOG(logger, quicr::Logger::Level::Info, msg __VA_OPT__(, ) __VA_ARGS__)
 #else
 #define QUICR_LOGGER_INFO(logger, msg, ...)
 #endif
+
+#undef QUICR_LOGGER_WARN
 #if QUICR_ACTIVE_LOG_LEVEL <= QUICR_LOG_WARN
 #define QUICR_LOGGER_WARN(logger, msg, ...)                                                                            \
     QUICR_LOGGER_LOG(logger, quicr::Logger::Level::Warn, msg __VA_OPT__(, ) __VA_ARGS__)
 #else
 #define QUICR_LOGGER_WARN(logger, msg, ...)
 #endif
+
+#undef QUICR_LOGGER_ERROR
 #if QUICR_ACTIVE_LOG_LEVEL <= QUICR_LOG_ERROR
 #define QUICR_LOGGER_ERROR(logger, msg, ...)                                                                           \
     QUICR_LOGGER_LOG(logger, quicr::Logger::Level::Error, msg __VA_OPT__(, ) __VA_ARGS__)
 #else
 #define QUICR_LOGGER_ERROR(logger, msg, ...)
 #endif
+
+#undef QUICR_LOGGER_CRITICAL
 #if QUICR_ACTIVE_LOG_LEVEL <= QUICR_LOG_CRITICAL
 #define QUICR_LOGGER_CRITICAL(logger, msg, ...)                                                                        \
     QUICR_LOGGER_LOG(logger, quicr::Logger::Level::Critical, msg __VA_OPT__(, ) __VA_ARGS__)

@@ -54,6 +54,5 @@ ctest --test-dir build --output-on-failure
 
 ## Dependencies
 
-Unit tests use [doctest](https://github.com/doctest/doctest). Integration tests additionally use
-[spdlog](https://github.com/gabime/spdlog). Their pinned versions are declared in
+Unit tests use [doctest](https://github.com/doctest/doctest). The pinned version is declared in
 [`package-lock.cmake`](../package-lock.cmake) and the CMake files beside the test targets.
