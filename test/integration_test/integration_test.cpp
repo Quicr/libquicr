@@ -1177,8 +1177,9 @@ TEST_CASE("Integration - GOAWAY migration")
         REQUIRE(new_connection != nullptr);
         CHECK_NE(new_connection, old_connection);
         CHECK_EQ(original_handler->GetRequestId(), original_request_id);
-        REQUIRE(WaitFor([&publish_handler, &new_connection] {
-            return publish_handler->GetConnection() == new_connection && publish_handler->CanPublish();
+        REQUIRE(WaitFor([&original_session, &publish_handler, &new_connection] {
+            return publish_handler->GetConnection() == new_connection && publish_handler->CanPublish() &&
+                   original_session->GetDefaultConnection() == new_connection;
         }));
         CHECK_EQ(original_session->GetDefaultConnection(), new_connection);
 
@@ -1783,7 +1784,8 @@ TEST_CASE("Integration - Queued objects that expire are counted as expired")
 TEST_CASE("Integration - Objects still queued when a subgroup is reset are counted as discarded")
 {
     auto session_mgr = MakeTestSessionManager();
-    auto server = MakeTestServer(session_mgr);
+    // Keep the sender flow-control blocked so the reset deterministically finds objects in its application queue.
+    auto server = MakeTestServer(session_mgr, false, std::nullopt, std::nullopt, 1024);
     auto [publisher, _] = MakeTestClient(session_mgr, true, std::nullopt, "moq", kMetricsTestIntervalMs);
 
     const FullTrackName ftn{ TrackNamespace(std::vector<std::string>{ "metrics", "discarded" }), { 1 } };
