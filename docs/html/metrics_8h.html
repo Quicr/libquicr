@@ -91,7 +91,9 @@ $(document).ready(function(){initNavTree('metrics_8h.html',''); initResizable();
 </div><!--header-->
 <div class="contents">
 <div class="textblock"><code>#include &quot;<a class="el" href="safe__queue_8h_source.html">quicr/containers/safe_queue.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="thread__safety_8h_source.html">quicr/utilities/thread_safety.h</a>&quot;</code><br />
 <code>#include &lt;chrono&gt;</code><br />
+<code>#include &lt;mutex&gt;</code><br />
 <code>#include &lt;string&gt;</code><br />
 <code>#include &lt;vector&gt;</code><br />
 </div>
@@ -105,17 +107,11 @@ Classes</h2></td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1QuicConnectionMetrics.html">quicr::QuicConnectionMetrics</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">QUIC connection counters and period aggregates.  <a href="structquicr_1_1QuicConnectionMetrics.html#details">More...</a><br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1QuicStreamMetrics.html">quicr::QuicStreamMetrics</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Metrics produced by a single QUIC stream over one sample period.  <a href="structquicr_1_1QuicStreamMetrics.html#details">More...</a><br /></td></tr>
+<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1QuicStreamTxMetrics.html">quicr::QuicStreamTxMetrics</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Transmit metrics container for a set of QUIC streams.  <a href="structquicr_1_1QuicStreamTxMetrics.html#details">More...</a><br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1QuicDatagramMetrics.html">quicr::QuicDatagramMetrics</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Metrics for a connection's datagram channel.  <a href="structquicr_1_1QuicDatagramMetrics.html#details">More...</a><br /></td></tr>
-<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1QuicMetricsSample.html">quicr::QuicMetricsSample</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">One sample period's metrics for a connection and the streams on it.  <a href="structquicr_1_1QuicMetricsSample.html#details">More...</a><br /></td></tr>
-<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1QuicMetricsSample_1_1Stream.html">quicr::QuicMetricsSample::Stream</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">A single stream's part of the period.  <a href="structquicr_1_1QuicMetricsSample_1_1Stream.html#details">More...</a><br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1ConnectionMetrics.html">quicr::ConnectionMetrics</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Application-facing metrics for one connection sample period.  <a href="structquicr_1_1ConnectionMetrics.html#details">More...</a><br /></td></tr>

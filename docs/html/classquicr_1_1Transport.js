@@ -7,7 +7,7 @@ var classquicr_1_1Transport =
     [ "CloseWebTransportSession", "classquicr_1_1Transport.html#ae95f2cceee4b4df24ed4eb4669baa10d", null ],
     [ "Connect", "classquicr_1_1Transport.html#a669c0adecc6679e44a1d7e8fe57799e1", null ],
     [ "CreateControlStream", "classquicr_1_1Transport.html#a3e196d770cb26145aded207d39858f27", null ],
-    [ "CreateDataStream", "classquicr_1_1Transport.html#a40565ba1ead7c64244eb3720b5e4deaf", null ],
+    [ "CreateDataStream", "classquicr_1_1Transport.html#a6b5fdbe7d69e95ce1ccb3d2b5f964878", null ],
     [ "CreateRequestStream", "classquicr_1_1Transport.html#ad39bed1b75a6ca7854636ecb51ef4cc0", null ],
     [ "Dequeue", "classquicr_1_1Transport.html#a0fe0a833620707111ac7643c48901a6e", null ],
     [ "DrainWebTransportSession", "classquicr_1_1Transport.html#a17563a2afce6aaf9733affa6ba4aa610", null ],

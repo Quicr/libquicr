@@ -86,7 +86,6 @@ $(document).ready(function(){initNavTree('classquicr_1_1PublishFetchHandler.html
 <a href="#pub-types">Public Types</a> &#124;
 <a href="#pub-methods">Public Member Functions</a> &#124;
 <a href="#pub-static-methods">Static Public Member Functions</a> &#124;
-<a href="#pub-attribs">Public Attributes</a> &#124;
 <a href="#pro-methods">Protected Member Functions</a> &#124;
 <a href="#pro-attribs">Protected Attributes</a> &#124;
 <a href="classquicr_1_1PublishFetchHandler-members.html">List of all members</a>  </div>
@@ -273,12 +272,6 @@ Static Public Member Functions</h2></td></tr>
 <tr class="memitem:a2e8f5bb12fae6b551999cfbca1ba2551"><td class="memItemLeft" align="right" valign="top">static std::shared_ptr&lt; <a class="el" href="classquicr_1_1PublishTrackHandler.html">PublishTrackHandler</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1PublishTrackHandler.html#a2e8f5bb12fae6b551999cfbca1ba2551">Create</a> (const <a class="el" href="structquicr_1_1FullTrackName.html">FullTrackName</a> &amp;full_track_name, <a class="el" href="namespacequicr.html#a6ed1924889228666b8db0a93bf260048">TrackMode</a> track_mode, uint8_t publisher_priority, uint8_t publish_object_priority, uint32_t default_ttl, <a class="el" href="structquicr_1_1messages_1_1Location.html">messages::Location</a> largest_location)</td></tr>
 <tr class="memdesc:a2e8f5bb12fae6b551999cfbca1ba2551"><td class="mdescLeft">&#160;</td><td class="mdescRight">Create a shared Publish track handler.  <a href="classquicr_1_1PublishTrackHandler.html#a2e8f5bb12fae6b551999cfbca1ba2551">More...</a><br /></td></tr>
 <tr class="separator:a2e8f5bb12fae6b551999cfbca1ba2551"><td class="memSeparator" colspan="2">&#160;</td></tr>
-</table><table class="memberdecls">
-<tr class="heading"><td colspan="2"><h2 class="groupheader"><a name="pub-attribs"></a>
-Public Attributes</h2></td></tr>
-<tr class="memitem:af79af534e92140d0b5a98fb84c60a199"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structquicr_1_1PublishTrackMetrics.html">PublishTrackMetrics</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1PublishTrackHandler.html#af79af534e92140d0b5a98fb84c60a199">publish_track_metrics_</a></td></tr>
-<tr class="memdesc:af79af534e92140d0b5a98fb84c60a199"><td class="mdescLeft">&#160;</td><td class="mdescRight">Publish metrics for the track.  <a href="classquicr_1_1PublishTrackHandler.html#af79af534e92140d0b5a98fb84c60a199">More...</a><br /></td></tr>
-<tr class="separator:af79af534e92140d0b5a98fb84c60a199"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a name="pro-methods"></a>
 Protected Member Functions</h2></td></tr>
@@ -2097,31 +2090,6 @@ template&lt;typename T &gt; </div>
 </div><div class="memdoc">
 
 <p>Atomic publication state; does not synchronize the remaining fields. </p>
-
-</div>
-</div>
-<a id="af79af534e92140d0b5a98fb84c60a199"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#af79af534e92140d0b5a98fb84c60a199">&#9670;&nbsp;</a></span>publish_track_metrics_</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname"><a class="el" href="structquicr_1_1PublishTrackMetrics.html">PublishTrackMetrics</a> quicr::PublishTrackHandler::publish_track_metrics_</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">inherited</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Publish metrics for the track. </p>
-<p>Public live counters updated by publication and session metrics processing. Byte/object counters increase when an object passes state checks, before enqueue success; forwarded bytes increase before the request-ID check. Rejected states increment <code>objects_dropped_not_ok</code>; missing request IDs and later encoding/enqueue failures do not. Counters are cumulative except the QUIC min/max/average aggregates cleared after sampling. Unsynchronized application writes race with library updates. </p>
 
 </div>
 </div>

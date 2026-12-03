@@ -2,10 +2,8 @@ var metrics_8h =
 [
     [ "MinMaxAvg", "structquicr_1_1MinMaxAvg.html", "structquicr_1_1MinMaxAvg" ],
     [ "QuicConnectionMetrics", "structquicr_1_1QuicConnectionMetrics.html", "structquicr_1_1QuicConnectionMetrics" ],
-    [ "QuicStreamMetrics", "structquicr_1_1QuicStreamMetrics.html", "structquicr_1_1QuicStreamMetrics" ],
+    [ "QuicStreamTxMetrics", "structquicr_1_1QuicStreamTxMetrics.html", "structquicr_1_1QuicStreamTxMetrics" ],
     [ "QuicDatagramMetrics", "structquicr_1_1QuicDatagramMetrics.html", "structquicr_1_1QuicDatagramMetrics" ],
-    [ "QuicMetricsSample", "structquicr_1_1QuicMetricsSample.html", "structquicr_1_1QuicMetricsSample" ],
-    [ "Stream", "structquicr_1_1QuicMetricsSample_1_1Stream.html", "structquicr_1_1QuicMetricsSample_1_1Stream" ],
     [ "ConnectionMetrics", "structquicr_1_1ConnectionMetrics.html", "structquicr_1_1ConnectionMetrics" ],
     [ "SubscribeTrackMetrics", "structquicr_1_1SubscribeTrackMetrics.html", "structquicr_1_1SubscribeTrackMetrics" ],
     [ "PublishTrackMetrics", "structquicr_1_1PublishTrackMetrics.html", "structquicr_1_1PublishTrackMetrics" ],

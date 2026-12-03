@@ -91,7 +91,7 @@ $(document).ready(function(){initNavTree('classquicr_1_1Connection.html',''); in
 <a href="#pro-attribs">Protected Attributes</a> &#124;
 <a href="classquicr_1_1Connection-members.html">List of all members</a>  </div>
   <div class="headertitle">
-<div class="title">quicr::Connection Class Reference<span class="mlabels"><span class="mlabel">abstract</span></span></div>  </div>
+<div class="title">quicr::Connection Class Reference</div>  </div>
 </div><!--header-->
 <div class="contents">
 
@@ -157,12 +157,6 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:ac65a9966d34116a98ee383d4fb107cf3"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Connection.html#ac65a9966d34116a98ee383d4fb107cf3">SetDelegate</a> (const std::shared_ptr&lt; <a class="el" href="classquicr_1_1Connection_1_1Delegate.html">Delegate</a> &gt; &amp;session)</td></tr>
 <tr class="memdesc:ac65a9966d34116a98ee383d4fb107cf3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Replace the non-owning callback delegate.  <a href="classquicr_1_1Connection.html#ac65a9966d34116a98ee383d4fb107cf3">More...</a><br /></td></tr>
 <tr class="separator:ac65a9966d34116a98ee383d4fb107cf3"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a602012ad7fcec32c7c1c7aab072728a6"><td class="memItemLeft" align="right" valign="top">virtual <a class="el" href="structquicr_1_1QuicMetricsSample.html">QuicMetricsSample</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Connection.html#a602012ad7fcec32c7c1c7aab072728a6">TakeMetricsSample</a> ()=0</td></tr>
-<tr class="memdesc:a602012ad7fcec32c7c1c7aab072728a6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Close the sample period, taking its metrics off the connection.  <a href="classquicr_1_1Connection.html#a602012ad7fcec32c7c1c7aab072728a6">More...</a><br /></td></tr>
-<tr class="separator:a602012ad7fcec32c7c1c7aab072728a6"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a865b001b75b9d55af3fe72a192c7b3ef"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Connection.html#a865b001b75b9d55af3fe72a192c7b3ef">ReportMetricsSample</a> (const MetricsTimeStamp &amp;sample_time, const <a class="el" href="structquicr_1_1QuicMetricsSample.html">QuicMetricsSample</a> &amp;sample)=0</td></tr>
-<tr class="memdesc:a865b001b75b9d55af3fe72a192c7b3ef"><td class="mdescLeft">&#160;</td><td class="mdescRight">Report a taken sample to the delegate.  <a href="classquicr_1_1Connection.html#a865b001b75b9d55af3fe72a192c7b3ef">More...</a><br /></td></tr>
-<tr class="separator:a865b001b75b9d55af3fe72a192c7b3ef"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ab8676e649b304838f96b65efdf71e389"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Connection.html#ab8676e649b304838f96b65efdf71e389">OnStatusChanged</a> (<a class="el" href="classquicr_1_1Connection.html#a6e7ef2f367e7272a78ef606594851273">Status</a> status)</td></tr>
 <tr class="memdesc:ab8676e649b304838f96b65efdf71e389"><td class="mdescLeft">&#160;</td><td class="mdescRight">Event notification for connection status changes.  <a href="classquicr_1_1Connection.html#ab8676e649b304838f96b65efdf71e389">More...</a><br /></td></tr>
 <tr class="separator:ab8676e649b304838f96b65efdf71e389"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -175,6 +169,9 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:ae47f007cae4880c0cdf868ed23b0a7da"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Connection.html#ae47f007cae4880c0cdf868ed23b0a7da">OnStreamClosed</a> (const std::shared_ptr&lt; Stream &gt; &amp;stream, <a class="el" href="namespacequicr.html#a76a22ba36529ce9735bc6d8c5eae4954">StreamClosedFlag</a> flag)</td></tr>
 <tr class="memdesc:ae47f007cae4880c0cdf868ed23b0a7da"><td class="mdescLeft">&#160;</td><td class="mdescRight">Callback notification that a stream has been closed by either FIN or RST.  <a href="classquicr_1_1Connection.html#ae47f007cae4880c0cdf868ed23b0a7da">More...</a><br /></td></tr>
 <tr class="separator:ae47f007cae4880c0cdf868ed23b0a7da"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aa4736915cb354412a098045a3a9c107f"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Connection.html#aa4736915cb354412a098045a3a9c107f">OnMetricsSampled</a> (MetricsTimeStamp sample_time, const <a class="el" href="structquicr_1_1QuicConnectionMetrics.html">QuicConnectionMetrics</a> &amp;<a class="el" href="classquicr_1_1Connection.html#a850d0440bf0a2f6919c67e3af9c02626">metrics</a>)</td></tr>
+<tr class="memdesc:aa4736915cb354412a098045a3a9c107f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Callback notification that the connection's metrics have been sampled.  <a href="classquicr_1_1Connection.html#aa4736915cb354412a098045a3a9c107f">More...</a><br /></td></tr>
+<tr class="separator:aa4736915cb354412a098045a3a9c107f"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a92e23814009d5720b8b7df76b8d72d40"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Connection.html#a92e23814009d5720b8b7df76b8d72d40">RecordSetupSent</a> ()</td></tr>
 <tr class="separator:a92e23814009d5720b8b7df76b8d72d40"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aab1835591ea407a3ad42c6113d310031"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Connection.html#aab1835591ea407a3ad42c6113d310031">RecordSetupReceived</a> ()</td></tr>
@@ -554,6 +551,51 @@ Protected Attributes</h2></td></tr>
 
 </div>
 </div>
+<a id="aa4736915cb354412a098045a3a9c107f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa4736915cb354412a098045a3a9c107f">&#9670;&nbsp;</a></span>OnMetricsSampled()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual void quicr::Connection::OnMetricsSampled </td>
+          <td>(</td>
+          <td class="paramtype">MetricsTimeStamp&#160;</td>
+          <td class="paramname"><em>sample_time</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="structquicr_1_1QuicConnectionMetrics.html">QuicConnectionMetrics</a> &amp;&#160;</td>
+          <td class="paramname"><em>metrics</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Callback notification that the connection's metrics have been sampled. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">sample_time</td><td>Time the sample was taken. </td></tr>
+    <tr><td class="paramname">metrics</td><td><a class="el" href="classquicr_1_1Connection.html" title="Transport-independent state and callback dispatch for one connection.">Connection</a> metrics for the sample period. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
 <a id="a22c600efd5a9c35319c79514dfeea23b"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a22c600efd5a9c35319c79514dfeea23b">&#9670;&nbsp;</a></span>OnRecvDgram()</h2>
 
@@ -730,52 +772,6 @@ Protected Attributes</h2></td></tr>
 
 </div>
 </div>
-<a id="a865b001b75b9d55af3fe72a192c7b3ef"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a865b001b75b9d55af3fe72a192c7b3ef">&#9670;&nbsp;</a></span>ReportMetricsSample()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">virtual void quicr::Connection::ReportMetricsSample </td>
-          <td>(</td>
-          <td class="paramtype">const MetricsTimeStamp &amp;&#160;</td>
-          <td class="paramname"><em>sample_time</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">const <a class="el" href="structquicr_1_1QuicMetricsSample.html">QuicMetricsSample</a> &amp;&#160;</td>
-          <td class="paramname"><em>sample</em>&#160;</td>
-        </tr>
-        <tr>
-          <td></td>
-          <td>)</td>
-          <td></td><td></td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">pure virtual</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Report a taken sample to the delegate. </p>
-<p>Separate from taking it so the reporting can be handed to the delegate's thread without leaving the counters exposed to it.</p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">sample_time</td><td>Wall-clock time associated with the sample. </td></tr>
-    <tr><td class="paramname">sample</td><td>Metrics previously returned by <code>TakeMetricsSample</code>. </td></tr>
-  </table>
-  </dd>
-</dl>
-
-</div>
-</div>
 <a id="ac65a9966d34116a98ee383d4fb107cf3"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ac65a9966d34116a98ee383d4fb107cf3">&#9670;&nbsp;</a></span>SetDelegate()</h2>
 
@@ -881,35 +877,6 @@ Protected Attributes</h2></td></tr>
         </tr>
       </table>
 </div><div class="memdoc">
-
-</div>
-</div>
-<a id="a602012ad7fcec32c7c1c7aab072728a6"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a602012ad7fcec32c7c1c7aab072728a6">&#9670;&nbsp;</a></span>TakeMetricsSample()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">virtual <a class="el" href="structquicr_1_1QuicMetricsSample.html">QuicMetricsSample</a> quicr::Connection::TakeMetricsSample </td>
-          <td>(</td>
-          <td class="paramname"></td><td>)</td>
-          <td></td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">pure virtual</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Close the sample period, taking its metrics off the connection. </p>
-<dl class="section warning"><dt>Warning</dt><dd>Must be called with whatever excludes the threads that write those counters, since it resets them; see <code>PicoQuicTransport::EmitMetrics</code> for the transport's. </dd></dl>
-<dl class="section return"><dt>Returns</dt><dd>Metrics removed from the connection and its streams for the completed period. </dd></dl>
 
 </div>
 </div>

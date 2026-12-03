@@ -124,9 +124,6 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:ab684cf98c3d2e29f12e6705067b98c83"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Connection_1_1Delegate.html#ab684cf98c3d2e29f12e6705067b98c83">OnConnectionMetricsSampled</a> (const std::shared_ptr&lt; <a class="el" href="classquicr_1_1Connection.html">Connection</a> &gt; &amp;connection, const MetricsTimeStamp sample_time, const <a class="el" href="structquicr_1_1QuicConnectionMetrics.html">QuicConnectionMetrics</a> &amp;quic_connection_metrics)=0</td></tr>
 <tr class="memdesc:ab684cf98c3d2e29f12e6705067b98c83"><td class="mdescLeft">&#160;</td><td class="mdescRight">callback notification on connection metrics sampled  <a href="classquicr_1_1Connection_1_1Delegate.html#ab684cf98c3d2e29f12e6705067b98c83">More...</a><br /></td></tr>
 <tr class="separator:ab684cf98c3d2e29f12e6705067b98c83"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a133c4590da21df7b473af6c445f54f06"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Connection_1_1Delegate.html#a133c4590da21df7b473af6c445f54f06">OnStreamMetricsStampled</a> (const std::shared_ptr&lt; <a class="el" href="classquicr_1_1Connection.html">Connection</a> &gt; &amp;connection, const MetricsTimeStamp sample_time, std::uint64_t stream_id, const <a class="el" href="structquicr_1_1QuicStreamMetrics.html">QuicStreamMetrics</a> &amp;quic_stream_metrics, bool is_final)=0</td></tr>
-<tr class="memdesc:a133c4590da21df7b473af6c445f54f06"><td class="mdescLeft">&#160;</td><td class="mdescRight">callback notification on stream metrics sampled  <a href="classquicr_1_1Connection_1_1Delegate.html#a133c4590da21df7b473af6c445f54f06">More...</a><br /></td></tr>
-<tr class="separator:a133c4590da21df7b473af6c445f54f06"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Async Callback API on the transport. </p>
@@ -366,74 +363,6 @@ Public Member Functions</h2></td></tr>
 </dl>
 
 <p>Implemented in <a class="el" href="classquicr_1_1Session.html#a49226744518ae975e3b25d61c3f0119f">quicr::Session</a>.</p>
-
-</div>
-</div>
-<a id="a133c4590da21df7b473af6c445f54f06"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a133c4590da21df7b473af6c445f54f06">&#9670;&nbsp;</a></span>OnStreamMetricsStampled()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">virtual void quicr::Connection::Delegate::OnStreamMetricsStampled </td>
-          <td>(</td>
-          <td class="paramtype">const std::shared_ptr&lt; <a class="el" href="classquicr_1_1Connection.html">Connection</a> &gt; &amp;&#160;</td>
-          <td class="paramname"><em>connection</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">const MetricsTimeStamp&#160;</td>
-          <td class="paramname"><em>sample_time</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">std::uint64_t&#160;</td>
-          <td class="paramname"><em>stream_id</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">const <a class="el" href="structquicr_1_1QuicStreamMetrics.html">QuicStreamMetrics</a> &amp;&#160;</td>
-          <td class="paramname"><em>quic_stream_metrics</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">bool&#160;</td>
-          <td class="paramname"><em>is_final</em>&#160;</td>
-        </tr>
-        <tr>
-          <td></td>
-          <td>)</td>
-          <td></td><td></td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">pure virtual</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>callback notification on stream metrics sampled </p>
-<p>Called once per stream per sample period, before <code>OnConnectionMetricsSampled</code> for the same period. A track carried by several streams therefore accumulates several of these before its period is complete. A stream that closed during the period reports once more, so one that came and went between two samples still counts towards its track.</p>
-<dl class="section note"><dt>Note</dt><dd>Every value covers the period alone, so a running total simply adds each one.</dd></dl>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">connection</td><td><a class="el" href="classquicr_1_1Connection.html" title="Transport-independent state and callback dispatch for one connection.">Connection</a> the stream belongs to </td></tr>
-    <tr><td class="paramname">sample_time</td><td>Sample time in microseconds </td></tr>
-    <tr><td class="paramname">stream_id</td><td>Stream the metrics belong to </td></tr>
-    <tr><td class="paramname">quic_stream_metrics</td><td>Stream metrics for sample period </td></tr>
-    <tr><td class="paramname">is_final</td><td>Last report for this stream; it no longer exists </td></tr>
-  </table>
-  </dd>
-</dl>
 
 </div>
 </div>

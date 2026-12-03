@@ -137,9 +137,9 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a17563a2afce6aaf9733affa6ba4aa610"><td class="memItemLeft" align="right" valign="top">virtual int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Transport.html#a17563a2afce6aaf9733affa6ba4aa610">DrainWebTransportSession</a> (const std::shared_ptr&lt; <a class="el" href="classquicr_1_1Connection.html">Connection</a> &gt; &amp;connection)=0</td></tr>
 <tr class="memdesc:a17563a2afce6aaf9733affa6ba4aa610"><td class="mdescLeft">&#160;</td><td class="mdescRight">Drain a WebTransport session gracefully.  <a href="classquicr_1_1Transport.html#a17563a2afce6aaf9733affa6ba4aa610">More...</a><br /></td></tr>
 <tr class="separator:a17563a2afce6aaf9733affa6ba4aa610"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a40565ba1ead7c64244eb3720b5e4deaf"><td class="memItemLeft" align="right" valign="top">virtual std::shared_ptr&lt; Stream &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Transport.html#a40565ba1ead7c64244eb3720b5e4deaf">CreateDataStream</a> (const std::shared_ptr&lt; <a class="el" href="classquicr_1_1Connection.html">Connection</a> &gt; &amp;connection, uint8_t priority)=0</td></tr>
-<tr class="memdesc:a40565ba1ead7c64244eb3720b5e4deaf"><td class="mdescLeft">&#160;</td><td class="mdescRight">Create a unidirectional stream to publish objects on.  <a href="classquicr_1_1Transport.html#a40565ba1ead7c64244eb3720b5e4deaf">More...</a><br /></td></tr>
-<tr class="separator:a40565ba1ead7c64244eb3720b5e4deaf"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a6b5fdbe7d69e95ce1ccb3d2b5f964878"><td class="memItemLeft" align="right" valign="top">virtual std::shared_ptr&lt; Stream &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Transport.html#a6b5fdbe7d69e95ce1ccb3d2b5f964878">CreateDataStream</a> (const std::shared_ptr&lt; <a class="el" href="classquicr_1_1Connection.html">Connection</a> &gt; &amp;connection, uint8_t priority, std::shared_ptr&lt; <a class="el" href="structquicr_1_1QuicStreamTxMetrics.html">QuicStreamTxMetrics</a> &gt; tx_metrics)=0</td></tr>
+<tr class="memdesc:a6b5fdbe7d69e95ce1ccb3d2b5f964878"><td class="mdescLeft">&#160;</td><td class="mdescRight">Create a unidirectional stream to publish objects on.  <a href="classquicr_1_1Transport.html#a6b5fdbe7d69e95ce1ccb3d2b5f964878">More...</a><br /></td></tr>
+<tr class="separator:a6b5fdbe7d69e95ce1ccb3d2b5f964878"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a3e196d770cb26145aded207d39858f27"><td class="memItemLeft" align="right" valign="top">virtual std::shared_ptr&lt; Stream &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Transport.html#a3e196d770cb26145aded207d39858f27">CreateControlStream</a> (const std::shared_ptr&lt; <a class="el" href="classquicr_1_1Connection.html">Connection</a> &gt; &amp;connection)=0</td></tr>
 <tr class="memdesc:a3e196d770cb26145aded207d39858f27"><td class="mdescLeft">&#160;</td><td class="mdescRight">Create the connection's unidirectional outbound control stream.  <a href="classquicr_1_1Transport.html#a3e196d770cb26145aded207d39858f27">More...</a><br /></td></tr>
 <tr class="separator:a3e196d770cb26145aded207d39858f27"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -418,8 +418,8 @@ Public Attributes</h2></td></tr>
 
 </div>
 </div>
-<a id="a40565ba1ead7c64244eb3720b5e4deaf"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a40565ba1ead7c64244eb3720b5e4deaf">&#9670;&nbsp;</a></span>CreateDataStream()</h2>
+<a id="a6b5fdbe7d69e95ce1ccb3d2b5f964878"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6b5fdbe7d69e95ce1ccb3d2b5f964878">&#9670;&nbsp;</a></span>CreateDataStream()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -437,7 +437,13 @@ Public Attributes</h2></td></tr>
           <td class="paramkey"></td>
           <td></td>
           <td class="paramtype">uint8_t&#160;</td>
-          <td class="paramname"><em>priority</em>&#160;</td>
+          <td class="paramname"><em>priority</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::shared_ptr&lt; <a class="el" href="structquicr_1_1QuicStreamTxMetrics.html">QuicStreamTxMetrics</a> &gt;&#160;</td>
+          <td class="paramname"><em>tx_metrics</em>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -456,7 +462,8 @@ Public Attributes</h2></td></tr>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">connection</td><td>The connection for the stream. </td></tr>
-    <tr><td class="paramname">priority</td><td>Priority of the stream</td></tr>
+    <tr><td class="paramname">priority</td><td>Priority of the stream </td></tr>
+    <tr><td class="paramname">tx_metrics</td><td>Metrics container the stream records into.</td></tr>
   </table>
   </dd>
 </dl>

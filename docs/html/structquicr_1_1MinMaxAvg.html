@@ -104,9 +104,6 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:ad3c0f78cd86d6d1784d6df9c06c27e63"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1MinMaxAvg.html#ad3c0f78cd86d6d1784d6df9c06c27e63">AddValue</a> (const uint64_t value)</td></tr>
 <tr class="memdesc:ad3c0f78cd86d6d1784d6df9c06c27e63"><td class="mdescLeft">&#160;</td><td class="mdescRight">Add value to period.  <a href="structquicr_1_1MinMaxAvg.html#ad3c0f78cd86d6d1784d6df9c06c27e63">More...</a><br /></td></tr>
 <tr class="separator:ad3c0f78cd86d6d1784d6df9c06c27e63"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:aace6d7b903de691c9e3f27140dfb8956"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1MinMaxAvg.html#aace6d7b903de691c9e3f27140dfb8956">Merge</a> (const <a class="el" href="structquicr_1_1MinMaxAvg.html">MinMaxAvg</a> &amp;other)</td></tr>
-<tr class="memdesc:aace6d7b903de691c9e3f27140dfb8956"><td class="mdescLeft">&#160;</td><td class="mdescRight">Fold another period's values into this one.  <a href="structquicr_1_1MinMaxAvg.html#aace6d7b903de691c9e3f27140dfb8956">More...</a><br /></td></tr>
-<tr class="separator:aace6d7b903de691c9e3f27140dfb8956"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aa2ad23442ebc50986270268ca1204482"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1MinMaxAvg.html#aa2ad23442ebc50986270268ca1204482">Clear</a> ()</td></tr>
 <tr class="memdesc:aa2ad23442ebc50986270268ca1204482"><td class="mdescLeft">&#160;</td><td class="mdescRight">Reset every aggregate field to zero.  <a href="structquicr_1_1MinMaxAvg.html#aa2ad23442ebc50986270268ca1204482">More...</a><br /></td></tr>
 <tr class="separator:aa2ad23442ebc50986270268ca1204482"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -191,41 +188,6 @@ Public Attributes</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Reset every aggregate field to zero. </p>
-
-</div>
-</div>
-<a id="aace6d7b903de691c9e3f27140dfb8956"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aace6d7b903de691c9e3f27140dfb8956">&#9670;&nbsp;</a></span>Merge()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">void quicr::MinMaxAvg::Merge </td>
-          <td>(</td>
-          <td class="paramtype">const <a class="el" href="structquicr_1_1MinMaxAvg.html">MinMaxAvg</a> &amp;&#160;</td>
-          <td class="paramname"><em>other</em></td><td>)</td>
-          <td></td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">inline</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Fold another period's values into this one. </p>
-<p>Used to report a quantity that several producers contribute to, without having them share a counter.</p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">other</td><td>Aggregate values to add to this period. </td></tr>
-  </table>
-  </dd>
-</dl>
 
 </div>
 </div>
