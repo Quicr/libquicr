@@ -211,7 +211,7 @@ namespace quicr {
             throw std::invalid_argument("Request and handler cannot be null");
         }
 
-        if (FindRequestForHandler(*handler)) {
+        if (handler->GetRequest()) {
             throw std::logic_error("Request handler is already bound");
         }
 
@@ -228,28 +228,6 @@ namespace quicr {
     {
         const auto request = requests.find(key);
         return request == requests.end() ? nullptr : request->second;
-    }
-
-    std::shared_ptr<Request> Session::FindRequestForHandler(const TrackHandler& handler) const
-    {
-        const auto& bound_request = handler.GetRequest();
-        const auto bound_stream = bound_request ? bound_request->GetStream() : nullptr;
-        if (!bound_stream) {
-            return nullptr;
-        }
-
-        const auto request = FindRequest({ bound_stream->GetConnectionID(), bound_request->request_id });
-        if (request != bound_request) {
-            return nullptr;
-        }
-
-        const auto is_bound =
-          std::ranges::any_of(request->handlers, [&](const auto& bound) { return bound.get() == &handler; });
-        if (!is_bound) {
-            return nullptr;
-        }
-
-        return request;
     }
 
     std::shared_ptr<Request> Session::FindResponseRequest(const Connection& connection, std::uint64_t request_id)
@@ -1048,9 +1026,8 @@ namespace quicr {
         std::shared_ptr<Stream> stream;
         {
             std::lock_guard _(state_mutex_);
-            if (const auto request = FindRequestForHandler(*handler)) {
+            if (const auto request = handler->GetRequest(); RemoveRequest(request)) {
                 stream = request->GetStream();
-                RemoveRequest(request);
             }
         }
 
@@ -1208,21 +1185,13 @@ namespace quicr {
             return;
         }
 
-        const auto& bound_request = handler->GetRequest();
-        const auto request_id = bound_request ? std::optional{ bound_request->request_id } : std::nullopt;
+        const auto bound_request = handler->GetRequest();
         const auto request_stream = bound_request ? bound_request->GetStream() : nullptr;
         {
             std::lock_guard lock(state_mutex_);
-            if (!request_id) {
+            if (!RemoveRequest(bound_request)) {
                 return;
             }
-
-            const auto request = FindRequestForHandler(*handler);
-            if (!request) {
-                return;
-            }
-
-            RemoveRequest(request);
         }
 
         if (request_stream) {
@@ -1429,9 +1398,7 @@ namespace quicr {
             const auto& request = handler.GetRequest();
             const auto request_stream = request ? request->GetStream() : nullptr;
             const auto connection = request_stream ? request_stream->GetConnection() : nullptr;
-            if (const auto request = FindRequestForHandler(handler)) {
-                RemoveRequest(request);
-            }
+            RemoveRequest(request);
 
             if (handler.GetReceivedTrackAlias().has_value()) {
                 sub_by_recv_track_alias.erase(
@@ -1463,7 +1430,7 @@ namespace quicr {
                 recv_req_id.erase(request_id);
                 is_pub_ns = true;
             } else {
-                const auto request = FindRequest({ stream->GetConnectionID(), request_id });
+                const auto request = stream->request_.lock();
                 if (!request) {
                     QUICR_LOGGER_DEBUG(logger_,
                                        "Stream closed for unknown request_id conn_id: {} request_id: {}",
@@ -1619,12 +1586,10 @@ namespace quicr {
         std::shared_ptr<Request> removed_request;
         {
             std::lock_guard state_lock(state_mutex_);
-            removed_request = FindRequestForHandler(*track_handler);
-            if (!removed_request) {
+            removed_request = track_handler->GetRequest();
+            if (!RemoveRequest(removed_request)) {
                 return;
             }
-
-            RemoveRequest(removed_request);
         }
 
         {
@@ -1825,9 +1790,7 @@ namespace quicr {
 
         request_by_stream.erase({ request_stream->GetConnectionID(), request_stream->GetStreamId() });
         quic_transport_->CloseStream(request_stream, StreamOperation::kCancel);
-        if (const auto request = FindRequestForHandler(*track_handler)) {
-            RemoveRequest(request);
-        }
+        RemoveRequest(request);
     }
 
     void Session::FetchTrack(std::shared_ptr<FetchTrackHandler> track_handler)
@@ -1887,9 +1850,7 @@ namespace quicr {
             return;
         }
 
-        if (const auto request = FindRequestForHandler(*track_handler)) {
-            RemoveRequest(request);
-        }
+        RemoveRequest(request);
 
         if (track_handler->GetStatus() == FetchTrackHandler::Status::kDoneByFin ||
             track_handler->GetStatus() == FetchTrackHandler::Status::kDoneByReset) {
@@ -3705,8 +3666,7 @@ namespace quicr {
             }
 
             const auto& request_stream = req_it->second.stream;
-            const RequestKey request_key{ request_stream->GetConnectionID(), request_id };
-            if (auto request = FindRequest(request_key)) {
+            if (auto request = request_stream->request_.lock()) {
                 if (request->type != Request::Type::kSubscribe || request->is_locally_initiated) {
                     throw std::logic_error("Publisher track cannot bind to this request");
                 }
@@ -3754,7 +3714,7 @@ namespace quicr {
             std::lock_guard state_lock(state_mutex_);
 
             auto th = TrackHash(track_handler->GetFullTrackName());
-            const auto request = FindRequestForHandler(*track_handler);
+            const auto request = track_handler->GetRequest();
             const auto request_stream = request ? request->GetStream() : nullptr;
             QUICR_LOGGER_DEBUG(
               logger_,
@@ -4031,7 +3991,7 @@ namespace quicr {
 
                     {
                         std::lock_guard lock(state_mutex_);
-                        if (const auto old_request = FindRequestForHandler(*ptd)) {
+                        if (const auto old_request = ptd->GetRequest()) {
                             RemoveRequest(old_request);
                         }
                         const auto request = std::make_shared<Request>(Request{
@@ -4185,7 +4145,7 @@ namespace quicr {
                 std::shared_ptr<TrackHandler> track_handler;
                 {
                     std::lock_guard lock(state_mutex_);
-                    track_handler = GetRequestHandler(FindRequest({ connection->GetID(), request_id }));
+                    track_handler = GetRequestHandler(stream->request_.lock());
                 }
 
                 if (!track_handler) {
@@ -4252,7 +4212,7 @@ namespace quicr {
                     };
                     {
                         std::lock_guard lock(state_mutex_);
-                        if (const auto request = FindRequestForHandler(*status_handler)) {
+                        if (const auto request = status_handler->GetRequest()) {
                             RemoveRequest(request);
                         }
                     }
@@ -4322,7 +4282,7 @@ namespace quicr {
                 std::shared_ptr<TrackHandler> handler;
                 {
                     std::lock_guard lock(state_mutex_);
-                    handler = GetRequestHandler(FindRequest({ connection->GetID(), *stream_request_id }));
+                    handler = GetRequestHandler(stream->request_.lock());
                 }
 
                 if (!handler) {
@@ -4420,7 +4380,7 @@ namespace quicr {
                 if (auto status_handler = track_handler ? track_handler->Get<TrackStatusHandler>() : nullptr) {
                     {
                         std::lock_guard lock(state_mutex_);
-                        if (const auto request = FindRequestForHandler(*status_handler)) {
+                        if (const auto request = status_handler->GetRequest()) {
                             RemoveRequest(request);
                         }
                     }
@@ -4567,7 +4527,7 @@ namespace quicr {
                           std::shared_ptr<TrackHandler> handler;
                           {
                               std::lock_guard lock(self->state_mutex_);
-                              handler = GetRequestHandler(self->FindRequest({ stream->GetConnectionID(), request_id }));
+                              handler = GetRequestHandler(stream->request_.lock());
                           }
 
                           if (handler) {
@@ -4716,7 +4676,7 @@ namespace quicr {
                 std::shared_ptr<TrackHandler> request_handler;
                 {
                     std::lock_guard lock(state_mutex_);
-                    request_handler = GetRequestHandler(FindRequest({ connection->GetID(), *stream_request_id }));
+                    request_handler = GetRequestHandler(stream->request_.lock());
                 }
 
                 if (!request_handler) {
@@ -4743,7 +4703,7 @@ namespace quicr {
                     std::shared_ptr<TrackHandler> request_handler;
                     {
                         std::lock_guard lock(state_mutex_);
-                        request_handler = GetRequestHandler(FindRequest({ connection->GetID(), *stream_request_id }));
+                        request_handler = GetRequestHandler(stream->request_.lock());
                     }
 
                     if (!request_handler) {
@@ -4790,7 +4750,7 @@ namespace quicr {
                 std::shared_ptr<TrackHandler> track_handler;
                 {
                     std::lock_guard lock(state_mutex_);
-                    track_handler = GetRequestHandler(FindRequest({ connection->GetID(), *request_id }));
+                    track_handler = GetRequestHandler(stream->request_.lock());
                 }
 
                 if (!track_handler) {
@@ -4852,7 +4812,7 @@ namespace quicr {
                 std::shared_ptr<TrackHandler> track_handler;
                 {
                     std::lock_guard lock(state_mutex_);
-                    track_handler = GetRequestHandler(FindRequest({ connection->GetID(), request_id }));
+                    track_handler = GetRequestHandler(stream->request_.lock());
                 }
 
                 if (!track_handler) {
@@ -5175,7 +5135,7 @@ namespace quicr {
 
                               try {
                                   std::lock_guard lock(self->state_mutex_);
-                                  auto request = self->FindRequest({ stream->GetConnectionID(), request_id });
+                                  auto request = stream->request_.lock();
                                   const bool created_request = !request;
                                   bool bound_handler = false;
                                   try {
@@ -5240,7 +5200,7 @@ namespace quicr {
                     std::vector<std::shared_ptr<TrackHandler>> handlers;
                     {
                         std::lock_guard lock(state_mutex_);
-                        if (const auto request = FindRequest({ connection->GetID(), request_id })) {
+                        if (const auto request = stream->request_.lock()) {
                             handlers = request->handlers;
                         }
                     }
@@ -5293,7 +5253,7 @@ namespace quicr {
                               }
 
                               std::lock_guard lock(self->state_mutex_);
-                              const auto request = self->FindRequest({ stream->GetConnectionID(), request_id });
+                              const auto request = stream->request_.lock();
                               const auto request_stream = request ? request->GetStream() : nullptr;
                               if (request_stream != stream || !stream->IsOpen()) {
                                   QUICR_LOGGER_DEBUG(self->logger_,

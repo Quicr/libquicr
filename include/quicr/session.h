@@ -740,8 +740,6 @@ namespace quicr {
 
         std::shared_ptr<Request> FindRequest(const RequestKey& key) const QUICR_REQUIRES(state_mutex_);
 
-        std::shared_ptr<Request> FindRequestForHandler(const TrackHandler& handler) const QUICR_REQUIRES(state_mutex_);
-
         std::shared_ptr<Request> FindResponseRequest(const Connection& connection, std::uint64_t request_id)
           QUICR_REQUIRES(state_mutex_);
 
