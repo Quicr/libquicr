@@ -376,15 +376,40 @@ class DeferredPublishCallbacks : public quicr::Session::ClientCallbacks
     using PublishReply = quicr::Reply<const quicr::PublishResponse, quicr::PublishErrorCode>;
 
     PublishReply PublishReceived(const std::shared_ptr<quicr::Session>&,
-                                 const quicr::RequestInfo&,
-                                 const quicr::PublishAttributes&,
+                                 const quicr::RequestInfo& request,
+                                 const quicr::PublishAttributes& attributes,
                                  std::weak_ptr<quicr::SubscribeNamespaceHandler>) override
     {
+        publish_request = request;
+        publish_attributes.emplace(attributes);
         return PublishReply::Defer(
           [this](PublishReply::CompletionType&& complete) { publish_completion = std::move(complete); });
     }
 
+    std::optional<quicr::RequestInfo> publish_request;
+    std::optional<quicr::PublishAttributes> publish_attributes;
     PublishReply::CompletionType publish_completion;
+};
+
+class BindingPublishCallbacks : public quicr::Session::ClientCallbacks
+{
+  public:
+    quicr::Reply<const quicr::PublishResponse, quicr::PublishErrorCode> PublishReceived(
+      const std::shared_ptr<quicr::Session>& session,
+      const quicr::RequestInfo& request,
+      const quicr::PublishAttributes& attributes,
+      std::weak_ptr<quicr::SubscribeNamespaceHandler>) override
+    {
+        session->BindSubscriberTrack(request, attributes, handler);
+        bound_request_id = handler->GetRequestId();
+        new_group_requested = handler->RequestNewGroup();
+        return quicr::PublishResponse{};
+    }
+
+    const std::shared_ptr<quicr::SubscribeTrackHandler> handler =
+      quicr::SubscribeTrackHandler::Create({ {}, {} }, 0, std::nullopt);
+    std::optional<std::uint64_t> bound_request_id;
+    bool new_group_requested = false;
 };
 
 class AcceptSubscribeCallbacks : public quicr::Session::ServerCallbacks
@@ -1019,8 +1044,36 @@ TEST_CASE("Deferred PUBLISH acceptance does not restore a closed request")
     REQUIRE(callbacks->publish_completion);
 
     session->GetDefaultConnection()->OnStreamClosed(request_stream, quicr::StreamClosedFlag::kReset);
-    callbacks->publish_completion(quicr::PublishResponse{ {}, handler });
+    session->BindSubscriberTrack(*callbacks->publish_request, *callbacks->publish_attributes, handler);
+    callbacks->publish_completion(quicr::PublishResponse{});
     transport->RunDeferredReplies();
 
     CHECK_FALSE(handler->IsRegistered());
+}
+
+TEST_CASE("A PUBLISH handler bound in its callback can request a new group")
+{
+    auto transport = std::make_shared<TestTransport>();
+    auto callbacks = std::make_shared<BindingPublishCallbacks>();
+    auto session = CreateTestSession(transport, callbacks);
+    const auto request_stream = std::make_shared<TestStream>(0, session->GetDefaultConnection());
+    auto request =
+      quicr::messages::Message{}.PrependType(quicr::messages::ControlMessageType::kPublish).ReserveLength();
+    request.Append(quicr::UintVar(0))
+      .Append(quicr::TrackNamespace{})
+      .Append(quicr::Bytes{})
+      .Append(quicr::UintVar(0))
+      .Append(quicr::messages::Parameters{})
+      .Append(quicr::messages::TrackExtensions{}.Add(quicr::messages::ExtensionType::kDynamicGroups, true));
+    {
+        std::lock_guard lock(request_stream->rx_mutex);
+        request_stream->rx_data.Push(std::span<const uint8_t>(*request.ToBytes()));
+    }
+
+    session->GetDefaultConnection()->OnRecvStream(request_stream);
+
+    CHECK(callbacks->handler->IsRegistered());
+    REQUIRE(callbacks->bound_request_id.has_value());
+    CHECK_EQ(*callbacks->bound_request_id, 0);
+    CHECK(callbacks->new_group_requested);
 }

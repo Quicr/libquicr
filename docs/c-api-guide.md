@@ -182,8 +182,8 @@ subscribe handler with `quicr_publish_response_create()`, optionally configure
 priority, order, filter, forwarding, timeouts, or new-group request ID, and
 pass it to `quicr_reply_accept_publish()`. The library does not take ownership.
 Destroy it after the callback returns. Keep the subscribe handler alive until
-the callback returns so native adoption can complete; destroying it earlier
-invalidates acceptance. After adoption, destroying it synchronously stops
+the callback returns, when the library binds it to the publish; destroying it
+earlier invalidates acceptance. Once bound, destroying it synchronously stops
 callbacks and detaches it from the session.
 
 C reply callbacks and responders are synchronous. The C API does not expose the C++

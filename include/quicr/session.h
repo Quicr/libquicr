@@ -237,6 +237,19 @@ namespace quicr {
         void UnsubscribeTrack(const std::shared_ptr<SubscribeTrackHandler>& track_handler);
 
         /**
+         * @brief Bind a subscribe track handler to a received publish
+         *
+         * @details Call from `Callbacks::PublishReceived`.
+         * @param request Identifier of the received publish.
+         * @param publish_attributes Attributes of the received publish.
+         * @param track_handler Handler to receive the publication's objects.
+         * @pre @p track_handler must not be null.
+         */
+        void BindSubscriberTrack(const RequestInfo& request,
+                                 const PublishAttributes& publish_attributes,
+                                 const std::shared_ptr<SubscribeTrackHandler>& track_handler);
+
+        /**
          * @brief Update Subscription to a track
          *
          * @param track_handler Track handler to use for track related functions and callbacks

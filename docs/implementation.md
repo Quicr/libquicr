@@ -224,6 +224,7 @@ sequenceDiagram
     App->>PubSession: PublishTrack(handler)
     PubSession->>PeerSession: PUBLISH on request stream
     PeerSession->>PeerApp: PublishReceived(...)
+    PeerApp->>PeerSession: BindSubscriberTrack(...)
     PeerApp-->>PeerSession: Reply with PublishResponse
     PeerSession-->>PubSession: REQUEST_OK
     PubSession-->>App: handler StatusChanged
@@ -232,8 +233,9 @@ sequenceDiagram
 ```
 
 The PUBLISH request carries the Full Track Name, proposed alias, parameters, and
-track extensions. Acceptance returns a `PublishResponse` and a
-`SubscribeTrackHandler` that receives the publisher's objects.
+track extensions. The application binds a `SubscribeTrackHandler` to receive
+the publisher's objects with `BindSubscriberTrack()`, then accepts by returning
+a `PublishResponse`.
 
 The local publish handler starts in a pending state. `CanPublish()` becomes true
 for `kOk`, `kNewGroupRequested`, and `kSubscriptionUpdated`.
@@ -378,8 +380,9 @@ A typical subscriber-initiated relay flow is:
    subscriber.
 7. Request-stream closure removes the binding.
 
-For publisher-initiated operation, `PublishReceived()` returns a
-`PublishResponse` containing the inbound `SubscribeTrackHandler`. Namespace
+For publisher-initiated operation, `PublishReceived()` binds the inbound
+`SubscribeTrackHandler` with `BindSubscriberTrack()` and returns a
+`PublishResponse`. Namespace
 subscriptions can help an application discover publishers and tracks, but they
 do not replace the relay's application-owned routing registry.
 

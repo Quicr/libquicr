@@ -143,10 +143,6 @@ namespace quicr {
         std::mutex binding_operation_mutex_;
 
       private:
-        virtual bool BeginRequestBinding() noexcept { return true; }
-
-        virtual void EndRequestBinding() noexcept {}
-
         void BindRequest(std::shared_ptr<Request> request);
 
         void UnbindRequest();

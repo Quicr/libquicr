@@ -1225,7 +1225,7 @@ namespace quicr {
         }
 
         if (track_handler->IsPublisherInitiated()) {
-            throw std::logic_error("Publisher-initiated tracks must be added by the PUBLISH callback");
+            throw std::logic_error("Publisher-initiated tracks must be bound with BindSubscriberTrack");
         }
 
         const auto connection = GetDefaultConnection();
@@ -1333,6 +1333,48 @@ namespace quicr {
         std::lock_guard<std::mutex> lock(state_mutex_);
 
         RemoveSubscribeTrack(*track_handler);
+    }
+
+    void Session::BindSubscriberTrack(const RequestInfo& request_info,
+                                      const PublishAttributes& publish_attributes,
+                                      const std::shared_ptr<SubscribeTrackHandler>& track_handler)
+    {
+        if (!track_handler) {
+            throw std::invalid_argument("Handler cannot be null");
+        }
+
+        std::lock_guard _(state_mutex_);
+
+        const auto request = FindRequest({ request_info.connection_id, request_info.request_id });
+        if (!request || !request->GetStream() || request->type != Request::Type::kPublish ||
+            request->is_locally_initiated || !request->handlers.empty()) {
+            QUICR_LOGGER_ERROR(
+              logger_, "Cannot bind PUBLISH without its request stream request_id: {}", request_info.request_id);
+            return;
+        }
+
+        track_handler->SetPublishInitiated();
+        track_handler->SetReceivedTrackAlias(publish_attributes.track_alias);
+        // TODO: This should be set by the subscriber in the callback, but for now its ok.
+        track_handler->SetSubscriberPriority(publish_attributes.publisher_priority);
+        if (publish_attributes.delivery_timeout.has_value()) {
+            track_handler->SetDeliveryTimeout(std::chrono::milliseconds(*publish_attributes.delivery_timeout));
+        }
+        track_handler->SetPublisherDefaultGroupOrder(publish_attributes.default_publisher_group_order);
+        track_handler->SupportNewGroupRequest(publish_attributes.dynamic_groups);
+
+        if (!track_handler->GetTrackAlias().has_value()) {
+            track_handler->SetTrackAlias(TrackHash(track_handler->GetFullTrackName()).track_fullname_hash);
+        }
+
+        track_handler->RegisterSession(GetSharedPtr());
+        try {
+            BindHandlerToRequest(request, track_handler);
+        } catch (...) {
+            track_handler->UnregisterSession(GetSharedPtr());
+            throw;
+        }
+        sub_by_recv_track_alias[{ request_info.connection_id, publish_attributes.track_alias }] = track_handler;
     }
 
     void Session::UpdateTrackSubscription(std::shared_ptr<SubscribeTrackHandler> track_handler)
@@ -4955,59 +4997,6 @@ namespace quicr {
                                 stream, request_id, error_code, 0ms, reason.value_or("unknown"), true, redirect);
 
                               return;
-                          }
-
-                          // A null handler means the application accepted the PUBLISH without retaining
-                          // a subscriber. Publisher-initiated handlers are installed here rather than
-                          // through SubscribeTrack, which only creates locally initiated SUBSCRIBE requests.
-                          if (result->handler) {
-                              const auto& handler = result->handler;
-                              handler->SetPublishInitiated();
-                              handler->SetReceivedTrackAlias(publish.track_alias);
-                              handler->SetSubscriberPriority(publish.publisher_priority);
-                              // TODO: Optional delivery timeout?
-                              const std::uint64_t delivery_timeout_ms = publish.delivery_timeout.value_or(0);
-                              handler->SetDeliveryTimeout(std::chrono::milliseconds(delivery_timeout_ms));
-                              handler->SetPublisherDefaultGroupOrder(publish.default_publisher_group_order);
-                              handler->SupportNewGroupRequest(publish.dynamic_groups);
-
-                              if (!handler->GetTrackAlias().has_value()) {
-                                  handler->SetTrackAlias(TrackHash(handler->GetFullTrackName()).track_fullname_hash);
-                              }
-
-                              handler->RegisterSession(self);
-                              bool request_is_current = true;
-                              try {
-                                  std::lock_guard lock(self->state_mutex_);
-                                  const auto request = stream->request_.lock();
-                                  if (!request || request->GetStream() != stream) {
-                                      request_is_current = false;
-                                  } else {
-                                      if (request->type != Request::Type::kPublish || request->is_locally_initiated) {
-                                          throw std::logic_error("Subscriber track cannot bind to this request");
-                                      }
-
-                                      bool bound_handler = false;
-                                      try {
-                                          self->BindHandlerToRequest(request, handler);
-                                          bound_handler = true;
-                                          self->sub_by_recv_track_alias[{ stream->GetConnectionID(),
-                                                                          publish.track_alias }] = handler;
-                                      } catch (...) {
-                                          if (bound_handler) {
-                                              self->UnbindHandler(request, *handler);
-                                          }
-                                          throw;
-                                      }
-                                  }
-                              } catch (...) {
-                                  handler->UnregisterSession(self);
-                                  throw;
-                              }
-                              if (!request_is_current) {
-                                  handler->UnregisterSession(self);
-                                  return;
-                              }
                           }
 
                           self->SendPublishOk(stream, result->attributes);

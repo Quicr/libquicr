@@ -521,7 +521,7 @@ class MyClient : public quicr::Session::ClientCallbacks
     }
 
     quicr::Reply<const quicr::PublishResponse, quicr::PublishErrorCode> PublishReceived(
-      [[maybe_unused]] const std::shared_ptr<quicr::Session>& session,
+      const std::shared_ptr<quicr::Session>& session,
       const quicr::RequestInfo& request,
       const quicr::PublishAttributes& publish_attributes,
       std::weak_ptr<quicr::SubscribeNamespaceHandler> ns_handler) override
@@ -539,7 +539,8 @@ class MyClient : public quicr::Session::ClientCallbacks
         // Accept the PUBLISH.
         auto handler =
           std::make_shared<MySubscribeTrackHandler>(publish_attributes.track_full_name, std::nullopt, true);
-        return quicr::PublishResponse{ {}, std::move(handler) };
+        session->BindSubscriberTrack(request, publish_attributes, handler);
+        return quicr::PublishResponse{};
     }
 
     quicr::Reply<const quicr::FetchResponse, quicr::FetchErrorCode> StandaloneFetchReceived(

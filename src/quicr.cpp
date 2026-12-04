@@ -1229,7 +1229,6 @@ namespace {
               .object_delivery_timeout = response.object_delivery_timeout,
               .new_group_request_id = response.new_group_request_id,
             },
-            .handler = response.impl,
         };
     }
 
@@ -1910,18 +1909,18 @@ class SessionCallbacksAdapter : public DerivedSessionCallbacks
                                          &reply,
                                          callbacks.user_data);
 
-              // Acquire native ownership while the C handler cannot be destroyed. Session::ProcessCtrlMessage
-              // performs the request binding after this adapter returns.
+              // Bind while the C handler cannot be destroyed, so destroying it afterwards finds its request.
               if (reply.accepted && reply.publish_response && reply.publish_response->callback_state) {
-                  std::optional<Reply<const PublishResponse, PublishErrorCode>> adopted;
+                  std::optional<Reply<const PublishResponse, PublishErrorCode>> accepted;
                   const bool handler_alive = RunWhileCallbacksAlive(*reply.publish_response->callback_state, [&] {
-                      adopted.emplace(ToCppType<Reply<const PublishResponse, PublishErrorCode>>(reply));
+                      session->BindSubscriberTrack(request, attributes, reply.publish_response->impl);
+                      accepted.emplace(ToCppType<Reply<const PublishResponse, PublishErrorCode>>(reply));
                   });
                   if (!handler_alive) {
                       return MakeError(PublishErrorCode::kInternalError,
-                                       "Accepted publish handler was destroyed before adoption");
+                                       "Accepted publish handler was destroyed before binding");
                   }
-                  return std::move(*adopted);
+                  return std::move(*accepted);
               }
 
               return ToCppType<Reply<const PublishResponse, PublishErrorCode>>(reply);
@@ -2453,10 +2452,6 @@ class SubscribeTrackHandlerAdapter : public quicr::SubscribeTrackHandler
     std::atomic_uint64_t& CallbackState() noexcept { return callback_state_; }
 
   private:
-    bool BeginRequestBinding() noexcept override { return BeginCallback(callback_state_); }
-
-    void EndRequestBinding() noexcept override { EndCallback(callback_state_); }
-
     quicr_subscribe_track_handler* owner_;
     std::atomic_uint64_t callback_state_{ 0 };
     quicr_subscribe_track_handler_callbacks_t callbacks_;
@@ -2629,10 +2624,6 @@ class ForwardingSubscribeTrackHandlerAdapter : public quicr::ForwardingSubscribe
     std::atomic_uint64_t& CallbackState() noexcept { return callback_state_; }
 
   private:
-    bool BeginRequestBinding() noexcept override { return BeginCallback(callback_state_); }
-
-    void EndRequestBinding() noexcept override { EndCallback(callback_state_); }
-
     quicr_subscribe_track_handler* owner_;
     std::atomic_uint64_t callback_state_{ 0 };
     quicr_forwarding_subscribe_track_handler_callbacks_t callbacks_;
