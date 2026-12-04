@@ -9,6 +9,7 @@
 
 #include <chrono>
 #include <compare>
+#include <memory>
 #include <optional>
 
 namespace quicr {
