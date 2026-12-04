@@ -8,6 +8,7 @@
 #include "quicr/utilities/bytes.h"
 
 #include <chrono>
+#include <memory>
 #include <optional>
 
 namespace quicr {
