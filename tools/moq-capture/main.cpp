@@ -417,7 +417,11 @@ try {
         handler = RecordingTrackHandler::Create(track_name, 127, data_dir);
     }
 
-    session_mgr.AddHandler(session, handler);
+    if (replay) {
+        session->PublishTrack(std::static_pointer_cast<quicr::PublishTrackHandler>(handler));
+    } else {
+        session->SubscribeTrack(std::static_pointer_cast<quicr::SubscribeTrackHandler>(handler));
+    }
 
     std::signal(SIGINT, HandleSignal);
 

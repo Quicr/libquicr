@@ -420,9 +420,9 @@ extern "C"
     /**
      * @brief Borrowed session handle owned by its session manager.
      *
-     * A client handle is valid from successful add_client until session_removed or manager destruction. A server
-     * handle is valid from new_server_session through session_removed. The handle passed to session_removed is
-     * callback-scoped and becomes invalid on return. Never free a session handle.
+     * A client handle is valid from successful quicr_session_manager_connect until session_removed or manager
+     * destruction. A server handle is valid from new_session through session_removed. The handle passed to
+     * session_removed is callback-scoped and becomes invalid on return. Never free a session handle.
      */
     typedef struct quicr_session quicr_session_t;
 
@@ -3400,13 +3400,13 @@ extern "C"
         void* user_data; ///< Opaque callback value.
 
         /**
-         * @brief Reports a manager-owned server session handle.
+         * @brief Reports a newly created manager-owned session handle.
          *
          * @param manager Borrowed session manager.
-         * @param session Borrowed manager-owned server session handle.
+         * @param session Borrowed manager-owned client or server session handle.
          * @param user_data Callback table's opaque user data.
          */
-        void (*new_server_session)(quicr_session_manager_t* manager, quicr_session_t* session, void* user_data);
+        void (*new_session)(quicr_session_manager_t* manager, quicr_session_t* session, void* user_data);
 
         /**
          * @brief Final notification for a handle; the handle is valid only during this callback and is invalid on
@@ -3452,16 +3452,16 @@ extern "C"
      * @return `OK` on success; `INVALID_ARGUMENT` for invalid pointers or configuration; `OUT_OF_MEMORY` if
      * allocation fails; otherwise `INTERNAL_ERROR`.
      */
-    QUICR_C_API quicr_status_t quicr_session_manager_add_client(quicr_session_manager_t* manager,
-                                                                const quicr_client_config_t* config,
-                                                                const quicr_session_client_callbacks_t* callbacks,
-                                                                quicr_session_t** session);
+    QUICR_C_API quicr_status_t quicr_session_manager_connect(quicr_session_manager_t* manager,
+                                                             const quicr_client_config_t* config,
+                                                             const quicr_session_client_callbacks_t* callbacks,
+                                                             quicr_session_t** session);
 
     /**
      * @brief Start a server transport.
      *
      * Config and callback table are copied during the call. Accepted sessions arrive asynchronously through
-     * new_server_session.
+     * new_session.
      *
      * @param manager Session manager.
      * @param config Server configuration to copy.
@@ -3470,232 +3470,197 @@ extern "C"
      * @return `OK` on success; `INVALID_ARGUMENT` for invalid pointers or configuration; `OUT_OF_MEMORY` if
      * allocation fails; otherwise `INTERNAL_ERROR`.
      */
-    QUICR_C_API quicr_status_t quicr_session_manager_add_server(quicr_session_manager_t* manager,
-                                                                const quicr_server_config_t* config,
-                                                                const quicr_session_server_callbacks_t* callbacks);
+    QUICR_C_API quicr_status_t quicr_session_manager_add_listener(quicr_session_manager_t* manager,
+                                                                  const quicr_server_config_t* config,
+                                                                  const quicr_session_server_callbacks_t* callbacks);
 
     /**
-     * @brief Register a detached publish handler with session; ownership remains with the caller.
+     * @brief Publish a track and attach its handler to a session.
      *
-     * @param manager Session manager.
+     * @details The handler must be detached. The session retains the native handler while it is registered, but
+     * ownership of the C handle remains with the caller. Status and metrics callbacks are enabled before publication
+     * begins.
+     *
      * @param session Borrowed target session handle.
-     * @param handler Detached publish handler to register.
+     * @param handler Detached publish-track handler to register.
      *
-     * @return `OK` on success; `INVALID_ARGUMENT` for a null or expired object, wrong registration, or invalid state;
-     * `OUT_OF_MEMORY` if allocation fails; or `INTERNAL_ERROR` for another exception.
+     * @return `OK` on success; `INVALID_ARGUMENT` if either handle is null or expired, the handler is already
+     * registered, or its state is invalid; `OUT_OF_MEMORY` if allocation fails; otherwise `INTERNAL_ERROR`.
      */
-    QUICR_C_API quicr_status_t quicr_session_manager_add_publish_track_handler(quicr_session_manager_t* manager,
-                                                                               quicr_session_t* session,
-                                                                               quicr_publish_track_handler_t* handler);
+    QUICR_C_API quicr_status_t quicr_session_publish_track(quicr_session_t* session,
+                                                           quicr_publish_track_handler_t* handler);
 
     /**
-     * @brief Explicitly unregister a publish handler without destroying it.
+     * @brief Stop publishing a track and detach its handler.
      *
-     * @param manager Session manager.
-     * @param session Borrowed session handle.
-     * @param handler Registered publish handler to remove.
+     * @details The handler must be registered with @p session. The operation disables further callbacks but does not
+     * destroy the caller-owned C handle, which may be reused or destroyed afterward.
      *
-     * @return `OK` on success; `INVALID_ARGUMENT` for a null or expired object, wrong registration, or invalid state;
-     * `OUT_OF_MEMORY` if allocation fails; or `INTERNAL_ERROR` for another exception.
+     * @param session Borrowed session handle on which the track is published.
+     * @param handler Registered publish-track handler to detach.
+     *
+     * @return `OK` on success; `INVALID_ARGUMENT` if either handle is null or expired, the handler belongs to another
+     * session, or its state is invalid; `OUT_OF_MEMORY` if allocation fails; otherwise `INTERNAL_ERROR`.
      */
-    QUICR_C_API quicr_status_t
-    quicr_session_manager_remove_publish_track_handler(quicr_session_manager_t* manager,
-                                                       quicr_session_t* session,
-                                                       quicr_publish_track_handler_t* handler);
+    QUICR_C_API quicr_status_t quicr_session_unpublish_track(quicr_session_t* session,
+                                                             quicr_publish_track_handler_t* handler);
 
     /**
-     * @brief Register a detached subscribe handler with session; ownership remains with the caller.
+     * @brief Subscribe to a track and attach its handler to a session.
      *
-     * @param manager Session manager.
+     * @details The handler must be detached. The session retains the native handler while the subscription is active,
+     * but ownership of the C handle remains with the caller. Status, object, and metrics callbacks are enabled before
+     * the request is sent.
+     *
      * @param session Borrowed target session handle.
-     * @param handler Detached subscribe handler to register.
+     * @param handler Detached subscribe-track handler to register.
      *
-     * @return `OK` on success; `INVALID_ARGUMENT` for a null or expired object, wrong registration, or invalid state;
-     * `OUT_OF_MEMORY` if allocation fails; or `INTERNAL_ERROR` for another exception.
+     * @return `OK` on success; `INVALID_ARGUMENT` if either handle is null or expired, the handler is already
+     * registered, or its request metadata or state is invalid; `OUT_OF_MEMORY` if allocation fails; otherwise
+     * `INTERNAL_ERROR`.
      */
-    QUICR_C_API quicr_status_t
-    quicr_session_manager_add_subscribe_track_handler(quicr_session_manager_t* manager,
-                                                      quicr_session_t* session,
-                                                      quicr_subscribe_track_handler_t* handler);
+    QUICR_C_API quicr_status_t quicr_session_subscribe_track(quicr_session_t* session,
+                                                             quicr_subscribe_track_handler_t* handler);
 
     /**
-     * @brief Explicitly unregister a subscribe handler without destroying it.
+     * @brief Cancel a track subscription and detach its handler.
      *
-     * @param manager Session manager.
-     * @param session Borrowed session handle.
-     * @param handler Registered subscribe handler to remove.
+     * @details The handler must be registered with @p session. The operation disables further callbacks but does not
+     * destroy the caller-owned C handle, which may be reused or destroyed afterward.
      *
-     * @return `OK` on success; `INVALID_ARGUMENT` for a null or expired object, wrong registration, or invalid state;
-     * `OUT_OF_MEMORY` if allocation fails; or `INTERNAL_ERROR` for another exception.
+     * @param session Borrowed session handle on which the subscription is active.
+     * @param handler Registered subscribe-track handler to detach.
+     *
+     * @return `OK` on success; `INVALID_ARGUMENT` if either handle is null or expired, the handler belongs to another
+     * session, or its state is invalid; `OUT_OF_MEMORY` if allocation fails; otherwise `INTERNAL_ERROR`.
      */
-    QUICR_C_API quicr_status_t
-    quicr_session_manager_remove_subscribe_track_handler(quicr_session_manager_t* manager,
-                                                         quicr_session_t* session,
-                                                         quicr_subscribe_track_handler_t* handler);
+    QUICR_C_API quicr_status_t quicr_session_unsubscribe_track(quicr_session_t* session,
+                                                               quicr_subscribe_track_handler_t* handler);
 
     /**
-     * @brief Register a detached fetch handler with session; ownership remains with the caller.
+     * @brief Fetch a track range and attach its handler to a session.
      *
-     * @param manager Session manager.
+     * @details The handler must be detached. The session retains the native handler while the fetch is active, but
+     * ownership of the C handle remains with the caller. Status, object, and metrics callbacks are enabled before the
+     * request is sent.
+     *
      * @param session Borrowed target session handle.
-     * @param handler Detached fetch handler to register.
+     * @param handler Detached fetch-track handler containing the requested range.
      *
-     * @return `OK` on success; `INVALID_ARGUMENT` for a null or expired object, wrong registration, or invalid state;
-     * `OUT_OF_MEMORY` if allocation fails; or `INTERNAL_ERROR` for another exception.
+     * @return `OK` on success; `INVALID_ARGUMENT` if either handle is null or expired, the handler is already
+     * registered, or its state is invalid; `OUT_OF_MEMORY` if allocation fails; otherwise `INTERNAL_ERROR`.
      */
-    QUICR_C_API quicr_status_t quicr_session_manager_add_fetch_track_handler(quicr_session_manager_t* manager,
-                                                                             quicr_session_t* session,
-                                                                             quicr_fetch_track_handler_t* handler);
+    QUICR_C_API quicr_status_t quicr_session_fetch_track(quicr_session_t* session,
+                                                         quicr_fetch_track_handler_t* handler);
 
     /**
-     * @brief Explicitly unregister a fetch handler without destroying it.
+     * @brief Cancel a track fetch and detach its handler.
      *
-     * @param manager Session manager.
-     * @param session Borrowed session handle.
-     * @param handler Registered fetch handler to remove.
+     * @details The handler must be registered with @p session. The operation disables further callbacks but does not
+     * destroy the caller-owned C handle, which may be reused or destroyed afterward.
      *
-     * @return `OK` on success; `INVALID_ARGUMENT` for a null or expired object, wrong registration, or invalid state;
-     * `OUT_OF_MEMORY` if allocation fails; or `INTERNAL_ERROR` for another exception.
+     * @param session Borrowed session handle on which the fetch is active.
+     * @param handler Registered fetch-track handler to detach.
+     *
+     * @return `OK` on success; `INVALID_ARGUMENT` if either handle is null or expired, the handler belongs to another
+     * session, or its state is invalid; `OUT_OF_MEMORY` if allocation fails; otherwise `INTERNAL_ERROR`.
      */
-    QUICR_C_API quicr_status_t quicr_session_manager_remove_fetch_track_handler(quicr_session_manager_t* manager,
-                                                                                quicr_session_t* session,
-                                                                                quicr_fetch_track_handler_t* handler);
+    QUICR_C_API quicr_status_t quicr_session_cancel_fetch_track(quicr_session_t* session,
+                                                                quicr_fetch_track_handler_t* handler);
 
     /**
-     * @brief Register a detached namespace-publish handler with session.
+     * @brief Publish a track namespace and attach its handler to a session.
      *
-     * @param manager Session manager.
+     * @details The handler must be detached. The session retains the native handler while the namespace publication is
+     * active, but ownership of the C handle remains with the caller. Status callbacks are enabled before the request
+     * is sent.
+     *
      * @param session Borrowed target session handle.
-     * @param handler Detached namespace-publish handler to register.
+     * @param handler Detached publish-namespace handler to register.
      *
-     * @return `OK` on success; `INVALID_ARGUMENT` for a null or expired object, wrong registration, or invalid state;
-     * `OUT_OF_MEMORY` if allocation fails; or `INTERNAL_ERROR` for another exception.
+     * @return `OK` on success; `INVALID_ARGUMENT` if either handle is null or expired, the handler is already
+     * registered, or its state is invalid; `OUT_OF_MEMORY` if allocation fails; otherwise `INTERNAL_ERROR`.
      */
-    QUICR_C_API quicr_status_t
-    quicr_session_manager_add_publish_namespace_handler(quicr_session_manager_t* manager,
-                                                        quicr_session_t* session,
-                                                        quicr_publish_namespace_handler_t* handler);
+    QUICR_C_API quicr_status_t quicr_session_publish_namespace(quicr_session_t* session,
+                                                               quicr_publish_namespace_handler_t* handler);
 
     /**
-     * @brief Explicitly unregister a namespace-publish handler without destroying it.
+     * @brief Finish publishing a namespace and detach its handler.
      *
-     * @param manager Session manager.
-     * @param session Borrowed session handle.
-     * @param handler Registered namespace-publish handler to remove.
+     * @details The handler must be registered with @p session and retain the request stream and identifier assigned
+     * when publication began. Contained track publishers are removed before the namespace publication ends. The
+     * operation disables further callbacks but does not destroy the caller-owned C handle.
      *
-     * @return `OK` on success; `INVALID_ARGUMENT` for a null or expired object, wrong registration, or invalid state;
-     * `OUT_OF_MEMORY` if allocation fails; or `INTERNAL_ERROR` for another exception.
+     * @param session Borrowed session handle on which the namespace is published.
+     * @param handler Registered publish-namespace handler to detach.
+     *
+     * @return `OK` on success; `INVALID_ARGUMENT` if either handle is null or expired, the handler belongs to another
+     * session, or its state is invalid; `OUT_OF_MEMORY` if allocation fails; otherwise `INTERNAL_ERROR`.
      */
-    QUICR_C_API quicr_status_t
-    quicr_session_manager_remove_publish_namespace_handler(quicr_session_manager_t* manager,
-                                                           quicr_session_t* session,
-                                                           quicr_publish_namespace_handler_t* handler);
+    QUICR_C_API quicr_status_t quicr_session_publish_namespace_done(quicr_session_t* session,
+                                                                    quicr_publish_namespace_handler_t* handler);
 
     /**
-     * @brief Register a detached namespace-subscribe handler with session.
+     * @brief Subscribe to a namespace prefix and attach its handler to a session.
      *
-     * @param manager Session manager.
+     * @details The handler must be detached. The session retains the native handler while the subscription is active,
+     * but ownership of the C handle remains with the caller. Status and namespace callbacks are enabled before the
+     * request is sent.
+     *
      * @param session Borrowed target session handle.
-     * @param handler Detached namespace-subscribe handler to register.
+     * @param handler Detached subscribe-namespace handler to register.
      *
-     * @return `OK` on success; `INVALID_ARGUMENT` for a null or expired object, wrong registration, or invalid state;
-     * `OUT_OF_MEMORY` if allocation fails; or `INTERNAL_ERROR` for another exception.
+     * @return `OK` on success; `INVALID_ARGUMENT` if either handle is null or expired, the handler is already
+     * registered, or its state is invalid; `OUT_OF_MEMORY` if allocation fails; otherwise `INTERNAL_ERROR`.
      */
-    QUICR_C_API quicr_status_t
-    quicr_session_manager_add_subscribe_namespace_handler(quicr_session_manager_t* manager,
-                                                          quicr_session_t* session,
-                                                          quicr_subscribe_namespace_handler_t* handler);
+    QUICR_C_API quicr_status_t quicr_session_subscribe_namespace(quicr_session_t* session,
+                                                                 quicr_subscribe_namespace_handler_t* handler);
 
     /**
-     * @brief Explicitly unregister a namespace-subscribe handler without destroying it.
+     * @brief Cancel a namespace subscription and detach its handler.
      *
-     * @param manager Session manager.
-     * @param session Borrowed session handle.
-     * @param handler Registered namespace-subscribe handler to remove.
+     * @details The handler must be registered with @p session. The operation disables further callbacks but does not
+     * destroy the caller-owned C handle, which may be reused or destroyed afterward.
      *
-     * @return `OK` on success; `INVALID_ARGUMENT` for a null or expired object, wrong registration, or invalid state;
-     * `OUT_OF_MEMORY` if allocation fails; or `INTERNAL_ERROR` for another exception.
+     * @param session Borrowed session handle on which the subscription is active.
+     * @param handler Registered subscribe-namespace handler to detach.
+     *
+     * @return `OK` on success; `INVALID_ARGUMENT` if either handle is null or expired, the handler belongs to another
+     * session, or its state is invalid; `OUT_OF_MEMORY` if allocation fails; otherwise `INTERNAL_ERROR`.
      */
-    QUICR_C_API quicr_status_t
-    quicr_session_manager_remove_subscribe_namespace_handler(quicr_session_manager_t* manager,
-                                                             quicr_session_t* session,
-                                                             quicr_subscribe_namespace_handler_t* handler);
+    QUICR_C_API quicr_status_t quicr_session_unsubscribe_namespace(quicr_session_t* session,
+                                                                   quicr_subscribe_namespace_handler_t* handler);
 
     /**
-     * @brief Register a detached track-status handler with session.
+     * @brief Request track status and attach its handler to a session.
      *
-     * @param manager Session manager.
+     * @details The handler must be detached and have no pending request. The session retains the native handler while
+     * the request is active, but ownership of the C handle remains with the caller. Status callbacks are enabled
+     * before the request is sent.
+     *
      * @param session Borrowed target session handle.
-     * @param handler Detached track-status handler to register.
+     * @param handler Detached track-status handler for the query.
      *
-     * @return `OK` on success; `INVALID_ARGUMENT` for a null or expired object, wrong registration, or invalid state;
-     * `OUT_OF_MEMORY` if allocation fails; or `INTERNAL_ERROR` for another exception.
+     * @return `OK` on success; `INVALID_ARGUMENT` if either handle is null or expired, the handler already has a
+     * pending request, or its state is invalid; `OUT_OF_MEMORY` if allocation fails; otherwise `INTERNAL_ERROR`.
      */
-    QUICR_C_API quicr_status_t
-    quicr_session_manager_add_track_status_track_handler(quicr_session_manager_t* manager,
-                                                         quicr_session_t* session,
-                                                         quicr_track_status_track_handler_t* handler);
+    QUICR_C_API quicr_status_t quicr_session_request_track_status(quicr_session_t* session,
+                                                                  quicr_track_status_track_handler_t* handler);
 
     /**
-     * @brief Explicitly unregister a track-status handler without destroying it.
+     * @brief Cancel a track-status request and detach its handler.
      *
-     * @param manager Session manager.
-     * @param session Borrowed session handle.
-     * @param handler Registered track-status handler to remove.
+     * @details The handler must be registered with @p session. The operation disables further callbacks but does not
+     * destroy the caller-owned C handle, which may be reused or destroyed afterward.
      *
-     * @return `OK` on success; `INVALID_ARGUMENT` for a null or expired object, wrong registration, or invalid state;
-     * `OUT_OF_MEMORY` if allocation fails; or `INTERNAL_ERROR` for another exception.
+     * @param session Borrowed session handle on which the request is pending.
+     * @param handler Registered track-status handler to detach.
+     *
+     * @return `OK` on success; `INVALID_ARGUMENT` if either handle is null or expired, the handler belongs to another
+     * session, or its state is invalid; `OUT_OF_MEMORY` if allocation fails; otherwise `INTERNAL_ERROR`.
      */
-    QUICR_C_API quicr_status_t
-    quicr_session_manager_remove_track_status_track_handler(quicr_session_manager_t* manager,
-                                                            quicr_session_t* session,
-                                                            quicr_track_status_track_handler_t* handler);
-
-#if !defined(__cplusplus) && defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
-
-/**
- * @brief Type-generic handler registration for C11 and later C translation units.
- *
- * Supports mutable pointers to publish, subscribe, fetch, publish-namespace, subscribe-namespace, and track-status
- * handlers. C++ and pre-C11 builds do not define it. Arguments are evaluated once.
- *
- * @param manager Session manager.
- * @param session Borrowed target session handle.
- * @param handler Detached handler to register.
- *
- * @return The selected handler-specific registration status.
- */
-#define quicr_session_manager_add_handler(manager, session, handler)                                                   \
-    _Generic((handler),                                                                                                \
-      quicr_publish_track_handler_t *: quicr_session_manager_add_publish_track_handler,                                \
-      quicr_subscribe_track_handler_t *: quicr_session_manager_add_subscribe_track_handler,                            \
-      quicr_fetch_track_handler_t *: quicr_session_manager_add_fetch_track_handler,                                    \
-      quicr_publish_namespace_handler_t *: quicr_session_manager_add_publish_namespace_handler,                        \
-      quicr_subscribe_namespace_handler_t *: quicr_session_manager_add_subscribe_namespace_handler,                    \
-      quicr_track_status_track_handler_t *: quicr_session_manager_add_track_status_track_handler)(                     \
-      manager, session, handler)
-
-/**
- * @brief Type-generic handler removal for C11 and later C translation units.
- *
- * Supports the same handler pointer types as quicr_session_manager_add_handler(). Arguments are evaluated once.
- *
- * @param manager Session manager.
- * @param session Borrowed session handle.
- * @param handler Registered handler to remove.
- *
- * @return The selected handler-specific removal status.
- */
-#define quicr_session_manager_remove_handler(manager, session, handler)                                                \
-    _Generic((handler),                                                                                                \
-      quicr_publish_track_handler_t *: quicr_session_manager_remove_publish_track_handler,                             \
-      quicr_subscribe_track_handler_t *: quicr_session_manager_remove_subscribe_track_handler,                         \
-      quicr_fetch_track_handler_t *: quicr_session_manager_remove_fetch_track_handler,                                 \
-      quicr_publish_namespace_handler_t *: quicr_session_manager_remove_publish_namespace_handler,                     \
-      quicr_subscribe_namespace_handler_t *: quicr_session_manager_remove_subscribe_namespace_handler,                 \
-      quicr_track_status_track_handler_t *: quicr_session_manager_remove_track_status_track_handler)(                  \
-      manager, session, handler)
-#endif
+    QUICR_C_API quicr_status_t quicr_session_cancel_track_status(quicr_session_t* session,
+                                                                 quicr_track_status_track_handler_t* handler);
 
     /**
      * @brief Send GOAWAY with the first-unprocessed cutoff derived from a publish handler.

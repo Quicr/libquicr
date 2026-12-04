@@ -104,7 +104,7 @@ namespace {
             auto config = quicr_test::MakeTestServerConfig();
             config.transport_config.metrics_sample_ms = kInactiveMetricsSampleMs;
             config.transport_config.max_connections = 32;
-            manager.AddTransport(config, server);
+            manager.AddListener(config, server);
         }
 
         std::string ConnectUri() const
@@ -187,10 +187,12 @@ namespace {
 
     struct SessionContext
     {
+        Event created;
         Event ready;
         Event metrics;
         Event removed;
         quicr_session_status_t status{ QUICR_SESSION_STATUS_NOT_CONNECTED };
+        quicr_session_t* created_session{};
         quicr_session_t* session{};
     };
 
@@ -224,6 +226,13 @@ namespace {
         }
     }
 
+    void SessionCreated(quicr_session_manager_t*, quicr_session_t* session, void* user_data)
+    {
+        auto& context = *static_cast<SessionContext*>(user_data);
+        context.created_session = session;
+        context.created.Signal();
+    }
+
     quicr_session_t* AddClient(quicr_session_manager_t* manager,
                                const std::string& uri,
                                const char* endpoint_id,
@@ -246,7 +255,7 @@ namespace {
             .metrics_sampled = metrics_sample_ms == kInactiveMetricsSampleMs ? nullptr : ConnectionMetricsSampled,
         };
         quicr_session_t* session = nullptr;
-        REQUIRE(quicr_session_manager_add_client(manager, &config, &callbacks, &session) == QUICR_STATUS_OK);
+        REQUIRE(quicr_session_manager_connect(manager, &config, &callbacks, &session) == QUICR_STATUS_OK);
         REQUIRE(session != nullptr);
         context.session = session;
         REQUIRE(context.ready.Wait());
@@ -443,8 +452,7 @@ namespace {
                                                          &created_subscriber) == QUICR_STATUS_OK);
         }
         SubscribeTrack subscribe(created_subscriber, quicr_subscribe_track_handler_destroy);
-        REQUIRE(quicr_session_manager_add_subscribe_track_handler(manager.get(), subscriber_session, subscribe.get()) ==
-                QUICR_STATUS_OK);
+        REQUIRE(quicr_session_subscribe_track(subscriber_session, subscribe.get()) == QUICR_STATUS_OK);
         REQUIRE(subscriber.ready.Wait());
         REQUIRE(subscriber.subscribe_status == QUICR_SUBSCRIBE_TRACK_HANDLER_STATUS_OK);
 
@@ -465,8 +473,7 @@ namespace {
                                                    nullptr,
                                                    &created_publisher) == QUICR_STATUS_OK);
         PublishTrack publish(created_publisher, quicr_publish_track_handler_destroy);
-        REQUIRE(quicr_session_manager_add_publish_track_handler(manager.get(), publisher_session, publish.get()) ==
-                QUICR_STATUS_OK);
+        REQUIRE(quicr_session_publish_track(publisher_session, publish.get()) == QUICR_STATUS_OK);
         REQUIRE(publisher.ready.Wait());
         REQUIRE(publisher.publish_status == QUICR_PUBLISH_TRACK_HANDLER_STATUS_OK);
         if (delivery == Delivery::kStream) {
@@ -519,18 +526,14 @@ namespace {
         CHECK(quicr_subscribe_track_handler_support_new_group_request(subscribe.get(), true) == QUICR_STATUS_OK);
         CHECK(quicr_subscribe_track_handler_request_new_group(subscribe.get(), 0) == QUICR_STATUS_OK);
         CHECK(quicr_session_update_subscribe_track_handler(subscriber_session, subscribe.get()) == QUICR_STATUS_OK);
-        REQUIRE(quicr_session_manager_remove_subscribe_track_handler(
-                  manager.get(), subscriber_session, subscribe.get()) == QUICR_STATUS_OK);
-        REQUIRE(quicr_session_manager_add_subscribe_track_handler(manager.get(), subscriber_session, subscribe.get()) ==
-                QUICR_STATUS_OK);
+        REQUIRE(quicr_session_unsubscribe_track(subscriber_session, subscribe.get()) == QUICR_STATUS_OK);
+        REQUIRE(quicr_session_subscribe_track(subscriber_session, subscribe.get()) == QUICR_STATUS_OK);
         REQUIRE(subscriber.ready.Wait());
         REQUIRE(subscriber.subscribe_status == QUICR_SUBSCRIBE_TRACK_HANDLER_STATUS_OK);
         CHECK(quicr_session_goaway_subscribe_track_handler(subscriber_session, nullptr, 100, subscribe.get()) ==
               QUICR_STATUS_OK);
-        REQUIRE(quicr_session_manager_remove_subscribe_track_handler(
-                  manager.get(), subscriber_session, subscribe.get()) == QUICR_STATUS_OK);
-        REQUIRE(quicr_session_manager_remove_publish_track_handler(manager.get(), publisher_session, publish.get()) ==
-                QUICR_STATUS_OK);
+        REQUIRE(quicr_session_unsubscribe_track(subscriber_session, subscribe.get()) == QUICR_STATUS_OK);
+        REQUIRE(quicr_session_unpublish_track(publisher_session, publish.get()) == QUICR_STATUS_OK);
     }
 
     struct RequestContext
@@ -879,12 +882,15 @@ TEST_CASE("C session lifecycle and metrics interoperate with the C++ relay")
     SessionContext context;
     const quicr_session_manager_callbacks_t manager_callbacks{
         .user_data = &context,
+        .new_session = SessionCreated,
         .session_removed = SessionRemoved,
     };
     quicr_session_manager_t* created_manager = nullptr;
     REQUIRE(quicr_session_manager_create(&manager_callbacks, &created_manager) == QUICR_STATUS_OK);
     Manager manager(created_manager, quicr_session_manager_destroy);
     auto* session = AddClient(manager.get(), relay.ConnectUri(), "c-api-session", context, 10);
+    REQUIRE(context.created.Wait());
+    CHECK(context.created_session == session);
     quicr_session_status_t status = QUICR_SESSION_STATUS_NOT_CONNECTED;
     CHECK(quicr_session_get_status(session, &status) == QUICR_STATUS_OK);
     CHECK(status == QUICR_SESSION_STATUS_READY);
@@ -944,7 +950,7 @@ TEST_CASE("C fetch, namespace, and track-status handlers interoperate with the C
         &fetch_callbacks, names.full_track_name.get(), 0, &start, &end, QUICR_GROUP_ORDER_ASCENDING, &created_fetch) ==
       QUICR_STATUS_OK);
     FetchTrack fetch(created_fetch, quicr_fetch_track_handler_destroy);
-    REQUIRE(quicr_session_manager_add_fetch_track_handler(manager.get(), session, fetch.get()) == QUICR_STATUS_OK);
+    REQUIRE(quicr_session_fetch_track(session, fetch.get()) == QUICR_STATUS_OK);
     REQUIRE(context.fetch_ready.Wait());
     REQUIRE(context.fetch_status == QUICR_SUBSCRIBE_TRACK_HANDLER_STATUS_OK);
     REQUIRE(context.fetch_object.Wait());
@@ -962,8 +968,7 @@ TEST_CASE("C fetch, namespace, and track-status handlers interoperate with the C
                                                      nullptr,
                                                      &created_subscribe_namespace) == QUICR_STATUS_OK);
     SubscribeNamespace subscribe_namespace(created_subscribe_namespace, quicr_subscribe_namespace_handler_destroy);
-    REQUIRE(quicr_session_manager_add_subscribe_namespace_handler(manager.get(), session, subscribe_namespace.get()) ==
-            QUICR_STATUS_OK);
+    REQUIRE(quicr_session_subscribe_namespace(session, subscribe_namespace.get()) == QUICR_STATUS_OK);
     REQUIRE(context.namespace_ready.Wait());
     REQUIRE(context.namespace_status == QUICR_SUBSCRIBE_NAMESPACE_HANDLER_STATUS_OK);
     REQUIRE(context.namespace_received.Wait());
@@ -977,8 +982,7 @@ TEST_CASE("C fetch, namespace, and track-status handlers interoperate with the C
     REQUIRE(quicr_publish_namespace_handler_create(
               &publish_namespace_callbacks, names.name_space.get(), &created_publish_namespace) == QUICR_STATUS_OK);
     PublishNamespace publish_namespace(created_publish_namespace, quicr_publish_namespace_handler_destroy);
-    REQUIRE(quicr_session_manager_add_publish_namespace_handler(manager.get(), session, publish_namespace.get()) ==
-            QUICR_STATUS_OK);
+    REQUIRE(quicr_session_publish_namespace(session, publish_namespace.get()) == QUICR_STATUS_OK);
     REQUIRE(context.publish_namespace_ready.Wait());
     REQUIRE(context.publish_namespace_status == QUICR_PUBLISH_NAMESPACE_HANDLER_STATUS_OK);
 
@@ -990,8 +994,7 @@ TEST_CASE("C fetch, namespace, and track-status handlers interoperate with the C
     REQUIRE(quicr_track_status_handler_create(
               &track_status_callbacks, names.full_track_name.get(), &created_track_status) == QUICR_STATUS_OK);
     TrackStatus track_status(created_track_status, quicr_track_status_handler_destroy);
-    REQUIRE(quicr_session_manager_add_track_status_track_handler(manager.get(), session, track_status.get()) ==
-            QUICR_STATUS_OK);
+    REQUIRE(quicr_session_request_track_status(session, track_status.get()) == QUICR_STATUS_OK);
     REQUIRE(context.track_status_ready.Wait());
     REQUIRE(context.track_status == QUICR_TRACK_STATUS_HANDLER_STATUS_OK);
     bool has_response = false;
@@ -1003,13 +1006,10 @@ TEST_CASE("C fetch, namespace, and track-status handlers interoperate with the C
     CHECK(response.largest_location.group == 1);
     CHECK(response.largest_location.object == 2);
 
-    REQUIRE(quicr_session_manager_remove_track_status_track_handler(manager.get(), session, track_status.get()) ==
-            QUICR_STATUS_OK);
-    REQUIRE(quicr_session_manager_remove_publish_namespace_handler(manager.get(), session, publish_namespace.get()) ==
-            QUICR_STATUS_OK);
-    REQUIRE(quicr_session_manager_remove_subscribe_namespace_handler(
-              manager.get(), session, subscribe_namespace.get()) == QUICR_STATUS_OK);
-    REQUIRE(quicr_session_manager_remove_fetch_track_handler(manager.get(), session, fetch.get()) == QUICR_STATUS_OK);
+    REQUIRE(quicr_session_cancel_track_status(session, track_status.get()) == QUICR_STATUS_OK);
+    REQUIRE(quicr_session_publish_namespace_done(session, publish_namespace.get()) == QUICR_STATUS_OK);
+    REQUIRE(quicr_session_unsubscribe_namespace(session, subscribe_namespace.get()) == QUICR_STATUS_OK);
+    REQUIRE(quicr_session_cancel_fetch_track(session, fetch.get()) == QUICR_STATUS_OK);
 }
 
 TEST_CASE("C track-status rejection preserves error code and reason")
@@ -1034,8 +1034,7 @@ TEST_CASE("C track-status rejection preserves error code and reason")
     REQUIRE(quicr_track_status_handler_create(&callbacks, names.full_track_name.get(), &created_handler) ==
             QUICR_STATUS_OK);
     TrackStatus handler(created_handler, quicr_track_status_handler_destroy);
-    REQUIRE(quicr_session_manager_add_track_status_track_handler(manager.get(), session, handler.get()) ==
-            QUICR_STATUS_OK);
+    REQUIRE(quicr_session_request_track_status(session, handler.get()) == QUICR_STATUS_OK);
     REQUIRE(context.track_status_ready.Wait());
     REQUIRE(context.track_status == QUICR_TRACK_STATUS_HANDLER_STATUS_ERROR);
 
@@ -1052,8 +1051,7 @@ TEST_CASE("C track-status rejection preserves error code and reason")
     CHECK(reason.back() == '\0');
     CHECK(std::string_view(reason.data(), reason.size() - 1) == kReason);
 
-    REQUIRE(quicr_session_manager_remove_track_status_track_handler(manager.get(), session, handler.get()) ==
-            QUICR_STATUS_OK);
+    REQUIRE(quicr_session_cancel_track_status(session, handler.get()) == QUICR_STATUS_OK);
 }
 
 TEST_CASE("C server callbacks accept fetch and namespace requests from a C client")
@@ -1069,7 +1067,7 @@ TEST_CASE("C server callbacks accept fetch and namespace requests from a C clien
     TrackContext publisher_context;
     const quicr_session_manager_callbacks_t manager_callbacks{
         .user_data = &server_context,
-        .new_server_session = NewServerSession,
+        .new_session = NewServerSession,
     };
     quicr_session_manager_t* created_server_manager = nullptr;
     REQUIRE(quicr_session_manager_create(&manager_callbacks, &created_server_manager) == QUICR_STATUS_OK);
@@ -1098,7 +1096,7 @@ TEST_CASE("C server callbacks accept fetch and namespace requests from a C clien
         .publish_namespace_done_received = PublishNamespaceDoneReceived,
         .unsubscribe_namespace_received = UnsubscribeNamespaceReceived,
     };
-    REQUIRE(quicr_session_manager_add_server(server_manager.get(), &server_config, &server_callbacks) ==
+    REQUIRE(quicr_session_manager_add_listener(server_manager.get(), &server_config, &server_callbacks) ==
             QUICR_STATUS_OK);
 
     quicr_session_manager_t* created_client_manager = nullptr;
@@ -1123,8 +1121,7 @@ TEST_CASE("C server callbacks accept fetch and namespace requests from a C clien
                                                  nullptr,
                                                  &created_subscribe) == QUICR_STATUS_OK);
     SubscribeTrack subscribe(created_subscribe, quicr_subscribe_track_handler_destroy);
-    REQUIRE(quicr_session_manager_add_subscribe_track_handler(client_manager.get(), client_session, subscribe.get()) ==
-            QUICR_STATUS_OK);
+    REQUIRE(quicr_session_subscribe_track(client_session, subscribe.get()) == QUICR_STATUS_OK);
     REQUIRE(server_context.subscribe_received.Wait());
     REQUIRE(subscriber_context.ready.Wait());
     REQUIRE(subscriber_context.subscribe_status == QUICR_SUBSCRIBE_TRACK_HANDLER_STATUS_OK);
@@ -1143,8 +1140,7 @@ TEST_CASE("C server callbacks accept fetch and namespace requests from a C clien
                                                nullptr,
                                                &created_publish) == QUICR_STATUS_OK);
     PublishTrack publish(created_publish, quicr_publish_track_handler_destroy);
-    REQUIRE(quicr_session_manager_add_publish_track_handler(client_manager.get(), client_session, publish.get()) ==
-            QUICR_STATUS_OK);
+    REQUIRE(quicr_session_publish_track(client_session, publish.get()) == QUICR_STATUS_OK);
     REQUIRE(server_context.publish_received.Wait());
     REQUIRE(publisher_context.ready.Wait());
     REQUIRE(publisher_context.publish_status == QUICR_PUBLISH_TRACK_HANDLER_STATUS_OK);
@@ -1177,8 +1173,7 @@ TEST_CASE("C server callbacks accept fetch and namespace requests from a C clien
         &fetch_callbacks, names.full_track_name.get(), 0, &start, &end, QUICR_GROUP_ORDER_ASCENDING, &created_fetch) ==
       QUICR_STATUS_OK);
     FetchTrack fetch(created_fetch, quicr_fetch_track_handler_destroy);
-    REQUIRE(quicr_session_manager_add_fetch_track_handler(client_manager.get(), client_session, fetch.get()) ==
-            QUICR_STATUS_OK);
+    REQUIRE(quicr_session_fetch_track(client_session, fetch.get()) == QUICR_STATUS_OK);
     REQUIRE(server_context.fetch_received.Wait());
     REQUIRE(server_context.response_published.Wait());
     REQUIRE(request_context.fetch_ready.Wait());
@@ -1194,8 +1189,7 @@ TEST_CASE("C server callbacks accept fetch and namespace requests from a C clien
     REQUIRE(quicr_publish_namespace_handler_create(&namespace_callbacks, names.name_space.get(), &created_namespace) ==
             QUICR_STATUS_OK);
     PublishNamespace publish_namespace(created_namespace, quicr_publish_namespace_handler_destroy);
-    REQUIRE(quicr_session_manager_add_publish_namespace_handler(
-              client_manager.get(), client_session, publish_namespace.get()) == QUICR_STATUS_OK);
+    REQUIRE(quicr_session_publish_namespace(client_session, publish_namespace.get()) == QUICR_STATUS_OK);
     REQUIRE(server_context.namespace_received.Wait());
     REQUIRE(request_context.publish_namespace_ready.Wait());
     REQUIRE(request_context.publish_namespace_status == QUICR_PUBLISH_NAMESPACE_HANDLER_STATUS_OK);
@@ -1213,8 +1207,7 @@ TEST_CASE("C server callbacks accept fetch and namespace requests from a C clien
                                                      nullptr,
                                                      &created_subscribe_namespace) == QUICR_STATUS_OK);
     SubscribeNamespace subscribe_namespace(created_subscribe_namespace, quicr_subscribe_namespace_handler_destroy);
-    REQUIRE(quicr_session_manager_add_subscribe_namespace_handler(
-              client_manager.get(), client_session, subscribe_namespace.get()) == QUICR_STATUS_OK);
+    REQUIRE(quicr_session_subscribe_namespace(client_session, subscribe_namespace.get()) == QUICR_STATUS_OK);
     REQUIRE(request_context.namespace_ready.Wait());
     REQUIRE(request_context.namespace_status == QUICR_SUBSCRIBE_NAMESPACE_HANDLER_STATUS_OK);
     REQUIRE(server_context.subscribe_namespace_received.Wait());
@@ -1231,8 +1224,7 @@ TEST_CASE("C server callbacks accept fetch and namespace requests from a C clien
     REQUIRE(quicr_track_status_handler_create(&status_callbacks, names.full_track_name.get(), &created_status) ==
             QUICR_STATUS_OK);
     TrackStatus status(created_status, quicr_track_status_handler_destroy);
-    REQUIRE(quicr_session_manager_add_track_status_track_handler(client_manager.get(), client_session, status.get()) ==
-            QUICR_STATUS_OK);
+    REQUIRE(quicr_session_request_track_status(client_session, status.get()) == QUICR_STATUS_OK);
     REQUIRE(server_context.track_status_received.Wait());
     REQUIRE(request_context.track_status_ready.Wait());
     REQUIRE(request_context.track_status == QUICR_TRACK_STATUS_HANDLER_STATUS_OK);
@@ -1244,7 +1236,7 @@ TEST_CASE("C server callbacks accept fetch and namespace requests from a C clien
         auto config = quicr_test::MakeTestClientConfig("moq");
         config.connect_uri = uri;
         config.transport_config.metrics_sample_ms = kInactiveMetricsSampleMs;
-        const auto cpp_session = cpp_manager.AddTransport(config, callbacks).lock();
+        const auto cpp_session = cpp_manager.Connect(config, callbacks).lock();
         REQUIRE(cpp_session != nullptr);
         REQUIRE(ready.wait_for(TestTimeout()) == std::future_status::ready);
         const quicr::FullTrackName joining_name{
@@ -1252,12 +1244,12 @@ TEST_CASE("C server callbacks accept fetch and namespace requests from a C clien
             std::vector<std::uint8_t>{ 's', 'e', 'r', 'v', 'e', 'r' },
         };
         const auto joining = JoiningSubscribeHandler::Create(joining_name);
-        cpp_manager.AddHandler(cpp_session, joining);
+        cpp_session->SubscribeTrack(joining);
         REQUIRE(server_context.subscribe_received.Wait());
         REQUIRE(server_context.joining_fetch_received.Wait());
         REQUIRE(server_context.joining_fetch_reply_status == QUICR_STATUS_OK);
         REQUIRE(server_context.relay_publishes.size() == 2);
-        cpp_manager.RemoveHandler(cpp_session, joining);
+        cpp_session->UnsubscribeTrack(joining);
     }
 
     REQUIRE(server_context.publish_fetch != nullptr);
@@ -1265,28 +1257,22 @@ TEST_CASE("C server callbacks accept fetch and namespace requests from a C clien
                                                      server_context.publish_fetch) == QUICR_STATUS_OK);
     server_context.publish_fetch_session = nullptr;
 
-    REQUIRE(quicr_session_manager_remove_publish_track_handler(client_manager.get(), client_session, publish.get()) ==
-            QUICR_STATUS_OK);
+    REQUIRE(quicr_session_unpublish_track(client_session, publish.get()) == QUICR_STATUS_OK);
     REQUIRE(server_context.publish_done.Wait());
     publish.reset();
-    REQUIRE(quicr_session_manager_remove_subscribe_track_handler(
-              client_manager.get(), client_session, subscribe.get()) == QUICR_STATUS_OK);
+    REQUIRE(quicr_session_unsubscribe_track(client_session, subscribe.get()) == QUICR_STATUS_OK);
     REQUIRE(server_context.unsubscribe.Wait());
     subscribe.reset();
-    REQUIRE(quicr_session_manager_remove_publish_namespace_handler(
-              client_manager.get(), client_session, publish_namespace.get()) == QUICR_STATUS_OK);
+    REQUIRE(quicr_session_publish_namespace_done(client_session, publish_namespace.get()) == QUICR_STATUS_OK);
     REQUIRE(server_context.publish_namespace_done.Wait());
     publish_namespace.reset();
-    REQUIRE(quicr_session_manager_remove_subscribe_namespace_handler(
-              client_manager.get(), client_session, subscribe_namespace.get()) == QUICR_STATUS_OK);
+    REQUIRE(quicr_session_unsubscribe_namespace(client_session, subscribe_namespace.get()) == QUICR_STATUS_OK);
     REQUIRE(server_context.unsubscribe_namespace.Wait());
     subscribe_namespace.reset();
 
-    REQUIRE(quicr_session_manager_remove_track_status_track_handler(
-              client_manager.get(), client_session, status.get()) == QUICR_STATUS_OK);
+    REQUIRE(quicr_session_cancel_track_status(client_session, status.get()) == QUICR_STATUS_OK);
     status.reset();
-    REQUIRE(quicr_session_manager_remove_fetch_track_handler(client_manager.get(), client_session, fetch.get()) ==
-            QUICR_STATUS_OK);
+    REQUIRE(quicr_session_cancel_fetch_track(client_session, fetch.get()) == QUICR_STATUS_OK);
     fetch.reset();
 
     server_cleanup.reset();
