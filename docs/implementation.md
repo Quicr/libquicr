@@ -172,8 +172,7 @@ sequenceDiagram
 1. `SessionManager` creates and starts a transport.
 2. A connection is associated with a new `Session`.
 3. When QUIC is ready, the session opens its control stream and sends SETUP.
-4. The peer's SETUP is validated by `ServerSetupReceived()` or
-   `ClientSetupReceived()`.
+4. The peer's SETUP is validated by `Session::Callbacks::SetupReceived()`.
 5. The session reaches `kReady` only after local SETUP has been sent and peer
    SETUP has been accepted.
 6. `Disconnect()` detaches the session delegate and asks the transport to close

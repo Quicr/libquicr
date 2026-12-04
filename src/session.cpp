@@ -12,7 +12,7 @@
 #include "quicr/messages/message.h"
 #include "quicr/messages/message_serialisation.h"
 #include "quicr/messages/parameters.h"
-#include "quicr/session_callbacks.h"
+#include "quicr/session.h"
 #include "quicr/utilities/defer.h"
 #include "stream.h"
 #include "track_properties.h"

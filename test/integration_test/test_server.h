@@ -6,7 +6,7 @@
 #include "quicr/handlers/publish_track_handler.h"
 #include "quicr/handlers/subscribe_track_handler.h"
 #include "quicr/log.h"
-#include "quicr/session_callbacks.h"
+#include "quicr/session.h"
 #include "stream.h"
 
 #include <future>

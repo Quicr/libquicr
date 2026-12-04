@@ -6,7 +6,6 @@
 #include <quicr/handlers/forwarding_subscribe_track_handler.h>
 #include <quicr/handlers/publish_fetch_handler.h>
 #include <quicr/session.h>
-#include <quicr/session_callbacks.h>
 #include <quicr/session_manager.h>
 
 #include <atomic>
