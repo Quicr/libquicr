@@ -59,8 +59,8 @@ TestPublishTrackHandler::StatusChanged(Status status)
 }
 
 quicr::Reply<const quicr::PublishResponse, quicr::PublishErrorCode>
-TestServer::PublishReceived([[maybe_unused]] const std::shared_ptr<quicr::Session>& session,
-                            [[maybe_unused]] const quicr::RequestInfo& request,
+TestServer::PublishReceived(const std::shared_ptr<quicr::Session>& session,
+                            const quicr::RequestInfo& request,
                             const PublishAttributes& publish_attributes,
                             [[maybe_unused]] std::weak_ptr<quicr::SubscribeNamespaceHandler> ns_handler)
 {
@@ -103,8 +103,9 @@ TestServer::PublishReceived([[maybe_unused]] const std::shared_ptr<quicr::Sessio
     }
 
     pub_subscribes_[track_alias] = sub_track_handler;
+    session->BindSubscriberTrack(request, publish_attributes, sub_track_handler);
 
-    return quicr::PublishResponse{ {}, sub_track_handler };
+    return quicr::PublishResponse{};
 }
 
 void

@@ -38,18 +38,19 @@ TestClient::PublishNamespaceReceived([[maybe_unused]] const std::shared_ptr<Sess
 }
 
 quicr::Reply<const quicr::PublishResponse, quicr::PublishErrorCode>
-TestClient::PublishReceived([[maybe_unused]] const std::shared_ptr<Session>& session,
-                            [[maybe_unused]] const quicr::RequestInfo& request,
+TestClient::PublishReceived(const std::shared_ptr<Session>& session,
+                            const quicr::RequestInfo& request,
                             const quicr::PublishAttributes& publish_attributes,
                             [[maybe_unused]] std::weak_ptr<SubscribeNamespaceHandler> ns_handler)
 {
     auto sub_handler =
       SubscribeTrackHandler::Create(publish_attributes.track_full_name, publish_attributes.publisher_priority);
+    session->BindSubscriberTrack(request, publish_attributes, sub_handler);
     last_publish_received_sub_handler_ = sub_handler;
 
     if (publish_received_) {
         publish_received_->set_value(publish_attributes.track_full_name);
     }
 
-    return quicr::PublishResponse{ {}, sub_handler };
+    return quicr::PublishResponse{};
 }

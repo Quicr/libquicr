@@ -61,9 +61,6 @@ namespace quicr {
     struct PublishResponse
     {
         const PublishOkAttributes attributes; ///< Attributes to return in PUBLISH_OK.
-
-        std::shared_ptr<SubscribeTrackHandler>
-          handler; ///< Handler that receives objects from the accepted publication.
     };
 
     /**
@@ -174,7 +171,8 @@ namespace quicr {
         /**
          * @brief Callback notification for new publish received
          *
-         * @details Return the publish response to accept. Defaults to rejecting with `kNotSupported`.
+         * @details To accept, bind a handler in this callback using `Session::BindSubscriberTrack`
+         *      and return a publish response. Defaults to rejecting with `kNotSupported`.
          *
          * @param session Session that received the request.
          * @param request Request info received.
