@@ -1832,24 +1832,6 @@ namespace quicr {
         track_handler->SetStatus(FetchTrackHandler::Status::kNotConnected);
     }
 
-    std::shared_ptr<PublishTrackHandler> Session::GetPubTrackHandler(const FullTrackName& name) const
-    {
-        for (const auto& [_, request] : requests) {
-            if (request->name.name_space != name.name_space || request->name.name != name.name ||
-                (request->type != Request::Type::kPublish && request->type != Request::Type::kSubscribe)) {
-                continue;
-            }
-
-            for (const auto& handler : request->handlers) {
-                if (const auto publish = handler ? handler->Get<PublishTrackHandler>() : nullptr) {
-                    return publish;
-                }
-            }
-        }
-
-        return nullptr;
-    }
-
     void Session::RemoveTracksForConnectionClose(const std::shared_ptr<Connection>& connection)
     {
         std::set<std::shared_ptr<TrackHandler>> removed_handlers;
@@ -3873,56 +3855,6 @@ namespace quicr {
                   .handlers = {},
                   .is_locally_initiated = false,
                 });
-                if (client_mode_) {
-                    // TODO: These should not exist and only be set by a callback, but preserving existing behaviour.
-                    SubscribeResponse default_response;
-                    default_response.expires = std::chrono::milliseconds{ 0 };
-                    default_response.track_properties = TrackExtensions{}
-                                                          .Add(ExtensionType::kDefaultPublisherPriority, 1)
-                                                          .Add(ExtensionType::kDynamicGroups, true);
-
-                    std::shared_ptr<PublishTrackHandler> ptd;
-                    {
-                        std::lock_guard lock(state_mutex_);
-                        AddRequest(request);
-                        ptd = GetPubTrackHandler(tfn);
-                        if (ptd) {
-                            if (const auto old_request = ptd->GetRequest()) {
-                                RemoveRequest(old_request);
-                            }
-                            BindHandlerToRequest(request, ptd);
-                            SendSubscribeOk(stream, request_id, ptd->GetTrackAlias().value(), default_response);
-                        }
-                    }
-
-                    if (ptd == nullptr) {
-                        QUICR_LOGGER_WARN(logger_,
-                                          "Received subscribe unknown publish track conn_id: {} namespace hash: {} "
-                                          "name hash: {} request_id: {}",
-                                          connection->GetID(),
-                                          th.track_namespace_hash,
-                                          th.track_name_hash,
-                                          request_id);
-
-                        SendRequestError(
-                          stream, request_id, ErrorCode::kDoesNotExist, 0ms, "Published track not found");
-                        return true;
-                    }
-
-                    std::optional<PublishTrackHandler::Status> changed_status;
-                    {
-                        std::lock_guard lock(state_mutex_);
-                        if (ptd->GetRequest() == request) {
-                            ptd->SetTrackAlias(ptd->GetTrackAlias().value());
-                            changed_status = ptd->UpdateStatus(PublishTrackHandler::Status::kOk);
-                        }
-                    }
-                    if (changed_status) {
-                        ptd->StatusChanged(*changed_status);
-                    }
-
-                    return true;
-                }
 
                 {
                     std::lock_guard _(state_mutex_);

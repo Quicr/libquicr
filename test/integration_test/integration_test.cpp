@@ -3047,6 +3047,40 @@ TEST_CASE("Integration - Announce Flow")
     }
 }
 
+TEST_CASE("Integration - Client serves a subscribe from SubscribeReceived")
+{
+    auto session_mgr = MakeTestSessionManager();
+    auto server = MakeTestServer(session_mgr);
+
+    std::promise<std::shared_ptr<Session>> server_session_promise;
+    auto server_session_future = server_session_promise.get_future();
+    server->SetSessionEstablishedPromise(std::move(server_session_promise));
+
+    auto [session, callbacks] = MakeTestClient(session_mgr);
+    REQUIRE(server_session_future.wait_for(kDefaultTimeout) == std::future_status::ready);
+    const auto server_session = server_session_future.get();
+    REQUIRE(server_session != nullptr);
+
+    std::promise<std::shared_ptr<PublishTrackHandler>> subscribe_received_promise;
+    auto subscribe_received_future = subscribe_received_promise.get_future();
+    callbacks->SetSubscribeReceivedPromise(std::move(subscribe_received_promise));
+
+    // The client has no handler for the track until its callback binds one.
+    const FullTrackName ftn{ TrackNamespace(std::vector<std::string>{ "client", "on-demand" }), { 1 } };
+    const auto subscribe_handler = TestSubscribeHandler::Create(ftn, 3, std::nullopt);
+    server_session->SubscribeTrack(subscribe_handler);
+
+    REQUIRE(subscribe_received_future.wait_for(kDefaultTimeout) == std::future_status::ready);
+    const auto publish_handler = subscribe_received_future.get();
+    REQUIRE(WaitFor([&] { return subscribe_handler->GetStatus() == SubscribeTrackHandler::Status::kOk; }));
+
+    const Bytes payload{ 1, 2, 3 };
+    const ObjectHeaders headers{ .group_id = 0, .object_id = 0, .payload_length = payload.size() };
+    REQUIRE_EQ(publish_handler->PublishObject(headers, payload), PublishTrackHandler::PublishObjectStatus::kOk);
+    REQUIRE(WaitFor([&] { return subscribe_handler->GetReceivedCount() == 1; }));
+    CHECK_EQ(subscribe_handler->GetReceivedObjects().front().data, payload);
+}
+
 class TestFetchTrackHandler final : public FetchTrackHandler
 {
   public:
