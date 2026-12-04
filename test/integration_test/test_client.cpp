@@ -3,6 +3,7 @@
 
 #include "test_client.h"
 
+#include "quicr/handlers/publish_track_handler.h"
 #include "quicr/handlers/subscribe_track_handler.h"
 #include "quicr/session.h"
 
@@ -52,4 +53,26 @@ TestClient::PublishReceived([[maybe_unused]] const std::shared_ptr<Session>& ses
     }
 
     return quicr::PublishResponse{ {}, sub_handler };
+}
+
+quicr::Reply<quicr::SubscribeResponse, quicr::RequestErrorCode>
+TestClient::SubscribeReceived(const std::shared_ptr<Session>& session,
+                              const quicr::RequestInfo& request,
+                              const quicr::FullTrackName& track_full_name,
+                              const quicr::SubscribeAttributes& subscribe_attributes)
+{
+    auto pub_handler = PublishTrackHandler::Create(track_full_name,
+                                                   TrackMode::kStream,
+                                                   subscribe_attributes.priority,
+                                                   subscribe_attributes.priority,
+                                                   5000,
+                                                   { 0, 0 });
+    session->BindPublisherTrack(request, pub_handler, false);
+
+    if (subscribe_received_) {
+        subscribe_received_->set_value(pub_handler);
+        subscribe_received_.reset();
+    }
+
+    return quicr::SubscribeResponse{};
 }

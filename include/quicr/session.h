@@ -729,9 +729,6 @@ namespace quicr {
 
         bool UnbindHandler(const std::shared_ptr<Request>& request, TrackHandler& handler) QUICR_REQUIRES(state_mutex_);
 
-        std::shared_ptr<PublishTrackHandler> GetPubTrackHandler(const FullTrackName& name) const
-          QUICR_REQUIRES(state_mutex_);
-
         void RemoveTracksForConnectionClose(const std::shared_ptr<Connection>& connection);
 
         [[nodiscard]] uint64_t GetNextRequestID();
