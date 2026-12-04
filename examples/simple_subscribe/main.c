@@ -104,7 +104,7 @@ main()
         .setup_received = setup_received,
     };
 
-    if (quicr_session_manager_add_client(session_manager, &config, &callbacks, &session) != QUICR_STATUS_OK) {
+    if (quicr_session_manager_connect(session_manager, &config, &callbacks, &session) != QUICR_STATUS_OK) {
         goto cleanup;
     }
 
@@ -185,7 +185,7 @@ main()
         goto cleanup;
     }
 
-    if (quicr_session_manager_add_handler(session_manager, session, handler) != QUICR_STATUS_OK) {
+    if (quicr_session_subscribe_track(session, handler) != QUICR_STATUS_OK) {
         goto cleanup;
     }
     handler_added = true;
@@ -198,12 +198,17 @@ main()
         sleep_ms(20);
     }
 
+    if (quicr_session_unsubscribe_track(session, handler) != QUICR_STATUS_OK) {
+        goto cleanup;
+    }
+    handler_added = false;
+
     fprintf(stderr, "\rDone subscribing! Goodbye\n");
 
     result = EXIT_SUCCESS;
 
 cleanup:
-    if (handler_added && quicr_session_manager_remove_handler(session_manager, session, handler) != QUICR_STATUS_OK) {
+    if (handler_added && quicr_session_unsubscribe_track(session, handler) != QUICR_STATUS_OK) {
         result = EXIT_FAILURE;
         quicr_session_manager_destroy(session_manager);
         session_manager = NULL;

@@ -83,7 +83,7 @@ try {
     std::getline(std::cin, config.connect_uri);
 
     quicr::SessionManager session_mgr;
-    auto weak_session = session_mgr.AddTransport(config, SimpleClientCallbacks::Create());
+    auto weak_session = session_mgr.Connect(config, SimpleClientCallbacks::Create());
 
     auto session = weak_session.lock();
     if (!session) {
@@ -129,7 +129,7 @@ try {
 
     auto handler = SimpleSubscribeTrackHandler::Create(ftn, 127);
 
-    session_mgr.AddHandler(session, handler);
+    session->SubscribeTrack(handler);
 
     std::cerr << "Waiting for data (Ctrl+C to stop)" << std::endl;
 
@@ -138,6 +138,8 @@ try {
     while (!stop) {
         std::this_thread::sleep_for(std::chrono::milliseconds(20));
     }
+
+    session->UnsubscribeTrack(handler);
 
     std::cerr << "\rDone subscribing! Goodbye" << std::endl;
 

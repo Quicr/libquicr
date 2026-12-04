@@ -1596,18 +1596,6 @@ struct quicr_session_manager
         return handle;
     }
 
-    quicr_session_t* AddSessionHandle(const std::shared_ptr<quicr::Session>& session,
-                                      std::unique_ptr<quicr_session_t> handle)
-    {
-        std::lock_guard lock(sessions_mutex);
-
-        auto* result = handle.get();
-        handle->impl = session;
-        handle->owner = this;
-        sessions.emplace(session.get(), std::move(handle));
-        return result;
-    }
-
     std::unique_ptr<quicr_session_t> RemoveSessionHandle(quicr::Session* session)
     {
         std::lock_guard lock(sessions_mutex);
@@ -2158,15 +2146,15 @@ class SessionManagerCallbacksAdapter final : public quicr::SessionManager::Callb
     {
     }
 
-    void OnNewServerSession(const std::shared_ptr<quicr::Session>& session) override
+    void OnNewSession(const std::shared_ptr<quicr::Session>& session) override
     {
         if (!session) {
             return;
         }
 
         auto* handle = owner_->GetOrCreateSessionHandle(session);
-        if (callbacks_.new_server_session) {
-            SafeCallback(callbacks_.new_server_session, owner_, handle, callbacks_.user_data);
+        if (callbacks_.new_session) {
+            SafeCallback(callbacks_.new_session, owner_, handle, callbacks_.user_data);
         }
     }
 
@@ -4835,11 +4823,14 @@ extern "C"
 }
 
 namespace {
+    template<typename>
+    inline constexpr bool kUnsupportedHandlerType = false;
+
     template<typename CHandler>
-    quicr_status_t AddHandler(quicr_session_manager_t* manager, quicr_session_t* session, CHandler* handler)
+    quicr_status_t RegisterHandler(quicr_session_t* session, CHandler* handler)
     {
         return SafeCall([&] {
-            if (!manager || !manager->impl || !session || session->owner != manager || !handler || !handler->impl ||
+            if (!session || !session->owner || !session->owner->impl || !handler || !handler->impl ||
                 !handler->callback_state) {
                 return QUICR_STATUS_INVALID_ARGUMENT;
             }
@@ -4858,7 +4849,21 @@ namespace {
 
             EnableCallbacks(*handler->callback_state);
             try {
-                manager->impl->AddHandler(session_impl, handler->impl);
+                if constexpr (std::is_same_v<CHandler, quicr_publish_track_handler>) {
+                    session_impl->PublishTrack(handler->impl);
+                } else if constexpr (std::is_same_v<CHandler, quicr_subscribe_track_handler>) {
+                    session_impl->SubscribeTrack(handler->impl);
+                } else if constexpr (std::is_same_v<CHandler, quicr_fetch_track_handler>) {
+                    session_impl->FetchTrack(handler->impl);
+                } else if constexpr (std::is_same_v<CHandler, quicr_publish_namespace_handler>) {
+                    session_impl->PublishNamespace(handler->impl);
+                } else if constexpr (std::is_same_v<CHandler, quicr_subscribe_namespace_handler>) {
+                    session_impl->SubscribeNamespace(handler->impl);
+                } else if constexpr (std::is_same_v<CHandler, quicr_track_status_track_handler>) {
+                    session_impl->RequestTrackStatus(handler->impl);
+                } else {
+                    static_assert(kUnsupportedHandlerType<CHandler>, "Unsupported C handler type");
+                }
             } catch (...) {
                 if (!handler->impl->IsRegistered()) {
                     DisableCallbacks(*handler->callback_state);
@@ -4871,10 +4876,10 @@ namespace {
     }
 
     template<typename CHandler>
-    quicr_status_t RemoveHandler(quicr_session_manager_t* manager, quicr_session_t* session, CHandler* handler)
+    quicr_status_t UnregisterHandler(quicr_session_t* session, CHandler* handler)
     {
         return SafeCall([&] {
-            if (!manager || !manager->impl || !session || session->owner != manager || !handler || !handler->impl ||
+            if (!session || !session->owner || !session->owner->impl || !handler || !handler->impl ||
                 !handler->callback_state) {
                 return QUICR_STATUS_INVALID_ARGUMENT;
             }
@@ -4900,6 +4905,8 @@ namespace {
                     session_impl->UnsubscribeNamespace(handler->impl);
                 } else if constexpr (std::is_same_v<CHandler, quicr_track_status_track_handler>) {
                     session_impl->CancelTrackStatus(handler->impl);
+                } else {
+                    static_assert(kUnsupportedHandlerType<CHandler>, "Unsupported C handler type");
                 }
             } catch (...) {
                 if (!handler->impl->IsRegistered()) {
@@ -4976,10 +4983,10 @@ quicr_session_manager_destroy(quicr_session_manager_t* manager)
 }
 
 quicr_status_t
-quicr_session_manager_add_client(quicr_session_manager_t* manager,
-                                 const quicr_client_config_t* config,
-                                 const quicr_session_client_callbacks_t* callbacks,
-                                 quicr_session_t** session)
+quicr_session_manager_connect(quicr_session_manager_t* manager,
+                              const quicr_client_config_t* config,
+                              const quicr_session_client_callbacks_t* callbacks,
+                              quicr_session_t** session)
 {
     return SafeCall([&] {
         if (!manager || !manager->impl || !config || !session) {
@@ -4987,25 +4994,23 @@ quicr_session_manager_add_client(quicr_session_manager_t* manager,
         }
 
         *session = nullptr;
-        auto handle = std::make_unique<quicr_session_t>();
-        handle->owner = manager;
         auto adapter = std::make_shared<ClientCallbacksAdapter>(
-          handle.get(), callbacks ? *callbacks : quicr_session_client_callbacks_t{});
-        auto cpp_session = manager->impl->AddTransport(ToCppType<ClientConfig>(*config), std::move(adapter)).lock();
+          manager, callbacks ? *callbacks : quicr_session_client_callbacks_t{});
+        auto cpp_session = manager->impl->Connect(ToCppType<ClientConfig>(*config), std::move(adapter)).lock();
         if (!cpp_session) {
             return QUICR_STATUS_INTERNAL_ERROR;
         }
 
-        *session = manager->AddSessionHandle(cpp_session, std::move(handle));
+        *session = manager->GetOrCreateSessionHandle(cpp_session);
 
         return QUICR_STATUS_OK;
     });
 }
 
 quicr_status_t
-quicr_session_manager_add_server(quicr_session_manager_t* manager,
-                                 const quicr_server_config_t* config,
-                                 const quicr_session_server_callbacks_t* callbacks)
+quicr_session_manager_add_listener(quicr_session_manager_t* manager,
+                                   const quicr_server_config_t* config,
+                                   const quicr_session_server_callbacks_t* callbacks)
 {
     return SafeCall([&] {
         if (!manager || !manager->impl || !config) {
@@ -5014,106 +5019,82 @@ quicr_session_manager_add_server(quicr_session_manager_t* manager,
 
         auto adapter = std::make_shared<ServerCallbacksAdapter>(
           manager, callbacks ? *callbacks : quicr_session_server_callbacks_t{});
-        manager->impl->AddTransport(ToCppType<ServerConfig>(*config), std::move(adapter));
+        manager->impl->AddListener(ToCppType<ServerConfig>(*config), std::move(adapter));
 
         return QUICR_STATUS_OK;
     });
 }
 
 quicr_status_t
-quicr_session_manager_add_publish_track_handler(quicr_session_manager_t* manager,
-                                                quicr_session_t* session,
-                                                quicr_publish_track_handler_t* handler)
+quicr_session_publish_track(quicr_session_t* session, quicr_publish_track_handler_t* handler)
 {
-    return AddHandler(manager, session, handler);
+    return RegisterHandler(session, handler);
 }
 
 quicr_status_t
-quicr_session_manager_remove_publish_track_handler(quicr_session_manager_t* manager,
-                                                   quicr_session_t* session,
-                                                   quicr_publish_track_handler_t* handler)
+quicr_session_unpublish_track(quicr_session_t* session, quicr_publish_track_handler_t* handler)
 {
-    return RemoveHandler(manager, session, handler);
+    return UnregisterHandler(session, handler);
 }
 
 quicr_status_t
-quicr_session_manager_add_subscribe_track_handler(quicr_session_manager_t* manager,
-                                                  quicr_session_t* session,
-                                                  quicr_subscribe_track_handler_t* handler)
+quicr_session_subscribe_track(quicr_session_t* session, quicr_subscribe_track_handler_t* handler)
 {
-    return AddHandler(manager, session, handler);
+    return RegisterHandler(session, handler);
 }
 
 quicr_status_t
-quicr_session_manager_remove_subscribe_track_handler(quicr_session_manager_t* manager,
-                                                     quicr_session_t* session,
-                                                     quicr_subscribe_track_handler_t* handler)
+quicr_session_unsubscribe_track(quicr_session_t* session, quicr_subscribe_track_handler_t* handler)
 {
-    return RemoveHandler(manager, session, handler);
+    return UnregisterHandler(session, handler);
 }
 
 quicr_status_t
-quicr_session_manager_add_fetch_track_handler(quicr_session_manager_t* manager,
-                                              quicr_session_t* session,
-                                              quicr_fetch_track_handler_t* handler)
+quicr_session_fetch_track(quicr_session_t* session, quicr_fetch_track_handler_t* handler)
 {
-    return AddHandler(manager, session, handler);
+    return RegisterHandler(session, handler);
 }
 
 quicr_status_t
-quicr_session_manager_remove_fetch_track_handler(quicr_session_manager_t* manager,
-                                                 quicr_session_t* session,
-                                                 quicr_fetch_track_handler_t* handler)
+quicr_session_cancel_fetch_track(quicr_session_t* session, quicr_fetch_track_handler_t* handler)
 {
-    return RemoveHandler(manager, session, handler);
+    return UnregisterHandler(session, handler);
 }
 
 quicr_status_t
-quicr_session_manager_add_publish_namespace_handler(quicr_session_manager_t* manager,
-                                                    quicr_session_t* session,
-                                                    quicr_publish_namespace_handler_t* handler)
+quicr_session_publish_namespace(quicr_session_t* session, quicr_publish_namespace_handler_t* handler)
 {
-    return AddHandler(manager, session, handler);
+    return RegisterHandler(session, handler);
 }
 
 quicr_status_t
-quicr_session_manager_remove_publish_namespace_handler(quicr_session_manager_t* manager,
-                                                       quicr_session_t* session,
-                                                       quicr_publish_namespace_handler_t* handler)
+quicr_session_publish_namespace_done(quicr_session_t* session, quicr_publish_namespace_handler_t* handler)
 {
-    return RemoveHandler(manager, session, handler);
+    return UnregisterHandler(session, handler);
 }
 
 quicr_status_t
-quicr_session_manager_add_subscribe_namespace_handler(quicr_session_manager_t* manager,
-                                                      quicr_session_t* session,
-                                                      quicr_subscribe_namespace_handler_t* handler)
+quicr_session_subscribe_namespace(quicr_session_t* session, quicr_subscribe_namespace_handler_t* handler)
 {
-    return AddHandler(manager, session, handler);
+    return RegisterHandler(session, handler);
 }
 
 quicr_status_t
-quicr_session_manager_remove_subscribe_namespace_handler(quicr_session_manager_t* manager,
-                                                         quicr_session_t* session,
-                                                         quicr_subscribe_namespace_handler_t* handler)
+quicr_session_unsubscribe_namespace(quicr_session_t* session, quicr_subscribe_namespace_handler_t* handler)
 {
-    return RemoveHandler(manager, session, handler);
+    return UnregisterHandler(session, handler);
 }
 
 quicr_status_t
-quicr_session_manager_add_track_status_track_handler(quicr_session_manager_t* manager,
-                                                     quicr_session_t* session,
-                                                     quicr_track_status_track_handler_t* handler)
+quicr_session_request_track_status(quicr_session_t* session, quicr_track_status_track_handler_t* handler)
 {
-    return AddHandler(manager, session, handler);
+    return RegisterHandler(session, handler);
 }
 
 quicr_status_t
-quicr_session_manager_remove_track_status_track_handler(quicr_session_manager_t* manager,
-                                                        quicr_session_t* session,
-                                                        quicr_track_status_track_handler_t* handler)
+quicr_session_cancel_track_status(quicr_session_t* session, quicr_track_status_track_handler_t* handler)
 {
-    return RemoveHandler(manager, session, handler);
+    return UnregisterHandler(session, handler);
 }
 
 quicr_status_t

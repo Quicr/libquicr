@@ -22,10 +22,6 @@ The API has the same main layers as the C++ API:
 - Handlers represent long-lived track, namespace, fetch, and status requests.
 - Callback tables deliver events and answer peer requests.
 
-C11-or-later C translation units also receive type-generic handler operations
-implemented with `_Generic`. The corresponding typed functions are available
-in other language modes.
-
 Most fallible functions return `quicr_status_t`. `QUICR_STATUS_OK` means the
 API call itself succeeded. Asynchronous handler status and
 `quicr_publish_object_status_t` report protocol outcomes separately.
@@ -95,8 +91,8 @@ copied on insertion. Entry spans remain valid until mutation or destruction.
 `quicr_session_manager_t` owns transports, sessions, session handles, and
 handler registrations. A `quicr_session_t *` is borrowed from its manager and
 must never be freed. A client session remains valid from a successful
-`quicr_session_manager_add_client()` until `session_removed` or manager
-destruction. A server session is valid from `new_server_session` through
+`quicr_session_manager_connect()` until `session_removed` or manager
+destruction. A server session is valid from `new_session` through
 `session_removed`; the handle passed to `session_removed` becomes invalid when
 that callback returns.
 
@@ -108,10 +104,9 @@ registered. Every handler follows the same lifecycle:
 3. Use it and receive callbacks.
 4. Destroy it.
 
-C11 callers can use `quicr_session_manager_add_handler()`,
-`quicr_session_manager_remove_handler()`, `quicr_track_handler_get_status()`,
-and `quicr_track_handler_destroy()`. Typed functions provide the same
-operations for each handler family.
+Use the handler-specific session operation, such as
+`quicr_session_publish_track()` or `quicr_session_subscribe_track()`, to
+register a handler. Status and destruction operations remain handler-specific.
 
 Registration does not transfer ownership. Destruction is synchronous and
 final: it prevents new callbacks, waits for callbacks already in flight,
@@ -191,7 +186,7 @@ the callback returns.
 
 ## Creating a client session
 
-Initialize configuration, create a manager, and add a client:
+Initialize configuration, create a manager, and connect a client:
 
 ```c
 quicr_session_manager_t *manager = NULL;
@@ -206,14 +201,14 @@ config.endpoint_id = "camera-1";
 config.connect_uri = "moqt://relay.example:33435";
 
 quicr_session_client_callbacks_t callbacks = { 0 };
-quicr_session_manager_add_client(
+quicr_session_manager_connect(
     manager, &config, &callbacks, &session);
 ```
 
 The initializers overwrite the whole structure and initialize nested transport
-settings. Configuration strings are nullable and borrowed during the add call;
-the implementation copies or consumes them before returning. Callback tables
-are also copied.
+settings. Configuration strings are nullable and borrowed during the connect
+call; the implementation copies or consumes them before returning. Callback
+tables are also copied.
 
 Set `transport_config.tls_root_trust_filename` on clients to verify the relay
 against a PEM CA bundle. Leaving it NULL or empty disables server certificate
@@ -263,8 +258,7 @@ quicr_subscribe_track_handler_callbacks_t callbacks = {
 quicr_subscribe_track_handler_t *subscriber = NULL;
 quicr_subscribe_track_handler_create(
     &callbacks, ftn, 127, QUICR_GROUP_ORDER_ASCENDING, NULL, &subscriber);
-quicr_session_manager_add_subscribe_track_handler(
-    manager, session, subscriber);
+quicr_session_subscribe_track(session, subscriber);
 ```
 
 The callback table can also receive lifecycle status, metrics, status-only
@@ -285,8 +279,7 @@ Create and register a publish handler, then wait until it can publish:
 quicr_publish_track_handler_t *publisher = NULL;
 quicr_publish_track_handler_create(
     NULL, ftn, QUICR_TRACK_MODE_STREAM, 127, 127, 5000, NULL, &publisher);
-quicr_session_manager_add_publish_track_handler(
-    manager, session, publisher);
+quicr_session_publish_track(session, publisher);
 
 while (!quicr_publish_track_handler_can_publish(publisher)) {
     /* Wait or react to status_changed; also stop on terminal status. */
@@ -374,7 +367,7 @@ Receiving peers answer `track_status_received` with
 ## Creating a server
 
 Initialize a server configuration, provide manager and session callback tables,
-and add the server transport:
+and add the listener:
 
 ```c
 quicr_server_config_t config;
@@ -387,21 +380,22 @@ config.transport_config.tls_key_filename = private_key_path;
 
 quicr_session_manager_callbacks_t manager_callbacks = {
     .user_data = app,
-    .new_server_session = new_server_session,
+    .new_session = new_session,
     .session_removed = session_removed,
 };
 quicr_session_server_callbacks_t session_callbacks = { 0 };
 quicr_session_manager_t *manager = NULL;
 
 quicr_session_manager_create(&manager_callbacks, &manager);
-quicr_session_manager_add_server(
+quicr_session_manager_add_listener(
     manager, &config, &session_callbacks);
 ```
 
-Accepted sessions arrive through `new_server_session`. Server callbacks answer
-incoming SETUP, SUBSCRIBE, PUBLISH, namespace, fetch, track-status, and group
-requests. The same callback table may serve several sessions concurrently, so
-synchronize application state.
+Accepted sessions arrive through `new_session`. The same manager callback also
+reports client sessions created by `quicr_session_manager_connect()`. Server
+callbacks answer incoming SETUP, SUBSCRIBE, PUBLISH, namespace, fetch,
+track-status, and group requests. The same callback table may serve several
+sessions concurrently, so synchronize application state.
 
 The server table also reports PUBLISH_DONE, UNSUBSCRIBE,
 PUBLISH_NAMESPACE_DONE, and namespace unsubscription. To relay an accepted
