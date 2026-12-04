@@ -5,18 +5,12 @@
 
 #include "connect_uri.h"
 #include "quicr/clock.h"
-#include "quicr/handlers/fetch_track_handler.h"
-#include "quicr/handlers/publish_fetch_handler.h"
-#include "quicr/handlers/publish_namespace_handler.h"
-#include "quicr/handlers/publish_track_handler.h"
-#include "quicr/handlers/subscribe_namespace_handler.h"
-#include "quicr/handlers/subscribe_track_handler.h"
-#include "quicr/handlers/track_status_handler.h"
 #include "quicr/log.h"
 #include "quicr/session.h"
 #include "quicr/transport.h"
 
 #include <algorithm>
+#include <set>
 
 namespace quicr {
     void SessionManager::Callbacks::OnNewSession(const std::shared_ptr<Session>&) {}
@@ -166,12 +160,12 @@ namespace quicr {
     {
         std::lock_guard<std::mutex> lock(mutex_);
 
-        std::vector<std::weak_ptr<Session>> sessions;
+        std::set<std::weak_ptr<Session>, std::owner_less<std::weak_ptr<Session>>> sessions;
         for (const auto& [_, session] : sessions_) {
-            sessions.push_back(session);
+            sessions.insert(session);
         }
 
-        return sessions;
+        return { sessions.begin(), sessions.end() };
     }
 
     void SessionManager::OnConnectionClosed(const std::shared_ptr<Connection>& connection)
