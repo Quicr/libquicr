@@ -587,7 +587,7 @@ quicr_c_test_handlers(void)
 }
 
 quicr_c_test_result_t
-quicr_c_test_generic_handlers(void)
+quicr_c_test_session_handlers(void)
 {
     test_names_t names;
     QUICR_C_TEST_CHECK(CreateTestNames(&names) == QUICR_STATUS_OK);
@@ -639,26 +639,18 @@ quicr_c_test_generic_handlers(void)
                        QUICR_STATUS_OK);
     QUICR_C_TEST_CHECK(quicr_track_handler_get_status(track_status, &track_status_value) == QUICR_STATUS_OK);
 
-    QUICR_C_TEST_CHECK(quicr_session_manager_add_handler(NULL, NULL, publish) == QUICR_STATUS_INVALID_ARGUMENT);
-    QUICR_C_TEST_CHECK(quicr_session_manager_add_handler(NULL, NULL, subscribe) == QUICR_STATUS_INVALID_ARGUMENT);
-    QUICR_C_TEST_CHECK(quicr_session_manager_add_handler(NULL, NULL, fetch) == QUICR_STATUS_INVALID_ARGUMENT);
-    QUICR_C_TEST_CHECK(quicr_session_manager_add_handler(NULL, NULL, publish_namespace) ==
-                       QUICR_STATUS_INVALID_ARGUMENT);
-    QUICR_C_TEST_CHECK(quicr_session_manager_add_handler(NULL, NULL, subscribe_namespace) ==
-                       QUICR_STATUS_INVALID_ARGUMENT);
-    QUICR_C_TEST_CHECK(quicr_session_manager_add_handler(NULL, NULL, track_status) == QUICR_STATUS_INVALID_ARGUMENT);
-    QUICR_C_TEST_CHECK(quicr_session_manager_remove_publish_track_handler(NULL, NULL, publish) ==
-                       QUICR_STATUS_INVALID_ARGUMENT);
-    QUICR_C_TEST_CHECK(quicr_session_manager_remove_subscribe_track_handler(NULL, NULL, subscribe) ==
-                       QUICR_STATUS_INVALID_ARGUMENT);
-    QUICR_C_TEST_CHECK(quicr_session_manager_remove_fetch_track_handler(NULL, NULL, fetch) ==
-                       QUICR_STATUS_INVALID_ARGUMENT);
-    QUICR_C_TEST_CHECK(quicr_session_manager_remove_publish_namespace_handler(NULL, NULL, publish_namespace) ==
-                       QUICR_STATUS_INVALID_ARGUMENT);
-    QUICR_C_TEST_CHECK(quicr_session_manager_remove_subscribe_namespace_handler(NULL, NULL, subscribe_namespace) ==
-                       QUICR_STATUS_INVALID_ARGUMENT);
-    QUICR_C_TEST_CHECK(quicr_session_manager_remove_track_status_track_handler(NULL, NULL, track_status) ==
-                       QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_session_publish_track(NULL, publish) == QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_session_subscribe_track(NULL, subscribe) == QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_session_fetch_track(NULL, fetch) == QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_session_publish_namespace(NULL, publish_namespace) == QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_session_subscribe_namespace(NULL, subscribe_namespace) == QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_session_request_track_status(NULL, track_status) == QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_session_unpublish_track(NULL, publish) == QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_session_unsubscribe_track(NULL, subscribe) == QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_session_cancel_fetch_track(NULL, fetch) == QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_session_publish_namespace_done(NULL, publish_namespace) == QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_session_unsubscribe_namespace(NULL, subscribe_namespace) == QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_session_cancel_track_status(NULL, track_status) == QUICR_STATUS_INVALID_ARGUMENT);
     QUICR_C_TEST_CHECK(quicr_session_bind_publish_track_handler(NULL, 1U, 2U, publish, false) ==
                        QUICR_STATUS_INVALID_ARGUMENT);
     QUICR_C_TEST_CHECK(quicr_session_unbind_publish_track_handler(NULL, 1U, publish, false) ==
