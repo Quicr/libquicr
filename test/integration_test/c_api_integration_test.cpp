@@ -112,13 +112,15 @@ namespace {
             return quicr::format("moq://{}:{}/relay", quicr_test::kIp, quicr_test::GetTestPort());
         }
 
-        std::shared_ptr<quicr_test::TestServer> server = std::make_shared<quicr_test::TestServer>();
+        std::shared_ptr<quicr_test::TestServer> server = quicr_test::TestServer::Create();
         quicr::SessionManager manager;
     };
 
-    class ReadyClientCallbacks final : public quicr::Session::ClientCallbacks
+    class ReadyClientCallbacks final : public quicr::Session::Callbacks
     {
       public:
+        static std::shared_ptr<ReadyClientCallbacks> Create() { return std::make_shared<ReadyClientCallbacks>(); }
+
         std::future<void> Ready() { return ready_.get_future(); }
 
       private:
@@ -239,7 +241,7 @@ namespace {
         config.transport_config.tls_root_trust_filename = "server-cert.pem";
 #endif
 
-        const quicr_session_client_callbacks_t callbacks{
+        const quicr_session_callbacks_t callbacks{
             .user_data = &context,
             .setup_received = AcceptSetup,
             .status_changed = SessionStatusChanged,
@@ -1083,7 +1085,7 @@ TEST_CASE("C server callbacks accept fetch and namespace requests from a C clien
     server_config.transport_config.tls_cert_filename = "server-cert.pem";
     server_config.transport_config.tls_key_filename = "server-key.pem";
     server_config.transport_config.metrics_sample_ms = kInactiveMetricsSampleMs;
-    const quicr_session_server_callbacks_t server_callbacks{
+    const quicr_session_callbacks_t server_callbacks{
         .user_data = &server_context,
         .setup_received = AcceptSetup,
         .publish_received = PublishReceived,
@@ -1239,7 +1241,7 @@ TEST_CASE("C server callbacks accept fetch and namespace requests from a C clien
 
     {
         quicr::SessionManager cpp_manager;
-        auto callbacks = std::make_shared<ReadyClientCallbacks>();
+        auto callbacks = ReadyClientCallbacks::Create();
         auto ready = callbacks->Ready();
         auto config = quicr_test::MakeTestClientConfig("moq");
         config.connect_uri = uri;

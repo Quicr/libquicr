@@ -310,7 +310,7 @@ class MyFetchTrackHandler : public quicr::FetchTrackHandler
  * @brief MoQ client callbacks
  * @details Implementation of the client-mode session callbacks used by the MoQ Client
  */
-class MyClient : public quicr::Session::ClientCallbacks
+class MyClient : public quicr::Session::Callbacks
 {
     MyClient() = default;
 
@@ -357,8 +357,6 @@ class MyClient : public quicr::Session::ClientCallbacks
         }
     }
 
-    // -- quicr::Session::Callbacks (base, used in client mode) ---------------------------------
-
     void StatusChanged([[maybe_unused]] const std::shared_ptr<quicr::Session>& session,
                        quicr::Session::Status status) override
     {
@@ -376,8 +374,6 @@ class MyClient : public quicr::Session::ClientCallbacks
                 break;
         }
     }
-
-    // -- quicr::Session::ClientCallbacks -------------------------------------------------------
 
     quicr::Expected<void, quicr::Error<quicr::ErrorCode>> SetupReceived(
       [[maybe_unused]] const std::shared_ptr<quicr::Session>& session,
