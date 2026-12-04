@@ -98,7 +98,7 @@ namespace base64 {
     }
 }
 
-class CaptureClientCallbacks : public quicr::Session::ClientCallbacks
+class CaptureClientCallbacks : public quicr::Session::Callbacks
 {
     struct Private
     {

@@ -10,7 +10,7 @@
 #include <iostream>
 #include <string>
 
-class SimpleClientCallbacks : public quicr::Session::ClientCallbacks
+class SimpleClientCallbacks : public quicr::Session::Callbacks
 {
     struct Private
     {
