@@ -82,7 +82,7 @@ namespace quicr {
     }
 
     std::weak_ptr<Session> SessionManager::AddTransport(const ClientConfig& config,
-                                                        std::shared_ptr<Session::ClientCallbacks> callbacks)
+                                                        std::shared_ptr<Session::Callbacks> callbacks)
     {
         TransportRemote relay;
         auto parse_result = detail::ParseConnectUri(config.connect_uri, config.use_qmux);
@@ -146,7 +146,7 @@ namespace quicr {
         return created_session;
     }
 
-    void SessionManager::AddTransport(const ServerConfig& config, std::shared_ptr<Session::ServerCallbacks> callbacks)
+    void SessionManager::AddTransport(const ServerConfig& config, std::shared_ptr<Session::Callbacks> callbacks)
     {
         TransportRemote server;
         server.host_or_ip = config.server_bind_ip;

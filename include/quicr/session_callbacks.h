@@ -96,9 +96,11 @@ namespace quicr {
     };
 
     /**
-     * @brief Callback interface for session events common to both client and server mode
+     * @brief Unified callback interface for client and server session events
      *
-     * @details Callbacks that answer an inbound request return a `Reply`, which carries either the response
+     * @details Session mode determines which callbacks can be invoked.
+     *
+     *      Callbacks that answer an inbound request return a `Reply`, which carries either the response
      *      or a reason code for rejecting it. The session sends the protocol message from that reply and
      *      correlates it with the request itself, so there is nothing further for the application to call
      *      and no request identifier for it to keep.
@@ -141,6 +143,8 @@ namespace quicr {
          * @brief Notify that a QUIC stream closed.
          * @param stream_id Identifier of the closed stream.
          * @param flag Event that closed the stream direction.
+         *
+         * TODO: Replace with notion of Subgroup ending instead
          */
         virtual void OnStreamClosed(std::uint64_t stream_id, StreamClosedFlag flag);
 
@@ -279,33 +283,6 @@ namespace quicr {
           std::uint64_t request_id,
           const FullTrackName& track_full_name,
           const SubscribeAttributes& subscribe_attributes);
-    };
-
-    /**
-     * @brief Callback interface for session events specific to client mode
-     *
-     * @details Inbound SUBSCRIBE is reported through `Callbacks::SubscribeReceived()` in both modes.
-     */
-    struct Session::ClientCallbacks : public Session::Callbacks
-    {
-        /// @brief Destroy the client callback interface.
-        virtual ~ClientCallbacks() = default;
-    };
-
-    /**
-     * @brief Callback interface for session events specific to server mode
-     */
-    struct Session::ServerCallbacks : public Session::Callbacks
-    {
-        /// @brief Destroy the server callback interface.
-        virtual ~ServerCallbacks() = default;
-
-        /**
-         * @brief Notify that a server-side QUIC stream closed.
-         * @param stream_id Identifier of the closed stream.
-         * @param flag Event that closed the stream direction.
-         */
-        virtual void OnStreamClosed(std::uint64_t stream_id, StreamClosedFlag flag);
 
         /**
          * @brief Callback notification for new subscribe namespace received
@@ -391,5 +368,15 @@ namespace quicr {
          * @param session Session that received the notification.
          */
         virtual void PublishDoneReceived(const std::shared_ptr<Session>& session, std::uint64_t request_id);
+    };
+
+    struct [[deprecated("Use Session::Callbacks")]] Session::ClientCallbacks : public Session::Callbacks
+    {
+        virtual ~ClientCallbacks() = default;
+    };
+
+    struct [[deprecated("Use Session::Callbacks")]] Session::ServerCallbacks : public Session::Callbacks
+    {
+        virtual ~ServerCallbacks() = default;
     };
 }

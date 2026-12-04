@@ -205,7 +205,7 @@ quicr_client_config_init(&config);
 config.endpoint_id = "camera-1";
 config.connect_uri = "moqt://relay.example:33435";
 
-quicr_session_client_callbacks_t callbacks = { 0 };
+quicr_session_callbacks_t callbacks = { 0 };
 quicr_session_manager_add_client(
     manager, &config, &callbacks, &session);
 ```
@@ -213,7 +213,8 @@ quicr_session_manager_add_client(
 The initializers overwrite the whole structure and initialize nested transport
 settings. Configuration strings are nullable and borrowed during the add call;
 the implementation copies or consumes them before returning. Callback tables
-are also copied.
+are also copied. Clients and servers use the same `quicr_session_callbacks_t`
+type; the session mode determines which callback members can be invoked.
 
 Set `transport_config.tls_root_trust_filename` on clients to verify the relay
 against a PEM CA bundle. Leaving it NULL or empty disables server certificate
@@ -324,9 +325,9 @@ object, status-only object, subgroup, datagram, and metrics callbacks as
 subscribe handlers. Register, remove, and destroy them through the common
 handler lifecycle.
 
-Fetch handlers can be paused, resumed, and used for new-group requests. The
-server session callbacks receive standalone fetches, joining fetches, and fetch
-cancellations and return synchronous accept-or-reject replies.
+Fetch handlers can be paused, resumed, and used for new-group requests. A
+server session's callback table receives standalone fetches, joining fetches,
+and fetch cancellations and returns synchronous accept-or-reject replies.
 
 To serve an accepted fetch, create a `quicr_publish_fetch_handler_t` with the
 request ID received by `standalone_fetch_received` or
@@ -351,9 +352,9 @@ Namespace subscriptions use `quicr_subscribe_namespace_handler_t`:
 The callbacks report matching namespaces becoming available or ending.
 Register, remove, and destroy namespace handlers through the common lifecycle.
 
-Server callbacks answer inbound namespace publications, namespace-prefix
-subscriptions, and track-prefix subscriptions. Accepted namespace-list replies
-are copied before the callback returns.
+For a server session, the callback table answers inbound namespace
+publications, namespace-prefix subscriptions, and track-prefix subscriptions.
+Accepted namespace-list replies are copied before the callback returns.
 
 Relay implementations can use `quicr_session_send_namespace()` and
 `quicr_session_send_namespace_done()` to notify matching inbound namespace
@@ -390,7 +391,7 @@ quicr_session_manager_callbacks_t manager_callbacks = {
     .new_server_session = new_server_session,
     .session_removed = session_removed,
 };
-quicr_session_server_callbacks_t session_callbacks = { 0 };
+quicr_session_callbacks_t session_callbacks = { 0 };
 quicr_session_manager_t *manager = NULL;
 
 quicr_session_manager_create(&manager_callbacks, &manager);
@@ -398,12 +399,12 @@ quicr_session_manager_add_server(
     manager, &config, &session_callbacks);
 ```
 
-Accepted sessions arrive through `new_server_session`. Server callbacks answer
-incoming SETUP, SUBSCRIBE, PUBLISH, namespace, fetch, track-status, and group
-requests. The same callback table may serve several sessions concurrently, so
-synchronize application state.
+Accepted sessions arrive through `new_server_session`. In server mode, the
+session callbacks answer incoming SETUP, SUBSCRIBE, PUBLISH, namespace, fetch,
+track-status, and group requests. The same callback table may serve several
+sessions concurrently, so synchronize application state.
 
-The server table also reports PUBLISH_DONE, UNSUBSCRIBE,
+In server mode the table also reports PUBLISH_DONE, UNSUBSCRIBE,
 PUBLISH_NAMESPACE_DONE, and namespace unsubscription. To relay an accepted
 publisher, create a publish-track handler and bind it to the inbound request
 with `quicr_session_bind_publish_track_handler()`. Use
@@ -416,8 +417,8 @@ hostname/SAN, and the intended trust model.
 
 ## Metrics and errors
 
-Connection metrics arrive through `metrics_sampled` in the client and server
-session callback tables. Publish, subscribe, fetch, and publish-fetch metrics
+Connection metrics arrive through `metrics_sampled` in the session callback
+table. Publish, subscribe, fetch, and publish-fetch metrics
 arrive through their handler callback tables. All metric pointers are borrowed
 for the callback; copy samples that must outlive it.
 

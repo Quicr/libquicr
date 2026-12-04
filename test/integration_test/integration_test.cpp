@@ -357,7 +357,7 @@ MakeTestServer(quicr::SessionManager& session_mgr,
     // The same callbacks instance is used by every session accepted on this listening
     // transport, so relaying between two different client connections (e.g. a publisher and
     // a subscriber on separate connections) works the same way a real relay would.
-    auto server = std::make_shared<TestServer>();
+    auto server = TestServer::Create();
 
     session_mgr.AddTransport(server_config, server);
 
@@ -370,7 +370,7 @@ MakeTestClient(quicr::SessionManager& session_mgr,
                const std::optional<std::string>& qlog_path = std::nullopt,
                const std::string& protocol_scheme = "moq",
                const std::optional<std::uint64_t> metrics_sample_ms = std::nullopt,
-               std::shared_ptr<TestClient> callbacks = std::make_shared<TestClient>(),
+               std::shared_ptr<TestClient> callbacks = TestClient::Create(),
                std::optional<std::uint16_t> server_port = std::nullopt,
                std::optional<std::size_t> max_connections = std::nullopt)
 {
@@ -746,7 +746,7 @@ TEST_CASE("Integration - Connection")
         server->SetSetupReceivedPromise(std::move(client_attributes));
         std::promise<SetupAttributes> recv_attributes;
         auto future = recv_attributes.get_future();
-        auto callbacks = std::make_shared<TestClient>();
+        auto callbacks = TestClient::Create();
         callbacks->SetConnectedPromise(std::move(recv_attributes));
         auto [session, _] =
           MakeTestClient(session_mgr, false, std::nullopt, protocol_scheme, std::nullopt, std::move(callbacks));
@@ -840,7 +840,7 @@ TestTlsTrustRoots(const std::string& scheme)
     auto session_mgr = MakeTestSessionManager();
     auto server_config = MakeTestServerConfig(std::nullopt, scheme == "qmux");
     server_config.transport_config.tls_cert_filename = server_cert;
-    auto server = std::make_shared<TestServer>();
+    auto server = TestServer::Create();
     std::promise<SetupAttributes> server_setup_promise;
     auto server_setup = server_setup_promise.get_future();
     server->SetSetupReceivedPromise(std::move(server_setup_promise));
@@ -848,7 +848,7 @@ TestTlsTrustRoots(const std::string& scheme)
 
     auto client_config = MakeTestClientConfig(scheme, host);
     client_config.transport_config.tls_root_trust_filename = roots;
-    auto callbacks = std::make_shared<TestClient>();
+    auto callbacks = TestClient::Create();
     std::promise<SetupAttributes> client_setup_promise;
     auto client_setup = client_setup_promise.get_future();
     callbacks->SetConnectedPromise(std::move(client_setup_promise));
@@ -902,7 +902,7 @@ TEST_CASE("Integration - TLS trust root on server is rejected")
     auto session_mgr = MakeTestSessionManager();
     auto server_config = MakeTestServerConfig();
     server_config.transport_config.tls_root_trust_filename = "server-cert.pem";
-    CHECK_THROWS_AS(session_mgr.AddTransport(server_config, std::make_shared<TestServer>()), std::runtime_error);
+    CHECK_THROWS_AS(session_mgr.AddTransport(server_config, TestServer::Create()), std::runtime_error);
 }
 
 TEST_CASE("Integration - Server SETUP can arrive before client transport ready")
@@ -912,7 +912,7 @@ TEST_CASE("Integration - Server SETUP can arrive before client transport ready")
 
     std::promise<SetupAttributes> recv_attributes;
     auto setup_received = recv_attributes.get_future();
-    auto callbacks = std::make_shared<TestClient>();
+    auto callbacks = TestClient::Create();
     callbacks->SetConnectedPromise(std::move(recv_attributes));
 
     ClientConfig config;
@@ -1107,14 +1107,8 @@ TEST_CASE("Integration - GOAWAY migration")
         auto old_server_session_future = old_server_session_promise.get_future();
         old_relay->SetSessionEstablishedPromise(std::move(old_server_session_promise));
 
-        const auto client = MakeTestClient(session_mgr,
-                                           true,
-                                           std::nullopt,
-                                           protocol_scheme,
-                                           std::nullopt,
-                                           std::make_shared<TestClient>(),
-                                           old_relay_port,
-                                           2);
+        const auto client = MakeTestClient(
+          session_mgr, true, std::nullopt, protocol_scheme, std::nullopt, TestClient::Create(), old_relay_port, 2);
 
         const auto& original_session = client.first;
         REQUIRE(old_server_session_future.wait_for(kDefaultTimeout) == std::future_status::ready);
@@ -1216,8 +1210,8 @@ TEST_CASE("Integration - QMUX GOAWAY keeps the session on its connection")
     auto old_server_session_future = old_server_session_promise.get_future();
     old_relay->SetSessionEstablishedPromise(std::move(old_server_session_promise));
 
-    const auto [session, callbacks] = MakeTestClient(
-      session_mgr, true, std::nullopt, "qmux", std::nullopt, std::make_shared<TestClient>(), old_relay_port, 2);
+    const auto [session, callbacks] =
+      MakeTestClient(session_mgr, true, std::nullopt, "qmux", std::nullopt, TestClient::Create(), old_relay_port, 2);
     REQUIRE(old_server_session_future.wait_for(kDefaultTimeout) == std::future_status::ready);
     const auto old_server_session = old_server_session_future.get();
 
@@ -1265,14 +1259,8 @@ TEST_CASE("Integration - request GOAWAY migrates part of a session")
         auto old_server_session_future = old_server_session_promise.get_future();
         old_relay->SetSessionEstablishedPromise(std::move(old_server_session_promise));
 
-        const auto client = MakeTestClient(session_mgr,
-                                           true,
-                                           std::nullopt,
-                                           protocol_scheme,
-                                           std::nullopt,
-                                           std::make_shared<TestClient>(),
-                                           old_relay_port,
-                                           2);
+        const auto client = MakeTestClient(
+          session_mgr, true, std::nullopt, protocol_scheme, std::nullopt, TestClient::Create(), old_relay_port, 2);
         const auto& session = client.first;
         const auto old_connection = session->GetDefaultConnection();
         REQUIRE(old_connection != nullptr);
@@ -1384,8 +1372,8 @@ TEST_CASE("Integration - REQUEST_ERROR redirect migration")
     auto new_subscribe_future = new_subscribe_promise.get_future();
     new_relay->SetSubscribePromise(std::move(new_subscribe_promise));
 
-    auto [session, callbacks] = MakeTestClient(
-      session_mgr, true, std::nullopt, "moq", std::nullopt, std::make_shared<TestClient>(), old_relay_port, 2);
+    auto [session, callbacks] =
+      MakeTestClient(session_mgr, true, std::nullopt, "moq", std::nullopt, TestClient::Create(), old_relay_port, 2);
     const auto old_connection = session->GetDefaultConnection();
     REQUIRE(old_connection != nullptr);
 
@@ -1747,7 +1735,7 @@ TEST_CASE("Integration - Queued objects that expire are counted as expired")
     auto client_config = MakeTestClientConfig("moq");
     client_config.transport_config.metrics_sample_ms = kMetricsTestIntervalMs;
     client_config.transport_config.time_queue_bucket_interval = 1;
-    const auto publisher = session_mgr.AddTransport(client_config, std::make_shared<TestClient>()).lock();
+    const auto publisher = session_mgr.AddTransport(client_config, TestClient::Create()).lock();
     REQUIRE(publisher != nullptr);
     REQUIRE(WaitFor([&] { return publisher->GetStatus() == Session::Status::kReady; }));
 

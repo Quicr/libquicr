@@ -157,10 +157,12 @@ namespace quicr_test {
     };
 
     class TestServer final
-      : public quicr::Session::ServerCallbacks
+      : public quicr::Session::Callbacks
       , public std::enable_shared_from_this<TestServer>
     {
       public:
+        static std::shared_ptr<TestServer> Create() { return std::make_shared<TestServer>(); }
+
         void SetSetupReceivedPromise(std::promise<quicr::SetupAttributes> promise)
         {
             std::lock_guard lock(state_mutex_);

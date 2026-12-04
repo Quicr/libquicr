@@ -700,7 +700,7 @@ extern "C"
     /** @} */
 
     /**
-     * @brief Client-session callbacks copied when the client is added.
+     * @brief Session callbacks copied when a client or server is added.
      *
      * All callbacks are optional. They may run synchronously on an API caller thread, including while session locks
      * are held, or on a transport notification thread. Callbacks may be concurrent across objects or transports.
@@ -709,166 +709,11 @@ extern "C"
      * permits it. Never destroy a callback-owning object from its callback. The application must keep user_data valid
      * until session_removed or manager destruction. Reply callbacks receive a borrowed responder that must be
      * completed exactly once before the callback returns.
-     */
-    typedef struct quicr_session_client_callbacks
-    {
-        void* user_data; ///< Opaque value passed unchanged to every callback.
-
-        /**
-         * @brief Peer SETUP; reject to disconnect.
-         *
-         * @param session Borrowed session handle.
-         * @param attributes Borrowed peer setup attributes.
-         * @param reply Borrowed responder that must be completed before return.
-         * @param user_data Callback table's opaque user data.
-         */
-        void (*setup_received)(quicr_session_t* session,
-                               const quicr_setup_attributes_t* attributes,
-                               quicr_reply_t* reply,
-                               void* user_data);
-
-        /**
-         * @brief QUIC stream closure notification.
-         *
-         * @param stream_id Closed QUIC stream identifier.
-         * @param flag Reason the stream direction closed.
-         * @param user_data Callback table's opaque user data.
-         */
-        void (*on_stream_closed)(uint64_t stream_id, quicr_stream_closed_flag_t flag, void* user_data);
-
-        /**
-         * @brief Session state transition.
-         *
-         * @param session Borrowed session handle.
-         * @param status New session status.
-         * @param user_data Callback table's opaque user data.
-         */
-        void (*status_changed)(quicr_session_t* session, quicr_session_status_t status, void* user_data);
-
-        /**
-         * @brief Inbound PUBLISH. handler may be NULL and, when non-NULL, is callback-scoped. Defaults to NOT_SUPPORTED
-         * rejection.
-         *
-         * @param session Borrowed session handle.
-         * @param request_id Inbound publish request identifier.
-         * @param attributes Borrowed publish attributes.
-         * @param handler Optional borrowed namespace-subscribe handler valid only for the callback.
-         * @param reply Borrowed responder that must be completed before return.
-         * @param user_data Callback table's opaque user data.
-         */
-        void (*publish_received)(quicr_session_t* session,
-                                 uint64_t request_id,
-                                 const quicr_publish_attributes_t* attributes,
-                                 const quicr_subscribe_namespace_handler_t* handler,
-                                 quicr_reply_t* reply,
-                                 void* user_data);
-
-        /**
-         * @brief Inbound namespace publication.
-         *
-         * @param session Borrowed session handle.
-         * @param track_namespace Borrowed published namespace.
-         * @param attributes Borrowed namespace-publish attributes.
-         * @param reply Borrowed responder that must be completed before return.
-         * @param user_data Callback table's opaque user data.
-         */
-        void (*publish_namespace_received)(quicr_session_t* session,
-                                           const quicr_track_namespace_t* track_namespace,
-                                           const quicr_publish_namespace_attributes_t* attributes,
-                                           quicr_reply_t* reply,
-                                           void* user_data);
-
-        /**
-         * @brief Inbound standalone fetch; defaults to rejection.
-         *
-         * @param session Borrowed session handle.
-         * @param request_id Inbound fetch request identifier.
-         * @param full_track_name Borrowed requested full track name.
-         * @param attributes Borrowed standalone-fetch attributes.
-         * @param reply Borrowed responder that must be completed before return.
-         * @param user_data Callback table's opaque user data.
-         */
-        void (*standalone_fetch_received)(quicr_session_t* session,
-                                          uint64_t request_id,
-                                          const quicr_full_track_name_t* full_track_name,
-                                          const quicr_standalone_fetch_attributes_t* attributes,
-                                          quicr_reply_t* reply,
-                                          void* user_data);
-
-        /**
-         * @brief Inbound joining fetch; defaults to rejection.
-         *
-         * @param session Borrowed session handle.
-         * @param request_id Inbound fetch request identifier.
-         * @param full_track_name Borrowed requested full track name.
-         * @param attributes Borrowed joining-fetch attributes.
-         * @param reply Borrowed responder that must be completed before return.
-         * @param user_data Callback table's opaque user data.
-         */
-        void (*joining_fetch_received)(quicr_session_t* session,
-                                       uint64_t request_id,
-                                       const quicr_full_track_name_t* full_track_name,
-                                       const quicr_joining_fetch_attributes_t* attributes,
-                                       quicr_reply_t* reply,
-                                       void* user_data);
-
-        /**
-         * @brief Inbound fetch cancellation.
-         *
-         * @param session Borrowed session handle.
-         * @param request_id Cancelled fetch request identifier.
-         * @param user_data Callback table's opaque user data.
-         */
-        void (*fetch_cancel_received)(quicr_session_t* session, uint64_t request_id, void* user_data);
-
-        /**
-         * @brief Inbound track-status query.
-         *
-         * @param session Borrowed session handle.
-         * @param full_track_name Borrowed queried full track name.
-         * @param reply Borrowed responder that must be completed before return.
-         * @param user_data Callback table's opaque user data.
-         */
-        void (*track_status_received)(quicr_session_t* session,
-                                      const quicr_full_track_name_t* full_track_name,
-                                      quicr_reply_t* reply,
-                                      void* user_data);
-
-        /**
-         * @brief Inbound track subscription. Same contract as the server callback.
-         *
-         * @param session Borrowed session handle.
-         * @param request_id Inbound subscribe request identifier.
-         * @param full_track_name Borrowed requested full track name.
-         * @param attributes Borrowed subscribe attributes.
-         * @param reply Borrowed responder that must be completed before return.
-         * @param user_data Callback table's opaque user data.
-         */
-        void (*subscribe_received)(quicr_session_t* session,
-                                   uint64_t request_id,
-                                   const quicr_full_track_name_t* full_track_name,
-                                   const quicr_subscribe_attributes_t* attributes,
-                                   quicr_reply_t* reply,
-                                   void* user_data);
-
-        /**
-         * @brief Borrowed connection-metrics sample.
-         *
-         * @param session Borrowed session associated with the sample.
-         * @param metrics Borrowed metrics valid only for the callback.
-         * @param user_data Callback table's opaque user data.
-         */
-        void (*metrics_sampled)(quicr_session_t* session, const quicr_connection_metrics_t* metrics, void* user_data);
-    } quicr_session_client_callbacks_t;
-
-    /**
-     * @brief Server-session callbacks copied when a server is added.
      *
-     * The concurrency, borrowing, reply, and user_data contracts are identical to
-     * quicr_session_client_callbacks_t. The same callback table and user_data may be used concurrently by sessions
-     * accepted on different transports; synchronize application state accordingly.
+     * The same callback table and user_data may be used concurrently by sessions accepted on different transports;
+     * synchronize application state accordingly.
      */
-    typedef struct quicr_session_server_callbacks
+    typedef struct quicr_session_callbacks
     {
         void* user_data; ///< Opaque value passed unchanged to every callback.
 
@@ -1097,7 +942,7 @@ extern "C"
         void (*unsubscribe_namespace_received)(quicr_session_t* session,
                                                const quicr_track_namespace_t* track_namespace,
                                                void* user_data);
-    } quicr_session_server_callbacks_t;
+    } quicr_session_callbacks_t;
 
     /**
      * @brief Read the current session status.
@@ -3445,7 +3290,7 @@ extern "C"
      */
     QUICR_C_API quicr_status_t quicr_session_manager_add_client(quicr_session_manager_t* manager,
                                                                 const quicr_client_config_t* config,
-                                                                const quicr_session_client_callbacks_t* callbacks,
+                                                                const quicr_session_callbacks_t* callbacks,
                                                                 quicr_session_t** session);
 
     /**
@@ -3463,7 +3308,7 @@ extern "C"
      */
     QUICR_C_API quicr_status_t quicr_session_manager_add_server(quicr_session_manager_t* manager,
                                                                 const quicr_server_config_t* config,
-                                                                const quicr_session_server_callbacks_t* callbacks);
+                                                                const quicr_session_callbacks_t* callbacks);
 
     /**
      * @brief Register a detached publish handler with session; ownership remains with the caller.

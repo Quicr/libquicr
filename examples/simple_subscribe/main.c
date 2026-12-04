@@ -100,7 +100,7 @@ main()
         goto cleanup;
     }
 
-    quicr_session_client_callbacks_t callbacks = {
+    quicr_session_callbacks_t callbacks = {
         .setup_received = setup_received,
     };
 

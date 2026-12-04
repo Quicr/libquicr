@@ -69,16 +69,11 @@ namespace quicr {
         return {};
     }
 
-    // -- Session::ServerCallbacks ---------------------------------------------------------------
+    void Session::Callbacks::PublishNamespaceDoneReceived(const std::shared_ptr<Session>&, std::uint64_t) {}
 
-    void Session::ServerCallbacks::OnStreamClosed(std::uint64_t, StreamClosedFlag) {}
-    void Session::ServerCallbacks::PublishNamespaceDoneReceived(const std::shared_ptr<Session>&, std::uint64_t) {}
+    void Session::Callbacks::UnsubscribeNamespaceReceived(const std::shared_ptr<Session>&, const TrackNamespace&) {}
 
-    void Session::ServerCallbacks::UnsubscribeNamespaceReceived(const std::shared_ptr<Session>&, const TrackNamespace&)
-    {
-    }
-
-    Reply<std::vector<TrackNamespace>, RequestErrorCode> Session::ServerCallbacks::SubscribeNamespaceReceived(
+    Reply<std::vector<TrackNamespace>, RequestErrorCode> Session::Callbacks::SubscribeNamespaceReceived(
       const std::shared_ptr<Session>&,
       const TrackNamespace&,
       const SubscribeNamespaceAttributes&)
@@ -86,18 +81,18 @@ namespace quicr {
         return std::vector<TrackNamespace>{};
     }
 
-    Reply<void, RequestErrorCode> Session::ServerCallbacks::SubscribeTracksReceived(const std::shared_ptr<Session>&,
-                                                                                    const TrackNamespace&,
-                                                                                    const SubscribeNamespaceAttributes&)
+    Reply<void, RequestErrorCode> Session::Callbacks::SubscribeTracksReceived(const std::shared_ptr<Session>&,
+                                                                              const TrackNamespace&,
+                                                                              const SubscribeNamespaceAttributes&)
     {
         return {};
     }
 
-    void Session::ServerCallbacks::UnsubscribeReceived(const std::shared_ptr<Session>&, std::uint64_t) {}
+    void Session::Callbacks::UnsubscribeReceived(const std::shared_ptr<Session>&, std::uint64_t) {}
 
-    void Session::ServerCallbacks::PublishDoneReceived(const std::shared_ptr<Session>&, std::uint64_t) {}
+    void Session::Callbacks::PublishDoneReceived(const std::shared_ptr<Session>&, std::uint64_t) {}
 
-    Reply<void, ErrorCode> Session::ServerCallbacks::NewGroupRequested(const FullTrackName&, std::uint64_t)
+    Reply<void, ErrorCode> Session::Callbacks::NewGroupRequested(const FullTrackName&, std::uint64_t)
     {
         return {};
     }
