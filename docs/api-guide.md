@@ -77,7 +77,7 @@ mode for larger objects or when reliable delivery is required.
 ## Ownership and threading
 
 `SessionManager` retains its transports and sessions. Client
-`AddTransport()` returns a `std::weak_ptr<Session>`, so the manager must outlive
+`Connect()` returns a `std::weak_ptr<Session>`, so the manager must outlive
 all use of that session.
 
 An active `Session` retains its registered handlers with shared ownership.
@@ -181,7 +181,7 @@ and leaves the request unanswered until the peer times it out.
 ## Creating a client session
 
 Create a `ClientConfig`, callback object, and `SessionManager`, then call
-`AddTransport()`:
+`Connect()`:
 
 ```cpp
 class ClientEvents : public quicr::Session::ClientCallbacks
@@ -203,7 +203,7 @@ config.connect_uri = "moqt://relay.example:33435";
 
 auto callbacks = std::make_shared<ClientEvents>();
 quicr::SessionManager manager;
-auto session = manager.AddTransport(config, callbacks).lock();
+auto session = manager.Connect(config, callbacks).lock();
 if (!session) {
     throw std::runtime_error("client session was not created");
 }
@@ -365,9 +365,9 @@ error.
 The current sender ignores the supplied `SubscribeAttributes`, and received
 TRACK_STATUS responses are not exposed back to the requesting application.
 
-`SessionManager::AddHandler(session, handler)` and `RemoveHandler()` are
-type-dispatching conveniences for the corresponding publish, subscribe,
-namespace, and fetch session methods.
+Register and remove handlers with their corresponding `Session` methods, such
+as `PublishTrack()` and `UnpublishTrack()`, `SubscribeTrack()` and
+`UnsubscribeTrack()`, or `FetchTrack()` and `CancelFetchTrack()`.
 
 ## Creating a server
 
@@ -378,7 +378,7 @@ Server mode uses `ServerConfig`, `Session::ServerCallbacks`, and optional
 class ManagerEvents : public quicr::SessionManager::Callbacks
 {
   public:
-    void OnNewServerSession(
+    void OnNewSession(
       const std::shared_ptr<quicr::Session>& session) override
     {
         // Retain application state associated with this connection.
@@ -395,7 +395,7 @@ config.transport_config.tls_key_filename = private_key_path;
 auto manager_callbacks = std::make_shared<ManagerEvents>();
 auto session_callbacks = std::make_shared<ServerEvents>();
 quicr::SessionManager manager(manager_callbacks);
-manager.AddTransport(config, session_callbacks);
+manager.AddListener(config, session_callbacks);
 ```
 
 Certificate and key material remain external files; do not embed either in
