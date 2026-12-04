@@ -8,9 +8,12 @@
 #include "quicr/utilities/bytes.h"
 
 #include <chrono>
+#include <memory>
 #include <optional>
 
 namespace quicr {
+    class SubscribeTrackHandler;
+
     /**
      * @brief Response to a received TRACK_STATUS.
      */
@@ -171,6 +174,106 @@ namespace quicr {
         TrackNamespace track_namespace;
         std::optional<Bytes> track_name;
         std::optional<std::uint64_t> request_id;
+    };
+
+    /**
+     * @brief Why a request was rejected, carried by the error of a `Reply`.
+     *
+     * @details Acceptance is expressed by the reply holding a value, so these are reasons for rejection
+     *      only.
+     */
+    enum class RequestErrorCode : uint8_t
+    {
+        kInternalError = 1,       ///< Unspecified application or endpoint failure.
+        kUnauthorized,            ///< Requester is not authorized.
+        kTimeout,                 ///< Request could not be completed before its deadline.
+        kNotSupported,            ///< Requested operation is unsupported.
+        kMalformedAuthToken,      ///< Authorization token is malformed.
+        kExpiredAuthToken,        ///< Authorization token has expired.
+        kDoesNotExist,            ///< Requested resource does not exist.
+        kInvalidRange,            ///< Requested object range is invalid.
+        kMalformedTrack,          ///< Track name or properties are malformed.
+        kDuplicateSubscription,   ///< Equivalent subscription already exists.
+        kUninterested,            ///< Endpoint is no longer interested.
+        kPrefixOverlap,           ///< Namespace prefix overlaps an existing request incompatibly.
+        kInvalidJoiningRequestId, ///< Joining fetch references an invalid request.
+        kRedirect,                ///< A request should redirect with the given Redirect info.
+        kGoingAway,               ///< The request is going away.
+    };
+
+    /**
+     * @brief Why a publish was rejected, carried by the error of a `Reply`.
+     *
+     * @details Acceptance is expressed by the reply holding a `PublishResponse`, so these are reasons for
+     *      rejection only.
+     */
+    enum class PublishErrorCode : std::uint8_t
+    {
+        kInternalError = 1, ///< Unspecified application or endpoint failure.
+        kNotSupported,      ///< Receiving publications is unsupported.
+        kNotAuthorized,     ///< Publisher is not authorized.
+        kRejected,          ///< Publication was declined for another reason.
+    };
+
+    /**
+     * @brief Why a publish namespace was rejected, carried by the error of a `Reply`.
+     *
+     * @details Acceptance is expressed by the reply holding a value, so `kOk` is vestigial and should not
+     *      be returned as an error.
+     */
+    enum class PublishNamespaceErrorCode : uint8_t
+    {
+        kOk = 0,        ///< Vestigial success value; do not return it as an error.
+        kInternalError, ///< Unspecified application or endpoint failure.
+        kRedirect       ///< Retry the namespace publication using the supplied redirect.
+    };
+
+    /**
+     * @brief Why a fetch was rejected, carried by the error of a `Reply`.
+     *
+     * @details Acceptance is expressed by the reply holding a `FetchResponse`, so `kOk` is vestigial and
+     *      should not be returned as an error.
+     */
+    enum class FetchErrorCode : uint8_t
+    {
+        kOk = 0,        ///< Vestigial success value; do not return it as an error.
+        kInvalidRange,  ///< Requested fetch range is invalid.
+        kNoObjects,     ///< No objects are available in the requested range.
+        kInternalError, ///< Unspecified application or endpoint failure.
+        kRedirect,      ///< The fetch should be retried using the supplied redirect.
+        // TODO: Expand reasons.
+    };
+
+    /// @brief Successful application response to an inbound PUBLISH request.
+    struct PublishResponse
+    {
+        const PublishOkAttributes attributes; ///< Attributes to return in PUBLISH_OK.
+
+        std::shared_ptr<SubscribeTrackHandler>
+          handler; ///< Handler that receives objects from the accepted publication.
+    };
+
+    /**
+     * @brief Response to a received SUBSCRIBE.
+     */
+    struct SubscribeResponse : TrackStatusResponse
+    {
+        bool is_publisher_initiated = false; ///< Whether the accepted subscription was initiated by the publisher.
+
+        /// @brief Accepted subscription lifetime, when bounded.
+        std::optional<std::chrono::milliseconds> expires{};
+    };
+
+    /**
+     * @brief Response to a received MOQT Fetch message
+     */
+    struct FetchResponse
+    {
+        /// @brief Largest object available to the fetch, when known.
+        std::optional<messages::Location> largest_location = std::nullopt;
+
+        messages::GroupOrder publisher_default_group_order =
+          messages::GroupOrder::kAscending; ///< Publisher's default group delivery order.
     };
 
 }
