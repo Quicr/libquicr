@@ -267,14 +267,6 @@ namespace quicr {
          */
         constexpr messages::Location GetLargestLocation() const noexcept { return largest_location_; }
 
-        /**
-         * Set the credentials for PUBLISH before starting the handler.
-         * The same credentials are reused when PUBLISH is reissued during migration.
-         * @param auth_tokens List of non-duplicated tokens.
-         * @throws std::invalid_argument if tokens repeat the same type and value.
-         */
-        void SetAuthTokens(std::vector<messages::AuthToken> auth_tokens);
-
         // --------------------------------------------------------------------------
         // Methods that normally do not need to be overridden
         // --------------------------------------------------------------------------
@@ -455,8 +447,6 @@ namespace quicr {
         Bytes object_msg_buffer_; // TODO(tievens): Review shrink/resize
 
         bool support_new_group_request_{ true }; ///< Whether PUBLISH_OK may request dynamic groups.
-
-        std::vector<messages::AuthToken> auth_tokens_;
 
       private:
         void EndSubgroupInternal(uint64_t group_id, uint64_t subgroup_id, bool completed);
