@@ -69,6 +69,7 @@ static quicr_c_api_function_t const kApiFunctions[] = {
     QUICR_C_API_FUNCTION(quicr_publish_track_handler_get_publisher_priority),
     QUICR_C_API_FUNCTION(quicr_publish_track_handler_get_status),
     QUICR_C_API_FUNCTION(quicr_publish_track_handler_publish_object),
+    QUICR_C_API_FUNCTION(quicr_publish_track_handler_set_auth_tokens),
     QUICR_C_API_FUNCTION(quicr_publish_track_handler_set_default_track_mode),
     QUICR_C_API_FUNCTION(quicr_publish_track_handler_set_default_ttl),
     QUICR_C_API_FUNCTION(quicr_publish_track_handler_set_publish_object_priority),
