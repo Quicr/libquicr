@@ -2145,14 +2145,34 @@ TEST_CASE("Integration - PUBLISH authorization tokens reach the receiving applic
         }
     };
 
-    SUBCASE("Accept over native QUIC")
+    SUBCASE("Accept")
     {
-        check_auth("moq", false);
+        CAPTURE("Accept");
+        SUBCASE("Raw QUIC")
+        {
+            CAPTURE("Raw QUIC");
+            check_auth("moq", false);
+        }
+        SUBCASE("WebTransport")
+        {
+            CAPTURE("WebTransport");
+            check_auth("https", false);
+        }
     }
 
-    SUBCASE("Reject over WebTransport")
+    SUBCASE("Reject")
     {
-        check_auth("https", true);
+        CAPTURE("Reject");
+        SUBCASE("Raw QUIC")
+        {
+            CAPTURE("Raw QUIC");
+            check_auth("moq", true);
+        }
+        SUBCASE("WebTransport")
+        {
+            CAPTURE("WebTransport");
+            check_auth("https", true);
+        }
     }
 }
 
