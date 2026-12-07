@@ -238,6 +238,12 @@ namespace quicr {
         void SetDefaultTrackMode(const TrackMode track_mode) noexcept { default_track_mode_ = track_mode; }
 
         /**
+         * @brief Gets the framing mode used for subsequent objects.
+         * @return Datagram or subgroup-stream framing mode.
+         */
+        TrackMode GetDefaultTrackMode() const noexcept { return default_track_mode_; }
+
+        /**
          * @brief Get the current stream mode.
          * @return Default subgroup framing properties in stream mode, or `std::nullopt` in datagram mode.
          */
@@ -321,8 +327,7 @@ namespace quicr {
          * @param data Full complete payload data for the object
          * @param stream_mode Subgroup header properties
          *
-         * @return Publication result; unsuccessful state checks increment
-         * `publish_track_metrics_.objects_dropped_not_ok`, except a missing request ID.
+         * @return Publication result.
          * @throws TransportException if enqueueing fails.
          * @throws std::bad_optional_access if required track alias or stream properties were not set.
          * @note `data` is borrowed and copied into an owned queue buffer before return. Calls must
@@ -396,22 +401,6 @@ namespace quicr {
         }
 
         // --------------------------------------------------------------------------
-        // Metrics
-        // --------------------------------------------------------------------------
-
-        /**
-         * @brief Publish metrics for the track
-         *
-         * @details Public live counters updated by publication and session metrics processing.
-         * Byte/object counters increase when an object passes state checks, before enqueue success;
-         * forwarded bytes increase before the request-ID check. Rejected states increment
-         * `objects_dropped_not_ok`; missing request IDs and later encoding/enqueue failures do not.
-         * Counters are cumulative except the QUIC min/max/average aggregates cleared after sampling.
-         * Unsynchronized application writes race with library updates.
-         */
-        PublishTrackMetrics publish_track_metrics_;
-
-        // --------------------------------------------------------------------------
         // Internals
         // --------------------------------------------------------------------------
       protected:
@@ -449,11 +438,9 @@ namespace quicr {
              *      costs no lookup. The transport may close the stream underneath this handle, which
              *      it detects and rejects on send.
              */
-            std::shared_ptr<Stream> stream;
+            const std::shared_ptr<Stream> stream;
 
             messages::StreamHeaderProperties properties;            ///< Subgroup framing in use.
-            uint64_t last_group_id{ 0 };                            ///< Last group encoded on the stream.
-            uint64_t last_subgroup_id{ 0 };                         ///< Last subgroup encoded on the stream.
             std::optional<uint64_t> last_object_id{ std::nullopt }; ///< Last object used for delta encoding.
         };
 
@@ -469,13 +456,13 @@ namespace quicr {
 
         bool support_new_group_request_{ true }; ///< Whether PUBLISH_OK may request dynamic groups.
 
-        /// Pending requested group ID, when one has been recorded.
-        std::optional<uint64_t> pending_new_group_request_id_;
-
         std::vector<messages::AuthToken> auth_tokens_;
 
       private:
         void EndSubgroupInternal(uint64_t group_id, uint64_t subgroup_id, bool completed);
+
+        /// Snapshot all metrics and report.
+        void SampleMetrics(MetricsTimeStampUs sample_time);
 
         void EndAllSubgroupsInternal(bool completed);
 
@@ -484,6 +471,12 @@ namespace quicr {
 
         // Update status without firing the callback.
         std::optional<Status> UpdateStatus(Status status) noexcept;
+
+        // Metrics.
+        PublishTrackMetrics publish_track_metrics_;
+
+        // Shared TX metrics for subgroup streams.
+        const std::shared_ptr<QuicStreamTxMetrics> tx_metrics_{ std::make_shared<QuicStreamTxMetrics>() };
 
         friend class Session;
     };

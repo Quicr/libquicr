@@ -3,9 +3,8 @@
 
 add_executable(moq_cli client.cpp)
 target_link_libraries(moq_cli PRIVATE
-    quicr::quicr
-    spdlog::spdlog
     cxxopts::cxxopts
+    quicr::quicr
 )
 
 target_compile_options(moq_cli PRIVATE

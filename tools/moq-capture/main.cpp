@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 
 #include "helper_functions.h"
-#include "spdlog_logger.h"
+#include "logger.h"
 
 #include <cxxopts.hpp>
 #include <nlohmann/json.hpp>
@@ -349,7 +349,7 @@ try {
         return EXIT_SUCCESS;
     }
 
-    std::shared_ptr<quicr::Logger> logger = std::make_shared<SpdlogLogger>("CAPTURE");
+    std::shared_ptr<quicr::Logger> logger = std::make_shared<IOLogger>("CAPTURE");
 
     if (result.count("replay") + result.count("record") != 1) {
         QUICR_LOGGER_ERROR(logger, "Must run with exactly one of replay or record");

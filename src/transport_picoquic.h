@@ -20,6 +20,7 @@
 #include <timeq/time_queue.h>
 #include <tls_api.h>
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -35,6 +36,13 @@
 namespace quicr {
 
     class Clock;
+
+    /// Reserve 0 for control/requests and map data to 127 even, round-robin priorities (2-254).
+    /// MoQ priorities share levels in pairs ({0,1}, {2,3}, ...), with 252-255 sharing the lowest.
+    constexpr uint8_t ToPicoquicDataPriority(uint8_t priority)
+    {
+        return static_cast<uint8_t>(2u + 2u * (std::min<unsigned>(priority, 253u) / 2u));
+    }
 
     constexpr int kPqCcLowCwin = 4000;                /// Bytes less than this value are considered a low/congested CWIN
     constexpr int kCongestionCheckInterval = 100'000; /// Congestion check interval in microseconds
@@ -275,12 +283,14 @@ namespace quicr {
          *
          * @param connection        Connection to create the stream on
          * @param priority          Priority of the stream
+         * @param tx_metrics        Transmit metrics the stream records into
          *
          * @return Handle to the created stream
          * @throws PicoQuicException if unable to create stram
          */
         std::shared_ptr<Stream> CreateDataStream(const std::shared_ptr<Connection>& connection,
-                                                 uint8_t priority) override;
+                                                 uint8_t priority,
+                                                 std::shared_ptr<QuicStreamTxMetrics> tx_metrics) override;
 
         std::shared_ptr<Stream> CreateControlStream(const std::shared_ptr<Connection>& connection) override;
 
@@ -415,17 +425,21 @@ namespace quicr {
         /**
          * @brief Create a stream on the picoquic thread and wait for it.
          *
-         * @param bidir     Whether to open a bidirectional stream.
+         * @param bidir       Whether to open a bidirectional stream.
+         * @param priority    Mapped picoquic priority; 0 for control/requests.
+         * @param tx_metrics  Transmit metrics the stream records into, or nullptr for none.
          *
          * @throws PicoQuicException if the stream could not be created in time.
          */
         std::shared_ptr<PicoQuicStream> CreateStreamOnPqThread(const std::shared_ptr<Connection>& connection,
                                                                bool bidir,
-                                                               uint8_t priority);
+                                                               uint8_t priority,
+                                                               std::shared_ptr<QuicStreamTxMetrics> tx_metrics);
 
         std::shared_ptr<PicoQuicStream> CreateStreamInternal(const std::shared_ptr<Connection>& connection,
                                                              bool bidir,
-                                                             uint8_t priority);
+                                                             uint8_t priority,
+                                                             std::shared_ptr<QuicStreamTxMetrics> tx_metrics);
 
         /**
          * @brief App initiated Close stream

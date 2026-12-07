@@ -20,9 +20,6 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <doctest/doctest.h>
 
-#include <spdlog/sinks/stdout_color_sinks.h>
-#include <spdlog/spdlog.h>
-
 #include <algorithm>
 #include <atomic>
 #include <cstdlib>
@@ -45,45 +42,68 @@ constexpr auto kMetricsTestTimeout = std::chrono::seconds(2);
 class TestLogger final : public Logger
 {
   public:
-    TestLogger()
-      : logger_(spdlog::stderr_color_mt("libquicr-integration"))
+    TestLogger() {}
+
+    void SetLevel(Level level) override
     {
+        std::lock_guard _(mutex_);
+        min_level_ = level;
     }
 
-    void SetLevel(Level level) override { logger_->set_level(ToSpdlogLevel(level)); }
-
-    bool ShouldLog(Level level) const noexcept override { return logger_->should_log(ToSpdlogLevel(level)); }
+    bool ShouldLog(Level level) const noexcept override
+    {
+        std::lock_guard _(mutex_);
+        return static_cast<int>(level) >= static_cast<int>(min_level_) && Logger::ShouldLog(level);
+    }
 
     void Log(Level level, std::string_view message, std::source_location location) override
     {
-        logger_->log(spdlog::source_loc(location.file_name(), location.line(), location.function_name()),
-                     ToSpdlogLevel(level),
-                     message);
+        std::lock_guard _(mutex_);
+        std::cerr << quicr::format(
+                       "[{}] [{}] [{}:{}] {}",
+                       quicr::format("{:%F %T}",
+                                     std::chrono::floor<std::chrono::microseconds>(std::chrono::system_clock::now())),
+                       ToColourString(level),
+                       std::filesystem::path(location.file_name()).filename().string(),
+                       location.line(),
+                       message)
+                  << std::endl;
     }
 
   private:
-    static spdlog::level::level_enum ToSpdlogLevel(Level level) noexcept
+    std::string ToColourString(Level level) const
     {
+        int colour = 0;
+
         switch (level) {
             case Level::Trace:
-                return spdlog::level::trace;
+                [[fallthrough]];
             case Level::Debug:
-                return spdlog::level::debug;
+                colour = 36;
+                break;
             case Level::Info:
-                return spdlog::level::info;
+                colour = 32;
+                break;
             case Level::Warn:
-                return spdlog::level::warn;
+                colour = 33;
+                break;
             case Level::Error:
-                return spdlog::level::err;
+                colour = 31;
+                break;
             case Level::Critical:
-                return spdlog::level::critical;
-            case Level::Off:
-                return spdlog::level::off;
+                colour = 41;
+                break;
+            default:
+                break;
         }
-        return spdlog::level::off;
+
+        return quicr::format("\033[{}m{}\033[0m", colour, std::string_view(level));
     }
 
-    std::shared_ptr<spdlog::logger> logger_;
+  private:
+    mutable std::mutex mutex_;
+
+    Level min_level_;
 };
 
 static SessionManager
@@ -190,9 +210,26 @@ class CallbackPublishTrackHandler final : public PublishTrackHandler
         metrics_promise_ = std::move(promise);
     }
 
+    /// @returns Objects dequeued for sending across every sample so far, since each sample carries only its own
+    /// period's.
+    std::uint64_t ObjectsDequeued()
+    {
+        std::lock_guard lock(metrics_mutex_);
+        return objects_dequeued_;
+    }
+
+    /// @returns The most recent sample, if there has been one.
+    std::optional<PublishTrackMetrics> LatestMetrics()
+    {
+        std::lock_guard lock(metrics_mutex_);
+        return latest_metrics_;
+    }
+
     void MetricsSampled(const PublishTrackMetrics& metrics) override
     {
         std::lock_guard lock(metrics_mutex_);
+        objects_dequeued_ += metrics.quic.tx_object_duration_us.value_count;
+        latest_metrics_ = metrics;
         if (metrics_promise_.has_value()) {
             metrics_promise_->set_value(metrics);
             metrics_promise_.reset();
@@ -203,6 +240,8 @@ class CallbackPublishTrackHandler final : public PublishTrackHandler
     const StatusCallback on_status_;
     std::mutex metrics_mutex_;
     std::optional<std::promise<PublishTrackMetrics>> metrics_promise_;
+    std::uint64_t objects_dequeued_{ 0 };
+    std::optional<PublishTrackMetrics> latest_metrics_;
 };
 
 class SetupBeforeReadyDelegate final : public Connection::Delegate
@@ -244,15 +283,6 @@ class SetupBeforeReadyDelegate final : public Connection::Delegate
                                     const QuicConnectionMetrics& metrics) override
     {
         delegate_->OnConnectionMetricsSampled(connection, sample_time, metrics);
-    }
-
-    void OnStreamMetricsStampled(const std::shared_ptr<Connection>& connection,
-                                 const MetricsTimeStamp sample_time,
-                                 std::uint64_t stream_id,
-                                 const QuicStreamMetrics& metrics,
-                                 bool is_final) override
-    {
-        delegate_->OnStreamMetricsStampled(connection, sample_time, stream_id, metrics, is_final);
     }
 
   private:
@@ -959,8 +989,8 @@ TEST_CASE("Integration - Subscribe")
         CHECK_EQ(handler->GetStatus(), SubscribeTrackHandler::Status::kOk);
 
         // Pause/resume should cause request updates and oks to roundtrip.
-        handler->Pause();
-        handler->Resume();
+        REQUIRE(handler->Pause());
+        REQUIRE(handler->Resume());
         REQUIRE(WaitFor([&handler]() { return handler->RequestUpdateOks() == 2; }));
 
         // Test is complete, unsubscribe while we are connected.
@@ -1517,8 +1547,7 @@ TEST_CASE("Integration - Subscribe metrics report received payload")
         const auto metrics = metrics_future.get();
         CHECK_GT(metrics.last_sample_time, 0);
         CHECK_EQ(metrics.objects_received, to_publish);
-        // TODO: This will only be request bytes since incoming object streams don't get tracked.
-        CHECK_GT(metrics.bytes_received, 0);
+        CHECK_EQ(metrics.bytes_received, payload.size() * to_publish);
     };
 
     SUBCASE("Raw QUIC")
@@ -1677,10 +1706,116 @@ TEST_CASE("Integration - Publish metrics include a stream that closed during the
 
     REQUIRE_EQ(metrics_future.wait_for(kMetricsTestTimeout), std::future_status::ready);
 
+    // Queue size is only sampled by the periodic congestion check, which a stream this short-lived can miss.
     const auto metrics = metrics_future.get();
-    CheckSampledMetric(metrics.quic.tx_queue_size);
     CheckSampledMetric(metrics.quic.tx_object_duration_us);
     CHECK_EQ(metrics.quic.tx_object_duration_us.value_count, to_publish);
+}
+
+/// Publish `count` objects of `size` bytes on group 0, subgroup 0, returning how many were accepted.
+static std::uint64_t
+PublishBulk(PublishTrackHandler& handler, const std::uint64_t count, const std::size_t size, const std::uint32_t ttl)
+{
+    const std::vector<std::uint8_t> payload(size, 0x5a);
+    std::uint64_t accepted = 0;
+    for (std::uint64_t i = 0; i < count; i++) {
+        const ObjectHeaders headers{ .group_id = 0,
+                                     .object_id = i,
+                                     .subgroup_id = 0,
+                                     .payload_length = payload.size(),
+                                     .status = ObjectStatus::kAvailable,
+                                     .priority = 3,
+                                     .ttl = ttl,
+                                     .track_mode = TrackMode::kStream };
+        if (handler.PublishObject(headers, payload) == PublishTrackHandler::PublishObjectStatus::kOk) {
+            accepted++;
+        }
+    }
+    return accepted;
+}
+
+/// @returns True once every accepted object has been reported as dequeued, expired or discarded.
+static bool
+WaitForAllAccounted(CallbackPublishTrackHandler& handler, const std::uint64_t accepted)
+{
+    return WaitFor(
+      [&] {
+          const auto metrics = handler.LatestMetrics();
+          return metrics.has_value() &&
+                 metrics->quic.tx_queue_expired + metrics->quic.tx_queue_discards + handler.ObjectsDequeued() >=
+                   accepted;
+      },
+      kMetricsTestTimeout * 5);
+}
+
+TEST_CASE("Integration - Queued objects that expire are counted as expired")
+{
+    auto session_mgr = MakeTestSessionManager();
+    auto server = MakeTestServer(session_mgr);
+
+    // Millisecond buckets, so a 1 ms TTL expires on time rather than at the default 500 ms granularity.
+    auto client_config = MakeTestClientConfig("moq");
+    client_config.transport_config.metrics_sample_ms = kMetricsTestIntervalMs;
+    client_config.transport_config.time_queue_bucket_interval = 1;
+    const auto publisher = session_mgr.AddTransport(client_config, std::make_shared<TestClient>()).lock();
+    REQUIRE(publisher != nullptr);
+    REQUIRE(WaitFor([&] { return publisher->GetStatus() == Session::Status::kReady; }));
+
+    const FullTrackName ftn{ TrackNamespace(std::vector<std::string>{ "metrics", "expired" }), { 1 } };
+    auto publish_handler = std::make_shared<CallbackPublishTrackHandler>(ftn, 3, 1, [](const auto&) {});
+    publisher->PublishTrack(publish_handler);
+    REQUIRE(WaitFor([&publish_handler]() { return publish_handler->CanPublish(); }));
+
+    const auto accepted = PublishBulk(*publish_handler, 200, 64 * 1024, 1);
+    REQUIRE(WaitForAllAccounted(*publish_handler, accepted));
+
+    const auto metrics = publish_handler->LatestMetrics().value();
+    CHECK_GT(metrics.quic.tx_queue_expired, 0);
+    CHECK_EQ(metrics.quic.tx_queue_expired + metrics.quic.tx_queue_discards + publish_handler->ObjectsDequeued(),
+             accepted);
+}
+
+TEST_CASE("Integration - Objects still queued when a subgroup is reset are counted as discarded")
+{
+    auto session_mgr = MakeTestSessionManager();
+    auto server = MakeTestServer(session_mgr);
+    auto [publisher, _] = MakeTestClient(session_mgr, true, std::nullopt, "moq", kMetricsTestIntervalMs);
+
+    const FullTrackName ftn{ TrackNamespace(std::vector<std::string>{ "metrics", "discarded" }), { 1 } };
+    auto publish_handler = std::make_shared<CallbackPublishTrackHandler>(ftn, 3, 2000, [](const auto&) {});
+    publisher->PublishTrack(publish_handler);
+    REQUIRE(WaitFor([&publish_handler]() { return publish_handler->CanPublish(); }));
+
+    constexpr std::uint64_t to_publish = 200;
+    REQUIRE_EQ(PublishBulk(*publish_handler, to_publish, 64 * 1024, 2000), to_publish);
+    publish_handler->EndSubgroup(0, 0, false);
+    REQUIRE(WaitForAllAccounted(*publish_handler, to_publish));
+
+    const auto metrics = publish_handler->LatestMetrics().value();
+    CHECK_EQ(metrics.quic.tx_queue_expired, 0);
+    CHECK_GT(metrics.quic.tx_queue_discards, 0);
+    CHECK_EQ(metrics.quic.tx_queue_discards + publish_handler->ObjectsDequeued(), to_publish);
+}
+
+TEST_CASE("Integration - A stream draining after its handler is gone keeps recording safely")
+{
+    auto session_mgr = MakeTestSessionManager();
+    auto server = MakeTestServer(session_mgr);
+    auto [publisher, _] = MakeTestClient(session_mgr, true, std::nullopt, "moq", kMetricsTestIntervalMs);
+
+    const FullTrackName ftn{ TrackNamespace(std::vector<std::string>{ "metrics", "orphaned" }), { 1 } };
+    auto publish_handler = std::make_shared<CallbackPublishTrackHandler>(ftn, 3, 5000, [](const auto&) {});
+    publisher->PublishTrack(publish_handler);
+    REQUIRE(WaitFor([&publish_handler]() { return publish_handler->CanPublish(); }));
+
+    // Ending the subgroup cleanly leaves its stream sending what is queued after the handler is gone.
+    REQUIRE_EQ(PublishBulk(*publish_handler, 200, 64 * 1024, 5000), 200);
+    publish_handler->EndSubgroup(0, 0, true);
+    publisher->UnpublishTrack(publish_handler);
+    publish_handler.reset();
+
+    std::this_thread::sleep_for(std::chrono::milliseconds(kMetricsTestIntervalMs * 3));
+    CHECK_EQ(publisher->GetStatus(), Session::Status::kReady);
 }
 
 TEST_CASE("Integration - Track metrics do not recount a stream's bytes each sample")
@@ -2296,9 +2431,9 @@ TEST_CASE("Integration - Handlers with no transport")
     // Subscribe.
     {
         const auto handler = SubscribeTrackHandler::Create(FullTrackName(), 0, std::nullopt);
-        handler->Pause();
-        handler->Resume();
-        handler->RequestNewGroup();
+        CHECK_THROWS(handler->Pause());
+        CHECK_THROWS(handler->Resume());
+        CHECK_THROWS(handler->RequestNewGroup());
     }
 
     // Publish.
@@ -2320,9 +2455,9 @@ TEST_CASE("Integration - Handlers with no transport")
     // Fetch.
     {
         const auto handler = FetchTrackHandler::Create(FullTrackName(), 0, { 0, 0 }, { 0, std::nullopt });
-        handler->Pause();
-        handler->Resume();
-        handler->RequestNewGroup();
+        CHECK_THROWS(handler->Pause());
+        CHECK_THROWS(handler->Resume());
+        CHECK_THROWS(handler->RequestNewGroup());
     }
 }
 
@@ -2554,48 +2689,6 @@ TEST_CASE("Integration - Subscribe Namespace notifications")
         check_notification(
           protocol_scheme, TrackNamespace(std::vector<std::string>{}), TrackNamespace({ "foo", "bar", "baz" }), true);
         check_notification(protocol_scheme, prefix, TrackNamespace({ "other" }), false);
-    }
-}
-
-TEST_CASE("Integration - Subscribe Tracks with matching namespace")
-{
-    auto session_mgr = MakeTestSessionManager();
-    auto server = MakeTestServer(session_mgr);
-
-    auto test_matching_namespace = [&](const std::string& protocol_scheme) {
-        auto [session, callbacks] = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
-
-        // Target namespace.
-        TrackNamespace prefix_namespace(std::vector<std::string>{ "foo", "bar" });
-        TrackNamespace published_namespace(std::vector<std::string>{ "foo", "bar", "baz" });
-
-        // Set up promise to verify client received matching PUBLISH_NAMESPACE.
-        std::promise<TrackNamespace> publish_namespace_promise;
-        std::future<TrackNamespace> publish_namespace_future = publish_namespace_promise.get_future();
-        server->AddKnownPublishedNamespace(published_namespace);
-        callbacks->SetPublishNamespaceReceivedPromise(std::move(publish_namespace_promise));
-
-        // SUBSCRIBE_NAMESPACE to prefix.
-        CHECK_NOTHROW(session->SubscribeNamespace(
-          SubscribeNamespaceHandler::Create(prefix_namespace, SubscribeNamespaceHandler::Mode::kTracks)));
-
-        // Client should receive matched PUBLISH_NAMESPACE.
-        auto publish_namespace_status = publish_namespace_future.wait_for(kDefaultTimeout);
-        REQUIRE(publish_namespace_status == std::future_status::ready);
-        const auto& received_namespace = publish_namespace_future.get();
-        CHECK_EQ(received_namespace, published_namespace);
-    };
-
-    SUBCASE("Raw QUIC")
-    {
-        CAPTURE("Raw QUIC");
-        test_matching_namespace("moq");
-    }
-
-    SUBCASE("WebTransport")
-    {
-        CAPTURE("WebTransport");
-        test_matching_namespace("https");
     }
 }
 
@@ -3752,7 +3845,7 @@ TEST_CASE("Integration - Dynamic groups support roundtrip")
 
         // If there is support, check a request will make it back to the publisher.
         if (dynamic_groups) {
-            sub_handler->RequestNewGroup();
+            REQUIRE(sub_handler->RequestNewGroup());
             const bool received = WaitFor([new_group_was_requested]() { return new_group_was_requested->load(); });
             CHECK(received);
         }
@@ -3813,7 +3906,7 @@ TEST_CASE("Integration - Dynamic groups support roundtrip")
         CHECK(sub_handler->IsNewGroupRequestSupported());
 
         // Request a new group; it should make it back to the publisher.
-        sub_handler->RequestNewGroup();
+        REQUIRE(sub_handler->RequestNewGroup());
         const bool received = WaitFor([new_group_was_requested]() { return new_group_was_requested->load(); });
         CHECK(received);
     };
@@ -4122,7 +4215,7 @@ TEST_CASE("Integration - New group requests preserve server forwarding state")
     for (const auto forward :
          { std::optional<std::uint8_t>{}, std::optional<std::uint8_t>{ 0 }, std::optional<std::uint8_t>{ 1 } }) {
         const auto acknowledgements = sub_handler->RequestUpdateOks();
-        sub_handler->Pause();
+        REQUIRE(sub_handler->Pause());
         REQUIRE(WaitFor([&]() { return sub_handler->RequestUpdateOks() == acknowledgements + 1; }));
         REQUIRE(WaitFor([&]() { return pub_handler->GetStatus() == PublishTrackHandler::Status::kPaused; }));
 
@@ -4153,7 +4246,7 @@ TEST_CASE("Integration - New group requests preserve server forwarding state")
         CHECK_EQ(pub_handler->PublishObject(headers, payload),
                  resumed ? PublishTrackHandler::PublishObjectStatus::kOk
                          : PublishTrackHandler::PublishObjectStatus::kPaused);
-        sub_handler->Resume();
+        REQUIRE(sub_handler->Resume());
         REQUIRE(WaitFor([&]() { return sub_handler->RequestUpdateOks() == acknowledgements + 3; }));
     }
 }
@@ -4194,7 +4287,7 @@ TEST_CASE("Integration - Request updates reuse the handler's request stream")
         // one.
         const auto stream_id_before = sub_handler->GetRequestStreamId().value();
 
-        CHECK_NOTHROW(sub_handler->RequestNewGroup());
+        REQUIRE(sub_handler->RequestNewGroup());
 
         const bool received = WaitFor([new_group_was_requested]() { return new_group_was_requested->load(); });
         CHECK(received);

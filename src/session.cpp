@@ -31,7 +31,6 @@ namespace quicr {
     using namespace quicr::messages;
     using namespace std::chrono_literals;
 
-    constexpr uint64_t kSubscribeExpires = 0; ///< Never expires
     constexpr int kReadLoopMax = 100; ///< Support packet/frame bursts, but do not allow starving whatever reads next
 
     namespace {
@@ -1260,11 +1259,23 @@ namespace quicr {
             case SubscribeTrackHandler::Status::kDoneByReset:
                 [[fallthrough]];
             case SubscribeTrackHandler::Status::kOk:
+                [[fallthrough]];
+            case SubscribeTrackHandler::Status::kPaused:
+                [[fallthrough]];
+            case SubscribeTrackHandler::Status::kNewGroupRequested:
+                [[fallthrough]];
+            case SubscribeTrackHandler::Status::kPendingResponse:
                 try {
                     if (not handler.IsPublisherInitiated()) {
-                        // TODO: Is it possible for these to not be sent at this point?
+                        // The last subscriber is removed by pausing first. A paused subscription is
+                        // still live, and leaving its request stream open keeps the publisher's
+                        // handler registered for the next SUBSCRIBE.
                         const auto request_stream = handler.GetRequestStream();
-                        quic_transport_->CloseStream(request_stream, StreamOperation::kCancel);
+                        if (request_stream != nullptr) {
+                            request_by_stream.erase(
+                              { request_stream->GetConnectionID(), request_stream->GetStreamId() });
+                            quic_transport_->CloseStream(request_stream, StreamOperation::kCancel);
+                        }
                     }
                 } catch (const std::exception& e) {
                     QUICR_LOGGER_ERROR(logger_, "Failed to send unsubscribe: {}", e.what());
@@ -1427,12 +1438,14 @@ namespace quicr {
         }
 
         if (auto pub_handler = handler->Get<PublishTrackHandler>()) {
-            // The subscriber has closed the request stream.
+            // The subscriber has closed the request stream. Drop the session registration too:
+            // an announce publisher keeps this handler and binds it again on the next SUBSCRIBE.
             pub_handler->SetStatus(is_reset ? PublishTrackHandler::Status::kUnsubscribed
                                             : PublishTrackHandler::Status::kDoneByFin);
             pub_handler->EndAllSubgroups(false);
             quic_transport_->CloseStream(stream, operation);
             pub_handler->SetRequestStream(nullptr);
+            pub_handler->UnregisterSession(GetSharedPtr());
 
             if (auto callbacks = std::dynamic_pointer_cast<ServerCallbacks>(callbacks_)) {
                 callbacks->UnsubscribeReceived(GetSharedPtr(), request_id);
@@ -1606,7 +1619,7 @@ namespace quicr {
         SendPublish(ctrl_stream, *track_handler->GetRequestId(), publish);
     }
 
-    void Session::PublishNamespace(std::shared_ptr<PublishNamespaceHandler> ns_handler, bool passive)
+    void Session::PublishNamespace(std::shared_ptr<PublishNamespaceHandler> ns_handler)
     {
         const auto connection = GetDefaultConnection();
         if (!connection) {
@@ -1623,33 +1636,26 @@ namespace quicr {
         QUICR_LOGGER_INFO(logger_, "Publish namespace conn_id: {} hash: {}", connection->GetID(), prefix_hash);
 
         ns_handler->SetConnectionId(connection->GetID());
+        ns_handler->SetStatus(PublishNamespaceHandler::Status::kPendingResponse);
 
-        if (!passive) {
-            QUICR_LOGGER_INFO(logger_, "Publishing to namespace hash: {} sending ANNOUNCE message", prefix_hash);
+        const auto request_stream = quic_transport_->CreateRequestStream(connection);
+        ns_handler->SetRequestStream(request_stream);
 
-            ns_handler->SetStatus(PublishNamespaceHandler::Status::kPendingResponse);
+        std::uint64_t request_id;
+        {
+            std::lock_guard _(state_mutex_);
 
-            const auto request_stream = quic_transport_->CreateRequestStream(connection);
-            ns_handler->SetRequestStream(request_stream);
+            request_id = GetNextRequestID();
+            ns_handler->SetRequestId(request_id);
 
-            std::uint64_t request_id;
-            {
-                std::lock_guard lock(state_mutex_);
-
-                request_id = GetNextRequestID();
-                ns_handler->SetRequestId(request_id);
-
-                request_by_stream[{ request_stream->GetConnectionID(), request_stream->GetStreamId() }] = {
-                    .request_id = request_id,
-                    .is_request_stream = true,
-                };
-                request_handlers[request_id] = ns_handler;
-            }
-
-            SendPublishNamespace(request_stream, request_id, ns_handler->GetPrefix());
-        } else {
-            ns_handler->SetStatus(PublishNamespaceHandler::Status::kOk);
+            request_by_stream[{ request_stream->GetConnectionID(), request_stream->GetStreamId() }] = {
+                .request_id = request_id,
+                .is_request_stream = true,
+            };
+            request_handlers[request_id] = ns_handler;
         }
+
+        SendPublishNamespace(request_stream, request_id, ns_handler->GetPrefix());
     }
 
     void Session::PublishNamespaceDone(const std::shared_ptr<PublishNamespaceHandler>& track_handler)
@@ -1673,6 +1679,7 @@ namespace quicr {
             return;
         }
 
+        request_by_stream.erase({ request_stream->GetConnectionID(), request_stream->GetStreamId() });
         quic_transport_->CloseStream(request_stream, StreamOperation::kCancel);
         request_handlers.erase(track_handler->GetRequestId().value());
     }
@@ -2281,6 +2288,7 @@ namespace quicr {
         }
 
         handler.subscribe_track_metrics_.objects_received++;
+        handler.subscribe_track_metrics_.bytes_received += payload.size();
         handler.ObjectReceived(headers, payload, std::move(stream_mode));
         {
             std::lock_guard lock(handler.delivered_location_mutex_);
@@ -2616,14 +2624,9 @@ namespace quicr {
             throw std::invalid_argument("Connection cannot be null");
         }
 
-        const auto stream = quic_transport_->CreateDataStream(connection, handler->GetPublishObjectPriority());
+        const auto stream =
+          quic_transport_->CreateDataStream(connection, handler->GetPublishObjectPriority(), handler->tx_metrics_);
         stream->tx_handler = handler;
-
-        // Streams report their own metrics, so the session needs to know which track each belongs to.
-        std::lock_guard _(state_mutex_);
-        request_by_stream[{ stream->GetConnectionID(), stream->GetStreamId() }] = { .request_id =
-                                                                                      handler->GetRequestId().value(),
-                                                                                    .is_request_stream = false };
 
         return stream;
     }
@@ -2712,9 +2715,7 @@ namespace quicr {
             }
         }
 
-        // The connection sample closes the period, so every handler's counters are final by now.
-        // Handlers are sampled whether or not any of their streams reported, so a track that was idle
-        // for the period still gets a sample.
+        // Sample this connection's handlers.
         const auto last_sample_time = connection->metrics.last_sample_time;
         for (const auto& [_, req] : request_handlers) {
             if (req->GetConnectionId() != connection_id) {
@@ -2724,59 +2725,8 @@ namespace quicr {
                 h->subscribe_track_metrics_.last_sample_time = last_sample_time;
                 h->MetricsSampled(h->subscribe_track_metrics_);
             } else if (auto h = req->Get<PublishTrackHandler>()) {
-                h->publish_track_metrics_.last_sample_time = last_sample_time;
-                h->MetricsSampled(h->publish_track_metrics_);
-
-                // Unlike the counters beside them, these describe a period, so the next starts empty.
-                h->publish_track_metrics_.quic.tx_callback_ms.Clear();
-                h->publish_track_metrics_.quic.tx_object_duration_us.Clear();
-                h->publish_track_metrics_.quic.tx_queue_size.Clear();
+                h->SampleMetrics(last_sample_time);
             }
-        }
-    }
-
-    void Session::OnStreamMetricsStampled(const std::shared_ptr<Connection>& connection,
-                                          const MetricsTimeStamp,
-                                          const std::uint64_t stream_id,
-                                          const QuicStreamMetrics& quic_stream_metrics,
-                                          const bool is_final)
-    {
-        if (!connection) {
-            return;
-        }
-        const auto connection_id = connection->GetID();
-        std::lock_guard _(state_mutex_);
-
-        const auto req_it = request_by_stream.find({ connection_id, stream_id });
-        if (req_it == request_by_stream.end()) {
-            return;
-        }
-
-        if (const auto req_handler_it = request_handlers.find(req_it->second.request_id);
-            req_handler_it != request_handlers.end() && req_handler_it->second->GetConnectionId() == connection_id) {
-
-            // A track can be carried by several streams, so these accumulate across the period and
-            // are handed to the handler when the connection sample closes it.
-            if (auto h = req_handler_it->second->Get<SubscribeTrackHandler>()) {
-                h->subscribe_track_metrics_.bytes_received += quic_stream_metrics.rx_stream_bytes;
-
-            } else if (auto h = req_handler_it->second->Get<PublishTrackHandler>()) {
-                h->publish_track_metrics_.quic.tx_buffer_drops += quic_stream_metrics.tx_buffer_drops;
-                h->publish_track_metrics_.quic.tx_delayed_callback += quic_stream_metrics.tx_delayed_callback;
-                h->publish_track_metrics_.quic.tx_queue_discards += quic_stream_metrics.tx_queue_discards;
-                h->publish_track_metrics_.quic.tx_queue_expired += quic_stream_metrics.tx_queue_expired;
-
-                // Several streams can carry one track, so their periods fold into one distribution.
-                h->publish_track_metrics_.quic.tx_callback_ms.Merge(quic_stream_metrics.tx_callback_ms);
-                h->publish_track_metrics_.quic.tx_object_duration_us.Merge(quic_stream_metrics.tx_object_duration_us);
-                h->publish_track_metrics_.quic.tx_queue_size.Merge(quic_stream_metrics.tx_queue_size);
-            }
-        }
-
-        // The association exists only to route metrics, so it outlives the stream itself by one
-        // sample.
-        if (is_final) {
-            request_by_stream.erase(req_it);
         }
     }
 
@@ -3441,27 +3391,6 @@ namespace quicr {
           request_it->second.stream, response.publisher_default_group_order, false, response.largest_location.value());
     }
 
-    std::shared_ptr<Stream> Session::FindSubscribeNamespaceStream(const TrackNamespace& track_namespace) const
-    {
-        for (const auto& [_, handler] : request_handlers) {
-            if (auto h = handler->Get<SubscribeNamespaceHandler>()) {
-                auto request_stream = h->GetRequestStream();
-                if (request_stream == nullptr) {
-                    continue;
-                }
-
-                const auto match = h->GetPrefix().IsPrefixOf(track_namespace);
-                if (match == std::partial_ordering::unordered || match == std::partial_ordering::less) {
-                    continue;
-                }
-
-                return request_stream;
-            }
-        }
-
-        return nullptr;
-    }
-
     std::optional<std::uint64_t> Session::FindRequestIdByStream(const Stream& stream)
     {
         std::lock_guard _(state_mutex_);
@@ -3551,6 +3480,8 @@ namespace quicr {
                                        const std::shared_ptr<PublishTrackHandler>& track_handler,
                                        bool send_publish_done)
     {
+        defer({ track_handler->UnregisterSession(GetSharedPtr()); });
+
         std::optional<PublishTrackHandler::Status> changed_status;
         {
             std::lock_guard binding_lock(track_handler->binding_operation_mutex_);
@@ -3566,24 +3497,23 @@ namespace quicr {
               th.track_name_hash);
 
             request_handlers.erase(*track_handler->GetRequestId());
-            pub_tracks_by_name[th.track_namespace_hash].erase(th.track_name_hash);
+            if (auto namespace_it = pub_tracks_by_name.find(th.track_namespace_hash);
+                namespace_it != pub_tracks_by_name.end()) {
+                namespace_it->second.erase(th.track_name_hash);
+                if (namespace_it->second.empty()) {
+                    pub_tracks_by_name.erase(namespace_it);
+                }
+            }
 
-            pub_tracks_by_track_alias[th.track_fullname_hash].erase(src_id);
-            if (pub_tracks_by_track_alias[th.track_fullname_hash].empty()) {
-                pub_tracks_by_track_alias.erase(th.track_fullname_hash);
+            if (auto alias_it = pub_tracks_by_track_alias.find(th.track_fullname_hash);
+                alias_it != pub_tracks_by_track_alias.end()) {
+                alias_it->second.erase(src_id);
+                if (alias_it->second.empty()) {
+                    pub_tracks_by_track_alias.erase(alias_it);
+                }
             }
 
             changed_status = track_handler->UpdateStatus(PublishTrackHandler::Status::kNoSubscribers);
-
-            if (pub_tracks_by_name.count(th.track_namespace_hash) == 0) {
-                QUICR_LOGGER_DEBUG(logger_,
-                                   "Server publish track conn_id: {} full_name_hash: {} namespace_hash: {} unbind",
-                                   track_handler->GetConnectionId(),
-                                   th.track_fullname_hash,
-                                   th.track_namespace_hash);
-
-                pub_tracks_by_name.erase(th.track_namespace_hash);
-            }
 
             track_handler->EndAllSubgroupsInternal(false);
 
@@ -3600,7 +3530,6 @@ namespace quicr {
         if (changed_status) {
             track_handler->StatusChanged(*changed_status);
         }
-        track_handler->UnregisterSession(GetSharedPtr());
     }
 
     void Session::BindFetchTrack(std::shared_ptr<PublishFetchHandler> track_handler)
@@ -3634,6 +3563,8 @@ namespace quicr {
 
     void Session::UnbindFetchTrack(const std::shared_ptr<PublishFetchHandler>& track_handler)
     {
+        defer({ track_handler->UnregisterSession(GetSharedPtr()); });
+
         std::scoped_lock _(track_handler->binding_operation_mutex_, state_mutex_);
 
         auto request_id = *track_handler->GetRequestId();
@@ -3647,7 +3578,6 @@ namespace quicr {
         // Drain before closing: the fetch's objects are queued on its stream, and unbinding is the
         // normal end of a completed fetch rather than an abort.
         track_handler->EndFetch();
-        track_handler->UnregisterSession(GetSharedPtr());
     }
 
     // -- Private --
@@ -3792,40 +3722,6 @@ namespace quicr {
                     };
                 }
 
-                if (client_mode_) {
-                    auto ptd = GetPubTrackHandler(th);
-                    if (ptd == nullptr) {
-                        QUICR_LOGGER_WARN(logger_,
-                                          "Received subscribe unknown publish track conn_id: {} namespace hash: {} "
-                                          "name hash: {} request_id: {}",
-                                          connection->GetID(),
-                                          th.track_namespace_hash,
-                                          th.track_name_hash,
-                                          request_id);
-
-                        SendRequestError(
-                          stream, request_id, ErrorCode::kDoesNotExist, 0ms, "Published track not found");
-                        return true;
-                    }
-
-                    ptd->SetRequestStream(stream);
-
-                    // TODO: These should not exist and only be set by a callback, but preserving existing behaviour.
-                    SubscribeResponse default_response;
-                    default_response.expires = std::chrono::milliseconds(kSubscribeExpires);
-                    default_response.track_properties = TrackExtensions{}
-                                                          .Add(ExtensionType::kDefaultPublisherPriority, 1)
-                                                          .Add(ExtensionType::kDynamicGroups, true);
-
-                    SendSubscribeOk(stream, request_id, ptd->GetTrackAlias().value(), default_response);
-
-                    ptd->SetRequestId(request_id);
-                    ptd->SetTrackAlias(ptd->GetTrackAlias().value());
-                    ptd->SetStatus(PublishTrackHandler::Status::kOk);
-
-                    return true;
-                }
-
                 auto delivery_timeout =
                   parameters.Get<std::uint64_t>(messages::ParameterType::kDeliveryTimeout).value_or(0);
                 const auto rendezvous_timeout_ms =
@@ -3843,102 +3739,91 @@ namespace quicr {
                 auto new_group_request_id = parameters.Get<std::uint64_t>(messages::ParameterType::kNewGroupRequest);
                 auto filter = messages::ResolveFilter(parameters);
 
-                if (auto callbacks = std::dynamic_pointer_cast<ServerCallbacks>(callbacks_)) {
-                    callbacks
-                      ->SubscribeReceived(GetSharedPtr(),
-                                          request_id,
-                                          tfn,
-                                          {
-                                            .priority = priority,
-                                            .group_order = group_order,
-                                            .publisher_default_group_order = publisher_default_group_order,
-                                            .delivery_timeout = std::chrono::milliseconds{ delivery_timeout },
-                                            .expires = std::chrono::milliseconds{ delivery_timeout },
-                                            .filter = filter,
-                                            .forward = forward,
-                                            .new_group_request_id = new_group_request_id,
-                                            .is_publisher_initiated = false,
-                                            .start_location = {},
-                                            .rendezvous_timeout = rendezvous_timeout,
-                                          })
-                      .Resolve(quic_transport_, [=, this, self = GetSharedPtr()](const auto& result) {
-                          if (!self->IsCurrentRequestStream(request_id, stream)) {
-                              return;
-                          }
-
-                          if (!result) {
-                              const auto& [code, reason, redirect] = result.error();
-
-                              // TODO: Should server not send if publisher initiated?
-                              self->SendRequestError(stream,
-                                                     request_id,
-                                                     ToErrorCode(code),
-                                                     0ms,
-                                                     reason.value_or("Internal error"),
-                                                     true,
-                                                     redirect);
-
-                              return;
-                          }
-
-                          // TODO: These should be set by the callback recipient, but preserving existing defaults for
-                          // now. Should remove once laps updated.
-                          SubscribeResponse response = result.value();
-                          if (response.expires == std::nullopt) {
-                              response.expires = std::chrono::milliseconds(kSubscribeExpires);
-                          }
-                          if (response.track_properties.Get<std::uint64_t>(ExtensionType::kDefaultPublisherPriority) ==
-                              std::nullopt) {
-                              response.track_properties.Add(ExtensionType::kDefaultPublisherPriority, 1);
-                          }
-                          if (response.track_properties.Get<bool>(ExtensionType::kDynamicGroups) == std::nullopt) {
-                              response.track_properties.Add(ExtensionType::kDynamicGroups, true);
-                          }
-
-                          if (self->client_mode_) {
-                              self->SendSubscribeOk(stream, request_id, th.track_fullname_hash, response);
-                          } else {
-
-                              // Save the latest state for joining fetch.
-                              auto req_it = self->recv_req_id.find(request_id);
-                              if (req_it == self->recv_req_id.end()) {
-                                  QUICR_LOGGER_WARN(self->logger_,
-                                                    "Resolve subscribe has no request_id: {} conn_id: {} "
-                                                    "track_alias: {}",
-                                                    request_id,
-                                                    stream->GetConnectionID(),
-                                                    th.track_fullname_hash);
-                                  return;
-                              }
-
-                              req_it->second.largest_location = result->largest_location;
-
-                              if (!result->is_publisher_initiated) {
-                                  self->SendSubscribeOk(stream, request_id, th.track_fullname_hash, response);
-                              }
-                          }
-
-                          if (!new_group_request_id.has_value()) {
-                              return;
-                          }
-
-                          callbacks->NewGroupRequested(tfn, *new_group_request_id)
-                            .Resolve(quic_transport_, [=](const auto& new_group_result) {
-                                if (new_group_result) {
-                                    return;
-                                }
-
-                                const auto& [code, reason, _] = new_group_result.error();
-                                QUICR_LOGGER_ERROR(self->logger_,
-                                                   "New group request on subscribe failed request_id: {} group_id: {} "
-                                                   "code: {} reason: {}",
-                                                   request_id,
-                                                   *new_group_request_id,
-                                                   static_cast<std::uint64_t>(code),
-                                                   reason.value_or("unknown"));
-                            });
-                      });
+                if (!callbacks_) {
+                    SendRequestError(
+                      stream, request_id, ErrorCode::kNotSupported, 0ms, "Subscribe is not supported", true);
+                    return true;
                 }
+
+                callbacks_
+                  ->SubscribeReceived(GetSharedPtr(),
+                                      request_id,
+                                      tfn,
+                                      {
+                                        .priority = priority,
+                                        .group_order = group_order,
+                                        .publisher_default_group_order = publisher_default_group_order,
+                                        .delivery_timeout = std::chrono::milliseconds{ delivery_timeout },
+                                        .expires = std::chrono::milliseconds{ delivery_timeout },
+                                        .filter = filter,
+                                        .forward = forward,
+                                        .new_group_request_id = new_group_request_id,
+                                        .is_publisher_initiated = false,
+                                        .start_location = {},
+                                        .rendezvous_timeout = rendezvous_timeout,
+                                      })
+                  .Resolve(quic_transport_, [=, this, self = GetSharedPtr()](const auto& result) {
+                      if (!self->IsCurrentRequestStream(request_id, stream)) {
+                          return;
+                      }
+
+                      if (!result) {
+                          const auto& [code, reason, redirect] = result.error();
+                          self->SendRequestError(stream,
+                                                 request_id,
+                                                 ToErrorCode(code),
+                                                 0ms,
+                                                 reason.value_or("Internal error"),
+                                                 true,
+                                                 redirect);
+                          return;
+                      }
+
+                      SubscribeResponse response = result.value();
+
+                      // Save the latest state for joining fetch.
+                      auto req_it = self->recv_req_id.find(request_id);
+                      if (req_it == self->recv_req_id.end()) {
+                          QUICR_LOGGER_WARN(self->logger_,
+                                            "Resolve subscribe has no request_id: {} conn_id: {} "
+                                            "track_alias: {}",
+                                            request_id,
+                                            stream->GetConnectionID(),
+                                            th.track_fullname_hash);
+                          return;
+                      }
+
+                      req_it->second.largest_location = response.largest_location;
+
+                      if (!response.is_publisher_initiated) {
+                          self->SendSubscribeOk(stream, request_id, th.track_fullname_hash, response);
+                      }
+
+                      if (!new_group_request_id.has_value()) {
+                          return;
+                      }
+
+                      const auto server_callbacks = std::dynamic_pointer_cast<ServerCallbacks>(self->callbacks_);
+                      if (!server_callbacks) {
+                          return;
+                      }
+
+                      server_callbacks->NewGroupRequested(tfn, *new_group_request_id)
+                        .Resolve(quic_transport_, [=](const auto& new_group_result) {
+                            if (new_group_result) {
+                                return;
+                            }
+
+                            const auto& [code, reason, _] = new_group_result.error();
+                            QUICR_LOGGER_ERROR(self->logger_,
+                                               "New group request on subscribe failed request_id: {} group_id: {} "
+                                               "code: {} reason: {}",
+                                               request_id,
+                                               *new_group_request_id,
+                                               static_cast<std::uint64_t>(code),
+                                               reason.value_or("unknown"));
+                        });
+                  });
 
                 return true;
             }
@@ -4339,16 +4224,6 @@ namespace quicr {
                           }
 
                           self->SendPublishNamespaceOk(response_stream);
-
-                          const auto sub_stream = self->FindSubscribeNamespaceStream(track_namespace);
-                          if (sub_stream == nullptr) {
-                              QUICR_LOGGER_WARN(self->logger_,
-                                                "No subscribe namespace stream for publish namespace conn_id: {}",
-                                                stream->GetConnectionID());
-                              return;
-                          }
-
-                          self->SendPublishNamespace(sub_stream, self->GetNextRequestID(), track_namespace);
                       });
                 }
 
@@ -4375,7 +4250,11 @@ namespace quicr {
                     filter = parameters.GetFilter(messages::FilterType::kTrackFilter);
                 }
 
-                const bool subscribe_namespace = msg_type == messages::ControlMessageType::kSubscribeNamespace;
+                auto callbacks = std::dynamic_pointer_cast<ServerCallbacks>(callbacks_);
+                if (!callbacks) {
+                    return true;
+                }
+
                 {
                     std::lock_guard _(state_mutex_);
                     request_by_stream[{ stream->GetConnectionID(), stream->GetStreamId() }] = {
@@ -4383,11 +4262,36 @@ namespace quicr {
                     };
                 }
 
-                if (auto callbacks = std::dynamic_pointer_cast<ServerCallbacks>(callbacks_)) {
-                    // Record the subscription before the application callback. A deferred reply can
-                    // outlive the request stream, and CloseRequestHandler can only clean it up if it
-                    // is already registered.
-                    if (subscribe_namespace) {
+                const SubscribeNamespaceAttributes attributes{
+                    .request_id = request_id,
+                    .filter_type = messages::GetFilterType(filter),
+                    .filter = filter,
+                };
+
+                if (msg_type == messages::ControlMessageType::kSubscribeTracks) {
+                    callbacks->SubscribeTracksReceived(GetSharedPtr(), track_namespace_prefix, attributes)
+                      .Resolve(quic_transport_, [=, self = GetSharedPtr()](const auto& result) {
+                          if (!self->IsCurrentRequestStream(request_id, stream)) {
+                              return;
+                          }
+
+                          if (!result) {
+                              const auto& [code, reason, redirect] = result.error();
+                              self->SendRequestError(stream,
+                                                     request_id,
+                                                     ToErrorCode(code),
+                                                     0ms,
+                                                     reason.value_or("Internal error"),
+                                                     true,
+                                                     redirect);
+
+                              return;
+                          }
+
+                          self->SendRequestOk(stream, {});
+                      });
+                } else {
+                    {
                         std::lock_guard _(state_mutex_);
                         recv_req_id[request_id] = { .track_full_name = { track_namespace_prefix, {} },
                                                     .track_hash = TrackHash({ track_namespace_prefix, {} }),
@@ -4395,73 +4299,54 @@ namespace quicr {
                         recv_subscribe_namespaces.push_back(request_id);
                     }
 
-                    const SubscribeNamespaceAttributes attributes{
-                        .request_id = request_id,
-                        .filter_type = messages::FilterType::kTrackFilter,
-                        .filter = filter,
-                    };
+                    callbacks->SubscribeNamespaceReceived(GetSharedPtr(), track_namespace_prefix, attributes)
+                      .Resolve(quic_transport_, [=, self = GetSharedPtr()](const auto& result) {
+                          if (!self->IsCurrentRequestStream(request_id, stream)) {
+                              return;
+                          }
 
-                    // SUBSCRIBE_TRACKS and SUBSCRIBE_NAMESPACE share parsing above, but must be
-                    // dispatched to their own distinct callback.
-                    auto reply =
-                      (msg_type == messages::ControlMessageType::kSubscribeTracks)
-                        ? callbacks->SubscribeTracksReceived(GetSharedPtr(), track_namespace_prefix, attributes)
-                        : callbacks->SubscribeNamespaceReceived(GetSharedPtr(), track_namespace_prefix, attributes);
+                          if (!result) {
+                              {
+                                  std::lock_guard _(self->state_mutex_);
+                                  std::erase(self->recv_subscribe_namespaces, request_id);
+                                  self->recv_req_id.erase(request_id);
+                              }
+                              const auto& [code, reason, redirect] = result.error();
+                              self->SendRequestError(stream,
+                                                     request_id,
+                                                     ToErrorCode(code),
+                                                     0ms,
+                                                     reason.value_or("Internal error"),
+                                                     true,
+                                                     redirect);
 
-                    reply.Resolve(quic_transport_, [=, self = GetSharedPtr()](const auto& result) {
-                        if (!self->IsCurrentRequestStream(request_id, stream)) {
-                            return;
-                        }
+                              return;
+                          }
 
-                        if (!result) {
-                            if (subscribe_namespace) {
-                                std::lock_guard _(self->state_mutex_);
-                                std::erase(self->recv_subscribe_namespaces, request_id);
-                                self->recv_req_id.erase(request_id);
-                            }
-                            const auto& [code, reason, redirect] = result.error();
-                            self->SendRequestError(stream,
-                                                   request_id,
-                                                   ToErrorCode(code),
-                                                   0ms,
-                                                   reason.value_or("Internal error"),
-                                                   true,
-                                                   redirect);
+                          std::lock_guard _(self->state_mutex_);
+                          const auto still_subscribed = std::find(self->recv_subscribe_namespaces.begin(),
+                                                                  self->recv_subscribe_namespaces.end(),
+                                                                  request_id) != self->recv_subscribe_namespaces.end();
+                          if (!still_subscribed) {
+                              return;
+                          }
 
-                            return;
-                        }
+                          self->SendSubscribeNamespaceOk(stream);
 
-                        if (subscribe_namespace) {
-                            std::lock_guard _(self->state_mutex_);
-                            const auto still_subscribed =
-                              std::find(self->recv_subscribe_namespaces.begin(),
-                                        self->recv_subscribe_namespaces.end(),
-                                        request_id) != self->recv_subscribe_namespaces.end();
-                            if (!still_subscribed) {
-                                return;
-                            }
-                        }
+                          for (const auto& name_space : result.value()) {
+                              const auto match = track_namespace_prefix.IsPrefixOf(name_space);
+                              if (match == std::partial_ordering::unordered ||
+                                  match == std::partial_ordering::greater) {
+                                  QUICR_LOGGER_WARN(self->logger_, "Dropping non prefix match");
+                                  continue;
+                              }
 
-                        self->SendSubscribeNamespaceOk(stream);
-
-                        // TODO: Could argue that this should be left to a relay implementation?
-                        for (const auto& name_space : result.value()) {
-                            const auto match = track_namespace_prefix.IsPrefixOf(name_space);
-                            if (match == std::partial_ordering::unordered || match == std::partial_ordering::greater) {
-                                QUICR_LOGGER_WARN(self->logger_, "Dropping non prefix match");
-                                continue;
-                            }
-
-                            if (subscribe_namespace) {
-                                const auto suffix_size =
-                                  name_space.GetEntries().size() - track_namespace_prefix.GetEntries().size();
-                                const auto suffix = name_space.GetSuffix(suffix_size);
-                                self->SendCtrlMsg(stream, messages::ControlMessageType::kNamespace, suffix);
-                            } else {
-                                self->SendPublishNamespace(stream, self->GetNextRequestID(), name_space);
-                            }
-                        }
-                    });
+                              const auto suffix_size =
+                                name_space.GetEntries().size() - track_namespace_prefix.GetEntries().size();
+                              self->SendCtrlMsg(
+                                stream, messages::ControlMessageType::kNamespace, name_space.GetSuffix(suffix_size));
+                          }
+                      });
                 }
 
                 return true;

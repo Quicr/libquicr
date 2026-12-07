@@ -36,8 +36,7 @@ extern "C"
         QUICR_STATUS_INTERNAL_ERROR = 3,   ///< An unexpected implementation error occurred.
         QUICR_STATUS_NOT_FOUND = 4,        ///< The referenced live session or resource no longer exists.
         QUICR_STATUS_BUFFER_TOO_SMALL = 5, ///< The supplied output buffer is too small; retry with the reported size.
-        QUICR_STATUS_BUSY = 6, ///< The object is registered or a callback is active. Remove it first, return from the
-                               ///< callback if applicable, then retry the same operation.
+        QUICR_STATUS_NOT_APPLIED = 7, ///< The request was valid but current state prevented applying the operation.
     };
     /** @} */
 
@@ -225,6 +224,7 @@ extern "C"
         QUICR_REQUEST_ERROR_PREFIX_OVERLAP = 12,             ///< Namespace prefixes conflict.
         QUICR_REQUEST_ERROR_INVALID_JOINING_REQUEST_ID = 13, ///< Joining request ID is invalid.
         QUICR_REQUEST_ERROR_REDIRECT = 14,                   ///< Retry using the supplied redirect.
+        QUICR_REQUEST_ERROR_GOING_AWAY = 15,                 ///< The request is going away.
     };
     /** @} */
 
@@ -291,6 +291,7 @@ extern "C"
         QUICR_ERROR_NOT_SUPPORTED = 0x3,               ///< Operation is unsupported.
         QUICR_ERROR_MALFORMED_AUTH_TOKEN = 0x4,        ///< Token is malformed.
         QUICR_ERROR_EXPIRED_AUTH_TOKEN = 0x5,          ///< Token expired.
+        QUICR_ERROR_GOING_AWAY = 0x6,                  ///< The request is going away.
         QUICR_ERROR_DOES_NOT_EXIST = 0x10,             ///< Resource does not exist.
         QUICR_ERROR_INVALID_RANGE = 0x11,              ///< Range is invalid.
         QUICR_ERROR_MALFORMED_TRACK = 0x12,            ///< Track data is malformed.
@@ -327,16 +328,17 @@ extern "C"
      */
     typedef struct quicr_transport_config
     {
-        const char* tls_cert_filename;                 ///< TLS certificate path; NULL is converted to an empty string.
-        const char* tls_key_filename;                  ///< TLS private-key path; NULL is converted to an empty string.
-        uint32_t time_queue_init_queue_size;           ///< Initial time-queue capacity; default 1000.
-        uint32_t time_queue_max_duration;              ///< Maximum duration in milliseconds; default 2000.
-        uint32_t time_queue_bucket_interval;           ///< Bucket width in milliseconds; default 500.
-        uint32_t time_queue_rx_size;                   ///< Receive queue capacity; default 1000.
-        bool debug;                                    ///< Enable debug behavior; default false.
-        uint64_t quic_cwin_minimum;                    ///< Minimum congestion window in bytes; default 131072.
-        uint32_t quic_wifi_shadow_rtt_us;              ///< Wi-Fi shadow RTT in microseconds; default 20000.
-        uint64_t idle_timeout_ms;                      ///< Idle timeout in milliseconds; default 30000.
+        const char* tls_cert_filename;       ///< TLS certificate path; NULL is converted to an empty string.
+        const char* tls_key_filename;        ///< TLS private-key path; NULL is converted to an empty string.
+        const char* tls_root_trust_filename; ///< PEM CA bundle path; NULL or empty disables server verification.
+        uint32_t time_queue_init_queue_size; ///< Initial time-queue capacity; default 1000.
+        uint32_t time_queue_max_duration;    ///< Maximum duration in milliseconds; default 2000.
+        uint32_t time_queue_bucket_interval; ///< Bucket width in milliseconds; default 500.
+        uint32_t time_queue_rx_size;         ///< Receive queue capacity; default 1000.
+        bool debug;                          ///< Enable debug behavior; default false.
+        uint64_t quic_cwin_minimum;          ///< Minimum congestion window in bytes; default 131072.
+        uint32_t quic_wifi_shadow_rtt_us;    ///< Wi-Fi shadow RTT in microseconds; default 20000.
+        uint64_t idle_timeout_ms;            ///< Idle timeout in milliseconds; default 30000.
         quicr_congestion_control_t congestion_control; ///< Congestion-control selection; default BBR.
         const char* quic_qlog_path;       ///< QLOG path; NULL is converted to empty, which disables output.
         uint8_t quic_priority_limit;      ///< Pacing/CC bypass limit; default 0.
@@ -497,8 +499,7 @@ extern "C"
     /**
      * @brief Borrowed list returned from a callback.
      *
-     * The list, array, namespaces, and their data need only remain valid until the callback returns; the library
-     * copies them before return processing completes.
+     * The list, array, namespaces, and their data must remain valid through synchronous callback return processing.
      */
     typedef struct quicr_track_namespace_list
     {
@@ -509,9 +510,9 @@ extern "C"
     /**
      * @brief Alternate endpoint and track name returned with a redirect rejection.
      *
-     * All fields are borrowed and copied before callback return. A NULL or empty connect_uri reuses the current
-     * session URI. A NULL track_namespace and track_name preserve the corresponding parts of the original request.
-     * Namespace-scoped requests must leave track_name NULL.
+     * All fields are borrowed through synchronous callback return processing. A NULL or empty connect_uri reuses the
+     * current session URI. A NULL track_namespace and track_name preserve the corresponding parts of the original
+     * request. Namespace-scoped requests must leave track_name NULL.
      */
     typedef struct quicr_redirect
     {
@@ -526,9 +527,9 @@ extern "C"
     typedef struct quicr_request_error
     {
         quicr_request_error_code_t code; ///< Rejection code.
-        const char* reason; ///< Optional borrowed UTF-8 reason; NULL means no reason and is copied on return.
+        const char* reason;              ///< Optional borrowed UTF-8 reason; NULL means no reason.
         /**
-         * Borrowed redirect copied before callback return. Required exactly when code is
+         * Borrowed redirect valid through callback return processing. Required exactly when code is
          * `QUICR_REQUEST_ERROR_REDIRECT`.
          */
         const quicr_redirect_t* redirect;
@@ -540,7 +541,7 @@ extern "C"
     typedef struct quicr_publish_error
     {
         quicr_publish_error_code_t code; ///< Rejection code.
-        const char* reason;              ///< Optional borrowed reason copied before callback return.
+        const char* reason;              ///< Optional borrowed reason valid through callback return processing.
     } quicr_publish_error_t;
 
     /**
@@ -549,9 +550,9 @@ extern "C"
     typedef struct quicr_publish_namespace_error
     {
         quicr_publish_namespace_error_code_t code; ///< Rejection code.
-        const char* reason;                        ///< Optional borrowed reason copied before callback return.
+        const char* reason; ///< Optional borrowed reason valid through callback return processing.
         /**
-         * Borrowed redirect copied before callback return. Required exactly when code is
+         * Borrowed redirect valid through callback return processing. Required exactly when code is
          * `QUICR_PUBLISH_NAMESPACE_ERROR_REDIRECT`.
          */
         const quicr_redirect_t* redirect;
@@ -563,9 +564,9 @@ extern "C"
     typedef struct quicr_fetch_error
     {
         quicr_fetch_error_code_t code; ///< Rejection code.
-        const char* reason;            ///< Optional borrowed reason copied before callback return.
+        const char* reason;            ///< Optional borrowed reason valid through callback return processing.
         /**
-         * Borrowed redirect copied before callback return. Required exactly when code is
+         * Borrowed redirect valid through callback return processing. Required exactly when code is
          * `QUICR_FETCH_ERROR_REDIRECT`.
          */
         const quicr_redirect_t* redirect;
@@ -577,122 +578,108 @@ extern "C"
     typedef struct quicr_error
     {
         quicr_error_code_t code; ///< Protocol error code.
-        const char* reason;      ///< Optional borrowed reason copied before callback return.
+        const char* reason;      ///< Optional borrowed reason valid through callback return processing.
         /**
-         * Borrowed redirect copied before callback return. Required exactly when code is `QUICR_ERROR_REDIRECT`;
+         * Borrowed redirect valid through callback return processing. Required exactly when code is
+         * `QUICR_ERROR_REDIRECT`;
          * redirect is not valid for callbacks whose protocol response does not support redirection.
          */
         const quicr_redirect_t* redirect;
     } quicr_error_t;
 
     /**
-     * @name Reply result constants
-     * @{
+     * @brief Callback-scoped reply responder.
+     *
+     * A reply callback receives a borrowed responder and must complete it exactly once before returning. The responder
+     * must not be retained or destroyed by the application.
      */
-
-    /** @brief Discriminator for callback reply structures. */
-    typedef uint8_t quicr_reply_result_t;
-    enum
-    {
-        QUICR_REPLY_RESULT_ACCEPT = 0, ///< Use the response union member, or ignore error for response-less replies.
-        QUICR_REPLY_RESULT_REJECT,     ///< Use the error union member.
-    };
-    /** @} */
+    typedef struct quicr_reply quicr_reply_t;
 
     /**
-     * @brief Reply to an inbound publish.
+     * @brief Accept a request that has no response payload.
+     *
+     * @param reply Borrowed responder supplied to the current callback.
+     *
+     * @return `OK` on success; or `INVALID_ARGUMENT` for NULL, an incompatible reply kind, or an already completed
+     * reply.
      */
-    typedef struct quicr_publish_reply
-    {
-        quicr_reply_result_t result; ///< Union discriminator.
-        union
-        {
-            const quicr_publish_response_t*
-              response; ///< Active on ACCEPT; required and consumed synchronously, but ownership remains with the
-                        ///< caller, which must destroy it after the callback returns.
-            quicr_publish_error_t error; ///< Active on REJECT.
-        };
-    } quicr_publish_reply_t;
+    QUICR_C_API quicr_status_t quicr_reply_accept(quicr_reply_t* reply);
 
     /**
-     * @brief Subscribe reply.
+     * @brief Accept an inbound publish.
+     *
+     * @param reply Borrowed responder supplied to the current callback.
+     * @param response Borrowed publish response.
+     *
+     * @return `OK` on success; or `INVALID_ARGUMENT` for NULL, an incompatible reply kind, or an already completed
+     * reply.
      */
-    typedef struct quicr_subscribe_reply
-    {
-        quicr_reply_result_t result; ///< Union discriminator.
-        union
-        {
-            quicr_subscribe_response_t response; ///< Active on ACCEPT and copied before return.
-            quicr_request_error_t error;         ///< Active on REJECT.
-        };
-    } quicr_subscribe_reply_t;
+    QUICR_C_API quicr_status_t quicr_reply_accept_publish(quicr_reply_t* reply,
+                                                          const quicr_publish_response_t* response);
 
     /**
-     * @brief Namespace-publish reply.
+     * @brief Accept an inbound subscribe.
+     *
+     * @param reply Borrowed responder supplied to the current callback.
+     * @param response Borrowed subscribe response.
+     *
+     * @return `OK` on success; or `INVALID_ARGUMENT` for NULL, an incompatible reply kind, or an already completed
+     * reply.
      */
-    typedef struct quicr_publish_namespace_reply
-    {
-        quicr_reply_result_t result;           ///< ACCEPT or REJECT.
-        quicr_publish_namespace_error_t error; ///< Used only on REJECT.
-    } quicr_publish_namespace_reply_t;
+    QUICR_C_API quicr_status_t quicr_reply_accept_subscribe(quicr_reply_t* reply,
+                                                            const quicr_subscribe_response_t* response);
 
     /**
-     * @brief Fetch reply.
+     * @brief Accept an inbound fetch.
+     *
+     * @param reply Borrowed responder supplied to the current callback.
+     * @param response Borrowed fetch response.
+     *
+     * @return `OK` on success; or `INVALID_ARGUMENT` for NULL, an incompatible reply kind, or an already completed
+     * reply.
      */
-    typedef struct quicr_fetch_reply
-    {
-        quicr_reply_result_t result; ///< Union discriminator.
-        union
-        {
-            quicr_fetch_response_t response; ///< Active on ACCEPT and copied before return.
-            quicr_fetch_error_t error;       ///< Active on REJECT.
-        };
-    } quicr_fetch_reply_t;
+    QUICR_C_API quicr_status_t quicr_reply_accept_fetch(quicr_reply_t* reply, const quicr_fetch_response_t* response);
 
     /**
-     * @brief Track-status reply.
+     * @brief Accept an inbound track-status request.
+     *
+     * @param reply Borrowed responder supplied to the current callback.
+     * @param response Borrowed track-status response.
+     *
+     * @return `OK` on success; or `INVALID_ARGUMENT` for NULL, an incompatible reply kind, or an already completed
+     * reply.
      */
-    typedef struct quicr_track_status_reply
-    {
-        quicr_reply_result_t result; ///< Union discriminator.
-        union
-        {
-            quicr_track_status_response_t response; ///< Active on ACCEPT; nested extensions are copied before return.
-            quicr_request_error_t error;            ///< Active on REJECT.
-        };
-    } quicr_track_status_reply_t;
+    QUICR_C_API quicr_status_t quicr_reply_accept_track_status(quicr_reply_t* reply,
+                                                               const quicr_track_status_response_t* response);
 
     /**
-     * @brief Namespace-list reply.
+     * @brief Accept a namespace request.
+     *
+     * @param reply Borrowed responder supplied to the current callback.
+     * @param response Borrowed namespace list; NULL means an empty list.
+     *
+     * @return `OK` on success; or `INVALID_ARGUMENT` for NULL, an incompatible reply kind, or an already completed
+     * reply.
      */
-    typedef struct quicr_track_namespaces_reply
-    {
-        quicr_reply_result_t result; ///< Union discriminator.
-        union
-        {
-            const quicr_track_namespace_list_t* response; ///< Active on ACCEPT; may be NULL for an empty result. All
-                                                          ///< contents are borrowed and copied before callback return.
-            quicr_request_error_t error;                  ///< Active on REJECT.
-        };
-    } quicr_track_namespaces_reply_t;
+    QUICR_C_API quicr_status_t quicr_reply_accept_track_namespaces(quicr_reply_t* reply,
+                                                                   const quicr_track_namespace_list_t* response);
 
     /**
-     * @brief Response-less request reply.
+     * @brief Reject a request.
+     *
+     * The error code and redirect are validated against the request represented by @p reply.
+     *
+     * @param reply Borrowed responder supplied to the current callback.
+     * @param error_code Error code from the callback's documented error domain.
+     * @param reason Optional borrowed UTF-8 reason.
+     * @param redirect Optional borrowed redirect.
+     *
+     * @return `OK` on success; or `INVALID_ARGUMENT` for NULL, invalid error details, or an already completed reply.
      */
-    typedef struct quicr_request_reply
-    {
-        quicr_reply_result_t result; ///< ACCEPT or REJECT.
-        quicr_request_error_t error; ///< Used only on REJECT.
-    } quicr_request_reply_t;
-
-    /**
-     * @brief Generic response-less reply.
-     */
-    typedef struct quicr_error_reply
-    {
-        quicr_reply_result_t result; ///< ACCEPT or REJECT.
-        quicr_error_t error;         ///< Used only on REJECT.
-    } quicr_error_reply_t;
+    QUICR_C_API quicr_status_t quicr_reply_reject(quicr_reply_t* reply,
+                                                  uint64_t error_code,
+                                                  const char* reason,
+                                                  const quicr_redirect_t* redirect);
 
     /**
      * @name Session lifecycle statuses
@@ -727,8 +714,8 @@ extern "C"
      * Return promptly. Callback arguments other than the session handle and user_data are borrowed only for the call.
      * Do not re-enter manager, session, or handler operations on the same objects unless a specific API explicitly
      * permits it. Never destroy a callback-owning object from its callback. The application must keep user_data valid
-     * until session_removed or manager destruction. Reply callbacks must return a fully initialized ACCEPT or REJECT
-     * reply; the library copies borrowed reply data.
+     * until session_removed or manager destruction. Reply callbacks receive a borrowed responder that must be
+     * completed exactly once before the callback returns.
      */
     typedef struct quicr_session_client_callbacks
     {
@@ -739,13 +726,13 @@ extern "C"
          *
          * @param session Borrowed session handle.
          * @param attributes Borrowed peer setup attributes.
+         * @param reply Borrowed responder that must be completed before return.
          * @param user_data Callback table's opaque user data.
-         *
-         * @return An initialized ACCEPT or REJECT reply.
          */
-        quicr_error_reply_t (*setup_received)(quicr_session_t* session,
-                                              const quicr_setup_attributes_t* attributes,
-                                              void* user_data);
+        void (*setup_received)(quicr_session_t* session,
+                               const quicr_setup_attributes_t* attributes,
+                               quicr_reply_t* reply,
+                               void* user_data);
 
         /**
          * @brief QUIC stream closure notification.
@@ -773,15 +760,15 @@ extern "C"
          * @param request_id Inbound publish request identifier.
          * @param attributes Borrowed publish attributes.
          * @param handler Optional borrowed namespace-subscribe handler valid only for the callback.
+         * @param reply Borrowed responder that must be completed before return.
          * @param user_data Callback table's opaque user data.
-         *
-         * @return An initialized ACCEPT or REJECT reply.
          */
-        quicr_publish_reply_t (*publish_received)(quicr_session_t* session,
-                                                  uint64_t request_id,
-                                                  const quicr_publish_attributes_t* attributes,
-                                                  const quicr_subscribe_namespace_handler_t* handler,
-                                                  void* user_data);
+        void (*publish_received)(quicr_session_t* session,
+                                 uint64_t request_id,
+                                 const quicr_publish_attributes_t* attributes,
+                                 const quicr_subscribe_namespace_handler_t* handler,
+                                 quicr_reply_t* reply,
+                                 void* user_data);
 
         /**
          * @brief Inbound namespace publication.
@@ -789,15 +776,14 @@ extern "C"
          * @param session Borrowed session handle.
          * @param track_namespace Borrowed published namespace.
          * @param attributes Borrowed namespace-publish attributes.
+         * @param reply Borrowed responder that must be completed before return.
          * @param user_data Callback table's opaque user data.
-         *
-         * @return An initialized ACCEPT or REJECT reply.
          */
-        quicr_publish_namespace_reply_t (*publish_namespace_received)(
-          quicr_session_t* session,
-          const quicr_track_namespace_t* track_namespace,
-          const quicr_publish_namespace_attributes_t* attributes,
-          void* user_data);
+        void (*publish_namespace_received)(quicr_session_t* session,
+                                           const quicr_track_namespace_t* track_namespace,
+                                           const quicr_publish_namespace_attributes_t* attributes,
+                                           quicr_reply_t* reply,
+                                           void* user_data);
 
         /**
          * @brief Inbound standalone fetch; defaults to rejection.
@@ -806,15 +792,15 @@ extern "C"
          * @param request_id Inbound fetch request identifier.
          * @param full_track_name Borrowed requested full track name.
          * @param attributes Borrowed standalone-fetch attributes.
+         * @param reply Borrowed responder that must be completed before return.
          * @param user_data Callback table's opaque user data.
-         *
-         * @return An initialized ACCEPT or REJECT reply.
          */
-        quicr_fetch_reply_t (*standalone_fetch_received)(quicr_session_t* session,
-                                                         uint64_t request_id,
-                                                         const quicr_full_track_name_t* full_track_name,
-                                                         const quicr_standalone_fetch_attributes_t* attributes,
-                                                         void* user_data);
+        void (*standalone_fetch_received)(quicr_session_t* session,
+                                          uint64_t request_id,
+                                          const quicr_full_track_name_t* full_track_name,
+                                          const quicr_standalone_fetch_attributes_t* attributes,
+                                          quicr_reply_t* reply,
+                                          void* user_data);
 
         /**
          * @brief Inbound joining fetch; defaults to rejection.
@@ -823,15 +809,15 @@ extern "C"
          * @param request_id Inbound fetch request identifier.
          * @param full_track_name Borrowed requested full track name.
          * @param attributes Borrowed joining-fetch attributes.
+         * @param reply Borrowed responder that must be completed before return.
          * @param user_data Callback table's opaque user data.
-         *
-         * @return An initialized ACCEPT or REJECT reply.
          */
-        quicr_fetch_reply_t (*joining_fetch_received)(quicr_session_t* session,
-                                                      uint64_t request_id,
-                                                      const quicr_full_track_name_t* full_track_name,
-                                                      const quicr_joining_fetch_attributes_t* attributes,
-                                                      void* user_data);
+        void (*joining_fetch_received)(quicr_session_t* session,
+                                       uint64_t request_id,
+                                       const quicr_full_track_name_t* full_track_name,
+                                       const quicr_joining_fetch_attributes_t* attributes,
+                                       quicr_reply_t* reply,
+                                       void* user_data);
 
         /**
          * @brief Inbound fetch cancellation.
@@ -847,28 +833,30 @@ extern "C"
          *
          * @param session Borrowed session handle.
          * @param full_track_name Borrowed queried full track name.
+         * @param reply Borrowed responder that must be completed before return.
          * @param user_data Callback table's opaque user data.
-         *
-         * @return An initialized ACCEPT or REJECT reply.
          */
-        quicr_track_status_reply_t (*track_status_received)(quicr_session_t* session,
-                                                            const quicr_full_track_name_t* full_track_name,
-                                                            void* user_data);
+        void (*track_status_received)(quicr_session_t* session,
+                                      const quicr_full_track_name_t* full_track_name,
+                                      quicr_reply_t* reply,
+                                      void* user_data);
 
         /**
-         * @brief Subscribe unmatched by a publish handler; defaults to acceptance.
+         * @brief Inbound track subscription. Same contract as the server callback.
          *
          * @param session Borrowed session handle.
+         * @param request_id Inbound subscribe request identifier.
          * @param full_track_name Borrowed requested full track name.
          * @param attributes Borrowed subscribe attributes.
+         * @param reply Borrowed responder that must be completed before return.
          * @param user_data Callback table's opaque user data.
-         *
-         * @return An initialized ACCEPT or REJECT reply.
          */
-        quicr_error_reply_t (*unpublished_subscribe_received)(quicr_session_t* session,
-                                                              const quicr_full_track_name_t* full_track_name,
-                                                              const quicr_subscribe_attributes_t* attributes,
-                                                              void* user_data);
+        void (*subscribe_received)(quicr_session_t* session,
+                                   uint64_t request_id,
+                                   const quicr_full_track_name_t* full_track_name,
+                                   const quicr_subscribe_attributes_t* attributes,
+                                   quicr_reply_t* reply,
+                                   void* user_data);
 
         /**
          * @brief Borrowed connection-metrics sample.
@@ -896,13 +884,13 @@ extern "C"
          *
          * @param session Borrowed session handle.
          * @param attributes Borrowed peer setup attributes.
+         * @param reply Borrowed responder that must be completed before return.
          * @param user_data Callback table's opaque user data.
-         *
-         * @return An initialized ACCEPT or REJECT reply.
          */
-        quicr_error_reply_t (*setup_received)(quicr_session_t* session,
-                                              const quicr_setup_attributes_t* attributes,
-                                              void* user_data);
+        void (*setup_received)(quicr_session_t* session,
+                               const quicr_setup_attributes_t* attributes,
+                               quicr_reply_t* reply,
+                               void* user_data);
 
         /**
          * @brief QUIC stream closure notification.
@@ -929,15 +917,15 @@ extern "C"
          * @param request_id Inbound publish request identifier.
          * @param attributes Borrowed publish attributes.
          * @param handler Optional borrowed namespace-subscribe handler valid only for the callback.
+         * @param reply Borrowed responder that must be completed before return.
          * @param user_data Callback table's opaque user data.
-         *
-         * @return An initialized ACCEPT or REJECT reply.
          */
-        quicr_publish_reply_t (*publish_received)(quicr_session_t* session,
-                                                  uint64_t request_id,
-                                                  const quicr_publish_attributes_t* attributes,
-                                                  const quicr_subscribe_namespace_handler_t* handler,
-                                                  void* user_data);
+        void (*publish_received)(quicr_session_t* session,
+                                 uint64_t request_id,
+                                 const quicr_publish_attributes_t* attributes,
+                                 const quicr_subscribe_namespace_handler_t* handler,
+                                 quicr_reply_t* reply,
+                                 void* user_data);
 
         /**
          * @brief Inbound namespace publication.
@@ -945,15 +933,14 @@ extern "C"
          * @param session Borrowed session handle.
          * @param track_namespace Borrowed published namespace.
          * @param attributes Borrowed namespace-publish attributes.
+         * @param reply Borrowed responder that must be completed before return.
          * @param user_data Callback table's opaque user data.
-         *
-         * @return An initialized ACCEPT or REJECT reply.
          */
-        quicr_publish_namespace_reply_t (*publish_namespace_received)(
-          quicr_session_t* session,
-          const quicr_track_namespace_t* track_namespace,
-          const quicr_publish_namespace_attributes_t* attributes,
-          void* user_data);
+        void (*publish_namespace_received)(quicr_session_t* session,
+                                           const quicr_track_namespace_t* track_namespace,
+                                           const quicr_publish_namespace_attributes_t* attributes,
+                                           quicr_reply_t* reply,
+                                           void* user_data);
 
         /**
          * @brief Inbound standalone fetch.
@@ -962,15 +949,15 @@ extern "C"
          * @param request_id Inbound fetch request identifier.
          * @param full_track_name Borrowed requested full track name.
          * @param attributes Borrowed standalone-fetch attributes.
+         * @param reply Borrowed responder that must be completed before return.
          * @param user_data Callback table's opaque user data.
-         *
-         * @return An initialized ACCEPT or REJECT reply.
          */
-        quicr_fetch_reply_t (*standalone_fetch_received)(quicr_session_t* session,
-                                                         uint64_t request_id,
-                                                         const quicr_full_track_name_t* full_track_name,
-                                                         const quicr_standalone_fetch_attributes_t* attributes,
-                                                         void* user_data);
+        void (*standalone_fetch_received)(quicr_session_t* session,
+                                          uint64_t request_id,
+                                          const quicr_full_track_name_t* full_track_name,
+                                          const quicr_standalone_fetch_attributes_t* attributes,
+                                          quicr_reply_t* reply,
+                                          void* user_data);
 
         /**
          * @brief Inbound joining fetch.
@@ -979,15 +966,15 @@ extern "C"
          * @param request_id Inbound fetch request identifier.
          * @param full_track_name Borrowed requested full track name.
          * @param attributes Borrowed joining-fetch attributes.
+         * @param reply Borrowed responder that must be completed before return.
          * @param user_data Callback table's opaque user data.
-         *
-         * @return An initialized ACCEPT or REJECT reply.
          */
-        quicr_fetch_reply_t (*joining_fetch_received)(quicr_session_t* session,
-                                                      uint64_t request_id,
-                                                      const quicr_full_track_name_t* full_track_name,
-                                                      const quicr_joining_fetch_attributes_t* attributes,
-                                                      void* user_data);
+        void (*joining_fetch_received)(quicr_session_t* session,
+                                       uint64_t request_id,
+                                       const quicr_full_track_name_t* full_track_name,
+                                       const quicr_joining_fetch_attributes_t* attributes,
+                                       quicr_reply_t* reply,
+                                       void* user_data);
 
         /**
          * @brief Inbound fetch cancellation.
@@ -1003,13 +990,13 @@ extern "C"
          *
          * @param session Borrowed session handle.
          * @param full_track_name Borrowed queried full track name.
+         * @param reply Borrowed responder that must be completed before return.
          * @param user_data Callback table's opaque user data.
-         *
-         * @return An initialized ACCEPT or REJECT reply.
          */
-        quicr_track_status_reply_t (*track_status_received)(quicr_session_t* session,
-                                                            const quicr_full_track_name_t* full_track_name,
-                                                            void* user_data);
+        void (*track_status_received)(quicr_session_t* session,
+                                      const quicr_full_track_name_t* full_track_name,
+                                      quicr_reply_t* reply,
+                                      void* user_data);
 
         /**
          * @brief Namespace-prefix subscription; an accepted list is copied before return.
@@ -1017,31 +1004,29 @@ extern "C"
          * @param session Borrowed session handle.
          * @param prefix_namespace Borrowed namespace prefix.
          * @param attributes Borrowed namespace-subscribe attributes.
+         * @param reply Borrowed responder that must be completed before return.
          * @param user_data Callback table's opaque user data.
-         *
-         * @return An initialized ACCEPT or REJECT reply.
          */
-        quicr_track_namespaces_reply_t (*subscribe_namespace_received)(
-          quicr_session_t* session,
-          const quicr_track_namespace_t* prefix_namespace,
-          const quicr_subscribe_namespace_attributes_t* attributes,
-          void* user_data);
+        void (*subscribe_namespace_received)(quicr_session_t* session,
+                                             const quicr_track_namespace_t* prefix_namespace,
+                                             const quicr_subscribe_namespace_attributes_t* attributes,
+                                             quicr_reply_t* reply,
+                                             void* user_data);
 
         /**
-         * @brief Track-prefix subscription; accepted list copied.
+         * @brief Inbound track-prefix subscription request.
          *
          * @param session Borrowed session handle.
          * @param prefix_namespace Borrowed track-prefix namespace.
          * @param attributes Borrowed namespace-subscribe attributes.
+         * @param reply Borrowed responder that must be completed before return.
          * @param user_data Callback table's opaque user data.
-         *
-         * @return An initialized ACCEPT or REJECT reply.
          */
-        quicr_track_namespaces_reply_t (*subscribe_tracks_received)(
-          quicr_session_t* session,
-          const quicr_track_namespace_t* prefix_namespace,
-          const quicr_subscribe_namespace_attributes_t* attributes,
-          void* user_data);
+        void (*subscribe_tracks_received)(quicr_session_t* session,
+                                          const quicr_track_namespace_t* prefix_namespace,
+                                          const quicr_subscribe_namespace_attributes_t* attributes,
+                                          quicr_reply_t* reply,
+                                          void* user_data);
 
         /**
          * @brief Inbound track subscription.
@@ -1050,28 +1035,28 @@ extern "C"
          * @param request_id Inbound subscribe request identifier.
          * @param full_track_name Borrowed requested full track name.
          * @param attributes Borrowed subscribe attributes.
+         * @param reply Borrowed responder that must be completed before return.
          * @param user_data Callback table's opaque user data.
-         *
-         * @return An initialized ACCEPT or REJECT reply.
          */
-        quicr_subscribe_reply_t (*subscribe_received)(quicr_session_t* session,
-                                                      uint64_t request_id,
-                                                      const quicr_full_track_name_t* full_track_name,
-                                                      const quicr_subscribe_attributes_t* attributes,
-                                                      void* user_data);
+        void (*subscribe_received)(quicr_session_t* session,
+                                   uint64_t request_id,
+                                   const quicr_full_track_name_t* full_track_name,
+                                   const quicr_subscribe_attributes_t* attributes,
+                                   quicr_reply_t* reply,
+                                   void* user_data);
 
         /**
          * @brief Peer group request.
          *
          * @param full_track_name Borrowed full track name.
          * @param group_id Requested group identifier.
+         * @param reply Borrowed responder that must be completed before return.
          * @param user_data Callback table's opaque user data.
-         *
-         * @return An initialized ACCEPT or REJECT reply.
          */
-        quicr_error_reply_t (*new_group_requested)(const quicr_full_track_name_t* full_track_name,
-                                                   uint64_t group_id,
-                                                   void* user_data);
+        void (*new_group_requested)(const quicr_full_track_name_t* full_track_name,
+                                    uint64_t group_id,
+                                    quicr_reply_t* reply,
+                                    void* user_data);
 
         /**
          * @brief Borrowed connection-metrics sample.
@@ -1081,6 +1066,44 @@ extern "C"
          * @param user_data Callback table's opaque user data.
          */
         void (*metrics_sampled)(quicr_session_t* session, const quicr_connection_metrics_t* metrics, void* user_data);
+
+        /**
+         * @brief Peer finished a publisher-initiated track publication.
+         *
+         * @param session Borrowed session handle.
+         * @param request_id Completed PUBLISH request identifier.
+         * @param user_data Callback table's opaque user data.
+         */
+        void (*publish_done_received)(quicr_session_t* session, uint64_t request_id, void* user_data);
+
+        /**
+         * @brief Peer cancelled a track subscription.
+         *
+         * @param session Borrowed session handle.
+         * @param request_id Cancelled SUBSCRIBE request identifier.
+         * @param user_data Callback table's opaque user data.
+         */
+        void (*unsubscribe_received)(quicr_session_t* session, uint64_t request_id, void* user_data);
+
+        /**
+         * @brief Peer finished a namespace publication.
+         *
+         * @param session Borrowed session handle.
+         * @param request_id Completed PUBLISH_NAMESPACE request identifier.
+         * @param user_data Callback table's opaque user data.
+         */
+        void (*publish_namespace_done_received)(quicr_session_t* session, uint64_t request_id, void* user_data);
+
+        /**
+         * @brief Peer cancelled a namespace subscription.
+         *
+         * @param session Borrowed session handle.
+         * @param track_namespace Borrowed unsubscribed namespace prefix.
+         * @param user_data Callback table's opaque user data.
+         */
+        void (*unsubscribe_namespace_received)(quicr_session_t* session,
+                                               const quicr_track_namespace_t* track_namespace,
+                                               void* user_data);
     } quicr_session_server_callbacks_t;
 
     /**
@@ -1120,6 +1143,35 @@ extern "C"
                                                     const char* new_session_uri,
                                                     uint64_t timeout_ms,
                                                     const uint64_t* first_unprocessed_request_id);
+
+    /**
+     * @brief Notify matching namespace subscribers that a namespace is active.
+     *
+     * Sends NAMESPACE on every inbound namespace-subscription request whose prefix matches. The namespace is copied
+     * during the call, and each subscriber receives the suffix relative to its requested prefix.
+     *
+     * @param session Borrowed live server session handle.
+     * @param track_namespace Fully qualified active namespace to copy.
+     *
+     * @return `OK` when the notifications are sent; `INVALID_ARGUMENT` for NULL; `NOT_FOUND` if the session is not
+     * live; `OUT_OF_MEMORY` if allocation fails; otherwise `INTERNAL_ERROR`.
+     */
+    QUICR_C_API quicr_status_t quicr_session_send_namespace(quicr_session_t* session,
+                                                            const quicr_track_namespace_t* track_namespace);
+
+    /**
+     * @brief Notify matching namespace subscribers that a namespace is no longer active.
+     *
+     * Sends NAMESPACE_DONE using the same matching and relative-suffix rules as quicr_session_send_namespace().
+     *
+     * @param session Borrowed live server session handle.
+     * @param track_namespace Fully qualified ended namespace to copy.
+     *
+     * @return `OK` when the notifications are sent; `INVALID_ARGUMENT` for NULL; `NOT_FOUND` if the session is not
+     * live; `OUT_OF_MEMORY` if allocation fails; otherwise `INTERNAL_ERROR`.
+     */
+    QUICR_C_API quicr_status_t quicr_session_send_namespace_done(quicr_session_t* session,
+                                                                 const quicr_track_namespace_t* track_namespace);
 
     /*=======================================================================*/
     // Handlers
@@ -1350,8 +1402,8 @@ extern "C"
     /**
      * @brief Opaque owned publish-track handler.
      *
-     * Create, add to one session, remove, then destroy. Destroying NULL succeeds. Destruction returns BUSY while
-     * registered or while a callback is active; after removing or returning from the callback, retry destruction.
+     * Create, optionally add or bind to one session, then destroy. Destruction synchronously removes the handler,
+     * drains callbacks, and accepts NULL.
      */
     typedef struct quicr_publish_track_handler quicr_publish_track_handler_t;
 
@@ -1386,12 +1438,13 @@ extern "C"
      * Callbacks may run synchronously on an API caller thread, including while session locks are held, or on a
      * transport notification thread. They may be concurrent across objects or transports. Callback pointer arguments
      * are borrowed for the call. Do not re-enter manager, session, or handler operations on the same objects unless a
-     * specific API explicitly permits it. Never destroy a callback-owning object from its callback. Keep user_data
-     * valid from creation until successful destruction.
+     * specific API explicitly permits it. Application calls using the same C handle, including destruction, must be
+     * serialized. Never destroy a callback-owning object from its callback. The application owns user_data and must
+     * keep it valid from creation until synchronous destruction returns; libquicr never frees it.
      */
     typedef struct quicr_publish_track_handler_callbacks
     {
-        void* user_data; ///< Opaque callback value.
+        void* user_data; ///< Application-owned opaque callback value.
 
         /**
          * @brief Lifecycle transition.
@@ -1470,13 +1523,15 @@ extern "C"
                                                                            size_t count);
 
     /**
-     * @brief Destroy a detached publish handler.
+     * @brief Synchronously remove and destroy a publish handler.
+     *
+     * @details New callbacks are stopped and callbacks already in progress finish before a registered or bound handler
+     * is removed from its session. NULL is a no-op. Do not call from one of this handler's callbacks. The application
+     * owns callback user_data and may release it after this function returns.
      *
      * @param handler Handler to destroy.
-     *
-     * @return `OK` when handler is NULL or destroyed; `BUSY` while registered, internally invalid, or in a callback.
      */
-    QUICR_C_API quicr_status_t quicr_publish_track_handler_destroy(quicr_publish_track_handler_t* handler);
+    QUICR_C_API void quicr_publish_track_handler_destroy(quicr_publish_track_handler_t* handler);
 
     /**
      * @brief Determine whether the handler can currently publish.
@@ -1497,6 +1552,99 @@ extern "C"
      */
     QUICR_C_API quicr_status_t quicr_publish_track_handler_get_status(const quicr_publish_track_handler_t* handler,
                                                                       quicr_publish_track_handler_status_t* status);
+
+    /**
+     * @brief Read the publisher priority used for future object headers.
+     *
+     * @param handler Handler to inspect.
+     * @param priority Receives the publisher priority.
+     *
+     * @return `OK` on success; `INVALID_ARGUMENT` when handler or priority is NULL; otherwise `INTERNAL_ERROR`.
+     */
+    QUICR_C_API quicr_status_t
+    quicr_publish_track_handler_get_publisher_priority(const quicr_publish_track_handler_t* handler, uint8_t* priority);
+
+    /**
+     * @brief Set the publisher priority used for future object headers.
+     *
+     * @param handler Handler to update.
+     * @param priority New publisher priority.
+     *
+     * @return `OK` on success; `INVALID_ARGUMENT` when handler is NULL; otherwise `INTERNAL_ERROR`.
+     */
+    QUICR_C_API quicr_status_t
+    quicr_publish_track_handler_set_publisher_priority(quicr_publish_track_handler_t* handler, uint8_t priority);
+
+    /**
+     * @brief Read the transport scheduling priority used for future objects.
+     *
+     * @param handler Handler to inspect.
+     * @param priority Receives the publish-object priority.
+     *
+     * @return `OK` on success; `INVALID_ARGUMENT` when handler or priority is NULL; otherwise `INTERNAL_ERROR`.
+     */
+    QUICR_C_API quicr_status_t
+    quicr_publish_track_handler_get_publish_object_priority(const quicr_publish_track_handler_t* handler,
+                                                            uint8_t* priority);
+
+    /**
+     * @brief Set the transport scheduling priority used for future objects.
+     *
+     * @param handler Handler to update.
+     * @param priority New publish-object priority.
+     *
+     * @return `OK` on success; `INVALID_ARGUMENT` when handler is NULL; otherwise `INTERNAL_ERROR`.
+     */
+    QUICR_C_API quicr_status_t
+    quicr_publish_track_handler_set_publish_object_priority(quicr_publish_track_handler_t* handler, uint8_t priority);
+
+    /**
+     * @brief Read the default TTL used when object headers omit one.
+     *
+     * @param handler Handler to inspect.
+     * @param ttl Receives the default TTL in milliseconds.
+     *
+     * @return `OK` on success; `INVALID_ARGUMENT` when handler or ttl is NULL; otherwise `INTERNAL_ERROR`.
+     */
+    QUICR_C_API quicr_status_t quicr_publish_track_handler_get_default_ttl(const quicr_publish_track_handler_t* handler,
+                                                                           uint32_t* ttl);
+
+    /**
+     * @brief Set the default TTL used when object headers omit one.
+     *
+     * @param handler Handler to update.
+     * @param ttl New default TTL in milliseconds.
+     *
+     * @return `OK` on success; `INVALID_ARGUMENT` when handler is NULL; otherwise `INTERNAL_ERROR`.
+     */
+    QUICR_C_API quicr_status_t quicr_publish_track_handler_set_default_ttl(quicr_publish_track_handler_t* handler,
+                                                                           uint32_t ttl);
+
+    /**
+     * @brief Read the default transport mode used for future objects.
+     *
+     * @param handler Handler to inspect.
+     * @param track_mode Receives DATAGRAM or STREAM.
+     *
+     * @return `OK` on success; `INVALID_ARGUMENT` when handler or track_mode is NULL; otherwise `INTERNAL_ERROR`.
+     */
+    QUICR_C_API quicr_status_t
+    quicr_publish_track_handler_get_default_track_mode(const quicr_publish_track_handler_t* handler,
+                                                       quicr_track_mode_t* track_mode);
+
+    /**
+     * @brief Set the default transport mode used for future objects.
+     *
+     * @param handler Handler to update.
+     * @param track_mode DATAGRAM or STREAM.
+     *
+     * @return `OK` on success; `INVALID_ARGUMENT` for NULL or an invalid mode; otherwise `INTERNAL_ERROR`.
+     *
+     * @warning Changing modes while subgroup streams are open does not close or migrate them.
+     */
+    QUICR_C_API quicr_status_t
+    quicr_publish_track_handler_set_default_track_mode(quicr_publish_track_handler_t* handler,
+                                                       quicr_track_mode_t track_mode);
 
     /**
      * @name Publish-object result statuses
@@ -1579,10 +1727,54 @@ extern "C"
                                                                              bool completed);
 
     /**
+     * @brief Bind a detached publisher to an inbound server-side SUBSCRIBE request.
+     *
+     * Call this from or after subscribe_received with that callback's request ID. src_id identifies the publisher
+     * origin used for relay alias bookkeeping; for a directly connected subscriber, use its connection ID when
+     * available. request_id identifies the subscriber request and supplies its request stream when locally known.
+     * When ephemeral is true, the binding is omitted from persistent full-name and alias lookup tables but remains
+     * bound by request ID until explicitly unbound. The handler's callbacks remain enabled while bound.
+     *
+     * @param session Borrowed live server session handle that received the SUBSCRIBE.
+     * @param src_id Connection or peering identifier for the publisher origin.
+     * @param request_id Inbound SUBSCRIBE request identifier.
+     * @param handler Detached publish handler to bind.
+     * @param ephemeral Whether to omit persistent full-name and alias indexing.
+     *
+     * @return `OK` when bound; `INVALID_ARGUMENT` for invalid inputs, registration, or state; `NOT_FOUND` if the
+     * session is not live; `OUT_OF_MEMORY` if allocation fails; otherwise `INTERNAL_ERROR`.
+     */
+    QUICR_C_API quicr_status_t quicr_session_bind_publish_track_handler(quicr_session_t* session,
+                                                                        uint64_t src_id,
+                                                                        uint64_t request_id,
+                                                                        quicr_publish_track_handler_t* handler,
+                                                                        bool ephemeral);
+
+    /**
+     * @brief Unbind a server-side publisher and disable its callbacks.
+     *
+     * src_id must identify the publisher-origin alias entry used when binding. When send_publish_done is true,
+     * PUBLISH_DONE is sent with SUBSCRIPTION_ENDED if the binding has a local request stream; peer-only bindings
+     * without one are still removed without sending.
+     *
+     * @param session Borrowed live server session handle.
+     * @param src_id Connection or peering identifier supplied when binding.
+     * @param handler Bound publish handler to remove.
+     * @param send_publish_done Whether to finish a locally known subscriber request with PUBLISH_DONE.
+     *
+     * @return `OK` when unbound; `INVALID_ARGUMENT` for invalid inputs, registration, or state; `NOT_FOUND` if the
+     * session is not live; `OUT_OF_MEMORY` if allocation fails; otherwise `INTERNAL_ERROR`.
+     */
+    QUICR_C_API quicr_status_t quicr_session_unbind_publish_track_handler(quicr_session_t* session,
+                                                                          uint64_t src_id,
+                                                                          quicr_publish_track_handler_t* handler,
+                                                                          bool send_publish_done);
+
+    /**
      * @brief Opaque owned server-side FETCH publisher.
      *
-     * Create, bind to the session that received the FETCH, publish objects, unbind, then destroy. Destroying NULL
-     * succeeds. Destruction returns BUSY while bound or while a callback is active.
+     * Create, bind to the session that received the FETCH, publish objects, then destroy. Destruction synchronously
+     * unbinds the handler, drains callbacks, and accepts NULL.
      */
     typedef struct quicr_publish_fetch_handler quicr_publish_fetch_handler_t;
 
@@ -1597,7 +1789,7 @@ extern "C"
      */
     typedef struct quicr_publish_fetch_handler_callbacks
     {
-        void* user_data; ///< Opaque callback value.
+        void* user_data; ///< Application-owned opaque callback value.
 
         /**
          * @brief Lifecycle transition.
@@ -1659,13 +1851,15 @@ extern "C"
                                        quicr_publish_fetch_handler_t** handler);
 
     /**
-     * @brief Destroy a detached publish-fetch handler.
+     * @brief Synchronously unbind and destroy a publish-fetch handler.
+     *
+     * @details If bound, the handler is first unbound from its session. New callbacks are stopped and callbacks already
+     * in progress finish before this function returns. NULL is a no-op. Do not call from one of this handler's
+     * callbacks. The application owns callback user_data and may release it after this function returns.
      *
      * @param handler Handler to destroy.
-     *
-     * @return `OK` when handler is NULL or destroyed; `BUSY` while bound, internally invalid, or in a callback.
      */
-    QUICR_C_API quicr_status_t quicr_publish_fetch_handler_destroy(quicr_publish_fetch_handler_t* handler);
+    QUICR_C_API void quicr_publish_fetch_handler_destroy(quicr_publish_fetch_handler_t* handler);
 
     /**
      * @brief Determine whether the handler can currently publish.
@@ -1716,7 +1910,7 @@ extern "C"
      * `NOT_FOUND` if the session is not live; `OUT_OF_MEMORY` if allocation fails; otherwise `INTERNAL_ERROR`.
      */
     QUICR_C_API quicr_status_t quicr_session_bind_publish_fetch_handler(quicr_session_t* session,
-                                                                        const quicr_publish_fetch_handler_t* handler);
+                                                                        quicr_publish_fetch_handler_t* handler);
 
     /**
      * @brief Unbind a publish-fetch handler, drain queued objects, and finish its response stream.
@@ -1728,7 +1922,7 @@ extern "C"
      * session is not live; `OUT_OF_MEMORY` if allocation fails; otherwise `INTERNAL_ERROR`.
      */
     QUICR_C_API quicr_status_t quicr_session_unbind_publish_fetch_handler(quicr_session_t* session,
-                                                                          const quicr_publish_fetch_handler_t* handler);
+                                                                          quicr_publish_fetch_handler_t* handler);
 
     /** @brief Opaque owned subscribe handler with the common create/add/remove/destroy contract. */
     typedef struct quicr_subscribe_track_handler quicr_subscribe_track_handler_t;
@@ -1765,7 +1959,7 @@ extern "C"
      */
     typedef struct quicr_subscribe_track_handler_callbacks
     {
-        void* user_data; ///< Opaque callback value.
+        void* user_data; ///< Application-owned opaque callback value.
 
         /**
          * @brief Lifecycle transition.
@@ -1990,13 +2184,15 @@ extern "C"
       quicr_subscribe_track_handler_t** handler);
 
     /**
-     * @brief Destroy a detached subscribe handler.
+     * @brief Synchronously remove and destroy a subscribe handler.
+     *
+     * @details New callbacks are stopped and callbacks already in progress finish before a registered handler is
+     * removed from its session. NULL is a no-op. Do not call from one of this handler's callbacks. The application owns
+     * callback user_data and may release it after this function returns.
      *
      * @param handler Handler to destroy.
-     *
-     * @return `OK` when handler is NULL or destroyed; `BUSY` while registered, internally invalid, or in a callback.
      */
-    QUICR_C_API quicr_status_t quicr_subscribe_track_handler_destroy(quicr_subscribe_track_handler_t* handler);
+    QUICR_C_API void quicr_subscribe_track_handler_destroy(quicr_subscribe_track_handler_t* handler);
 
     /**
      * @brief Read handler status.
@@ -2010,12 +2206,35 @@ extern "C"
                                                                         quicr_subscribe_track_handler_status_t* status);
 
     /**
-     * @brief Pause delivery asynchronously; status_changed reports PAUSED.
+     * @brief Read the subscriber priority used for future subscription updates.
+     *
+     * @param handler Handler to inspect.
+     * @param priority Receives the subscriber priority.
+     *
+     * @return `OK` on success; `INVALID_ARGUMENT` when handler or priority is NULL; otherwise `INTERNAL_ERROR`.
+     */
+    QUICR_C_API quicr_status_t
+    quicr_subscribe_track_handler_get_subscriber_priority(const quicr_subscribe_track_handler_t* handler,
+                                                          uint8_t* priority);
+
+    /**
+     * @brief Set the subscriber priority used for future subscription updates.
+     *
+     * @param handler Handler to update.
+     * @param priority New subscriber priority.
+     *
+     * @return `OK` on success; `INVALID_ARGUMENT` when handler is NULL; otherwise `INTERNAL_ERROR`.
+     */
+    QUICR_C_API quicr_status_t
+    quicr_subscribe_track_handler_set_subscriber_priority(quicr_subscribe_track_handler_t* handler, uint8_t priority);
+
+    /**
+     * @brief Pause delivery asynchronously without invoking status_changed.
      *
      * @param handler Subscribe handler.
      *
-     * @return `OK` when pausing starts; `INVALID_ARGUMENT` for an invalid handler or state; `OUT_OF_MEMORY` if
-     * allocation fails; otherwise `INTERNAL_ERROR`.
+     * @return `OK` when pausing starts; `NOT_APPLIED` when current state or connectivity prevents it;
+     * `INVALID_ARGUMENT` for an invalid handler pointer; otherwise `INTERNAL_ERROR`.
      */
     QUICR_C_API quicr_status_t quicr_subscribe_track_handler_pause(quicr_subscribe_track_handler_t* handler);
 
@@ -2024,8 +2243,8 @@ extern "C"
      *
      * @param handler Subscribe handler.
      *
-     * @return `OK` when resumed; `INVALID_ARGUMENT` for an invalid handler or state; `OUT_OF_MEMORY` if allocation
-     * fails; otherwise `INTERNAL_ERROR`.
+     * @return `OK` when resumed without invoking status_changed; `NOT_APPLIED` when current state or connectivity
+     * prevents it; `INVALID_ARGUMENT` for an invalid handler pointer; otherwise `INTERNAL_ERROR`.
      */
     QUICR_C_API quicr_status_t quicr_subscribe_track_handler_resume(quicr_subscribe_track_handler_t* handler);
 
@@ -2035,8 +2254,8 @@ extern "C"
      * @param handler Subscribe handler.
      * @param group_id Requested group identifier.
      *
-     * @return `OK` when requested; `INVALID_ARGUMENT` for an invalid handler, state, or group; `OUT_OF_MEMORY` if
-     * allocation fails; otherwise `INTERNAL_ERROR`.
+     * @return `OK` when requested; `NOT_APPLIED` when current state, capability, or connectivity prevents it;
+     * `INVALID_ARGUMENT` for an invalid handler pointer; otherwise `INTERNAL_ERROR`.
      */
     QUICR_C_API quicr_status_t quicr_subscribe_track_handler_request_new_group(quicr_subscribe_track_handler_t* handler,
                                                                                uint64_t group_id);
@@ -2079,7 +2298,7 @@ extern "C"
      */
     typedef struct quicr_fetch_track_handler_callbacks
     {
-        void* user_data; ///< Opaque callback value.
+        void* user_data; ///< Application-owned opaque callback value.
 
         /**
          * @brief Lifecycle transition.
@@ -2166,13 +2385,15 @@ extern "C"
                                                                 quicr_fetch_track_handler_t** handler);
 
     /**
-     * @brief Destroy a detached fetch handler.
+     * @brief Synchronously cancel and destroy a fetch handler.
+     *
+     * @details If registered, the fetch is first cancelled in its session. New callbacks are stopped and callbacks
+     * already in progress finish before this function returns. NULL is a no-op. Do not call from one of this handler's
+     * callbacks. The application owns callback user_data and may release it after this function returns.
      *
      * @param handler Handler to destroy.
-     *
-     * @return `OK` when handler is NULL or destroyed; `BUSY` while registered, internally invalid, or in a callback.
      */
-    QUICR_C_API quicr_status_t quicr_fetch_track_handler_destroy(quicr_fetch_track_handler_t* handler);
+    QUICR_C_API void quicr_fetch_track_handler_destroy(quicr_fetch_track_handler_t* handler);
 
     /**
      * @brief Read handler status.
@@ -2186,12 +2407,34 @@ extern "C"
                                                                     quicr_fetch_track_handler_status_t* status);
 
     /**
+     * @brief Read the fetch handler's subscriber priority.
+     *
+     * @param handler Handler to inspect.
+     * @param priority Receives the subscriber priority.
+     *
+     * @return `OK` on success; `INVALID_ARGUMENT` when handler or priority is NULL; otherwise `INTERNAL_ERROR`.
+     */
+    QUICR_C_API quicr_status_t
+    quicr_fetch_track_handler_get_subscriber_priority(const quicr_fetch_track_handler_t* handler, uint8_t* priority);
+
+    /**
+     * @brief Set the fetch handler's subscriber priority.
+     *
+     * @param handler Handler to update.
+     * @param priority New subscriber priority; an already-sent FETCH request is unchanged.
+     *
+     * @return `OK` on success; `INVALID_ARGUMENT` when handler is NULL; otherwise `INTERNAL_ERROR`.
+     */
+    QUICR_C_API quicr_status_t quicr_fetch_track_handler_set_subscriber_priority(quicr_fetch_track_handler_t* handler,
+                                                                                 uint8_t priority);
+
+    /**
      * @brief Pause fetch delivery asynchronously.
      *
      * @param handler Fetch handler.
      *
-     * @return `OK` when pausing starts; `INVALID_ARGUMENT` for an invalid handler or state; `OUT_OF_MEMORY` if
-     * allocation fails; otherwise `INTERNAL_ERROR`.
+     * @return `OK` when pausing starts without invoking status_changed; `NOT_APPLIED` when current state or
+     * connectivity prevents it; `INVALID_ARGUMENT` for an invalid handler pointer; otherwise `INTERNAL_ERROR`.
      */
     QUICR_C_API quicr_status_t quicr_fetch_track_handler_pause(quicr_fetch_track_handler_t* handler);
 
@@ -2200,8 +2443,8 @@ extern "C"
      *
      * @param handler Fetch handler.
      *
-     * @return `OK` when resumed; `INVALID_ARGUMENT` for an invalid handler or state; `OUT_OF_MEMORY` if allocation
-     * fails; otherwise `INTERNAL_ERROR`.
+     * @return `OK` when resumed without invoking status_changed; `NOT_APPLIED` when current state or connectivity
+     * prevents it; `INVALID_ARGUMENT` for an invalid handler pointer; otherwise `INTERNAL_ERROR`.
      */
     QUICR_C_API quicr_status_t quicr_fetch_track_handler_resume(quicr_fetch_track_handler_t* handler);
 
@@ -2211,8 +2454,8 @@ extern "C"
      * @param handler Fetch handler.
      * @param group_id Requested group identifier.
      *
-     * @return `OK` when requested; `INVALID_ARGUMENT` for an invalid handler, state, or group; `OUT_OF_MEMORY` if
-     * allocation fails; otherwise `INTERNAL_ERROR`.
+     * @return `OK` when requested; `NOT_APPLIED` when current state, capability, or connectivity prevents it;
+     * `INVALID_ARGUMENT` for an invalid handler pointer; otherwise `INTERNAL_ERROR`.
      */
     QUICR_C_API quicr_status_t quicr_fetch_track_handler_request_new_group(quicr_fetch_track_handler_t* handler,
                                                                            uint64_t group_id);
@@ -2259,7 +2502,7 @@ extern "C"
      */
     typedef struct quicr_publish_namespace_handler_callbacks
     {
-        void* user_data; ///< Kept valid until successful destruction.
+        void* user_data; ///< Application-owned opaque callback value.
 
         /**
          * @brief Lifecycle callback; see the handler callback threading contract.
@@ -2289,13 +2532,16 @@ extern "C"
                                            quicr_publish_namespace_handler_t** handler);
 
     /**
-     * @brief Destroy a detached namespace-publish handler.
+     * @brief Synchronously remove and destroy a namespace-publish handler.
+     *
+     * @details If registered, contained track publishers are removed before the namespace publication ends. New
+     * callbacks are stopped and callbacks already in progress finish before this function returns. NULL is a no-op. Do
+     * not call from one of this handler's callbacks. The application owns callback user_data and may release it after
+     * this function returns.
      *
      * @param handler Handler to destroy.
-     *
-     * @return `OK` when handler is NULL or destroyed; `BUSY` while registered, internally invalid, or in a callback.
      */
-    QUICR_C_API quicr_status_t quicr_publish_namespace_handler_destroy(quicr_publish_namespace_handler_t* handler);
+    QUICR_C_API void quicr_publish_namespace_handler_destroy(quicr_publish_namespace_handler_t* handler);
 
     /**
      * @brief Read handler status.
@@ -2308,50 +2554,6 @@ extern "C"
     QUICR_C_API quicr_status_t
     quicr_publish_namespace_handler_get_status(const quicr_publish_namespace_handler_t* handler,
                                                quicr_publish_namespace_handler_status_t* status);
-
-    /**
-     * @brief Copy the handler's latest protocol error.
-     *
-     * @param handler Handler whose latest error is copied.
-     * @param code Required output error code.
-     * @param reason Optional output buffer; may be NULL to query size.
-     * @param reason_size Required only when reason is non-NULL; input capacity and output required size including NUL.
-     *
-     * @return `OK` when copied; `BUFFER_TOO_SMALL` when reason lacks capacity, with the required size reported;
-     * `INVALID_ARGUMENT` for invalid pointers; `NOT_FOUND` when no protocol error is stored; otherwise
-     * `INTERNAL_ERROR`.
-     */
-    QUICR_C_API quicr_status_t
-    quicr_publish_namespace_handler_get_error(const quicr_publish_namespace_handler_t* handler,
-                                              quicr_error_code_t* code,
-                                              char* reason,
-                                              size_t* reason_size);
-
-    /**
-     * @brief Associate a publish-track handler with this namespace handler; neither object is transferred.
-     *
-     * @param handler Namespace-publish handler.
-     * @param track_handler Publish-track handler to associate.
-     *
-     * @return `OK` when associated; `INVALID_ARGUMENT` for invalid handlers or state; `OUT_OF_MEMORY` if allocation
-     * fails; otherwise `INTERNAL_ERROR`.
-     */
-    QUICR_C_API quicr_status_t
-    quicr_publish_namespace_handler_publish_track(quicr_publish_namespace_handler_t* handler,
-                                                  const quicr_publish_track_handler_t* track_handler);
-
-    /**
-     * @brief Remove a prior publish-track association before destroying either handler.
-     *
-     * @param handler Namespace-publish handler.
-     * @param track_handler Associated publish-track handler.
-     *
-     * @return `OK` when removed; `INVALID_ARGUMENT` for invalid handlers, association, or state; `OUT_OF_MEMORY` if
-     * allocation fails; otherwise `INTERNAL_ERROR`.
-     */
-    QUICR_C_API quicr_status_t
-    quicr_publish_namespace_handler_unpublish_track(quicr_publish_namespace_handler_t* handler,
-                                                    const quicr_publish_track_handler_t* track_handler);
 
     /**
      * @name Namespace subscription modes
@@ -2390,7 +2592,7 @@ extern "C"
      */
     typedef struct quicr_subscribe_namespace_handler_callbacks
     {
-        void* user_data; ///< Opaque callback value.
+        void* user_data; ///< Application-owned opaque callback value.
 
         /**
          * @brief Lifecycle transition.
@@ -2446,13 +2648,15 @@ extern "C"
                                              quicr_subscribe_namespace_handler_t** handler);
 
     /**
-     * @brief Destroy a detached namespace-subscribe handler.
+     * @brief Synchronously remove and destroy a namespace-subscribe handler.
+     *
+     * @details New callbacks are stopped and callbacks already in progress finish before a registered handler is
+     * removed from its session. NULL is a no-op. Do not call from one of this handler's callbacks. The application owns
+     * callback user_data and may release it after this function returns.
      *
      * @param handler Handler to destroy.
-     *
-     * @return `OK` when handler is NULL or destroyed; `BUSY` while registered, internally invalid, or in a callback.
      */
-    QUICR_C_API quicr_status_t quicr_subscribe_namespace_handler_destroy(quicr_subscribe_namespace_handler_t* handler);
+    QUICR_C_API void quicr_subscribe_namespace_handler_destroy(quicr_subscribe_namespace_handler_t* handler);
 
     /**
      * @brief Read handler status.
@@ -2465,24 +2669,6 @@ extern "C"
     QUICR_C_API quicr_status_t
     quicr_subscribe_namespace_handler_get_status(const quicr_subscribe_namespace_handler_t* handler,
                                                  quicr_subscribe_namespace_handler_status_t* status);
-
-    /**
-     * @brief Copy the handler's latest protocol error.
-     *
-     * @param handler Handler whose latest error is copied.
-     * @param code Required output error code.
-     * @param reason Optional output buffer; may be NULL to query size.
-     * @param reason_size Required only when reason is non-NULL; input capacity and output required size including NUL.
-     *
-     * @return `OK` when copied; `BUFFER_TOO_SMALL` when reason lacks capacity, with the required size reported;
-     * `INVALID_ARGUMENT` for invalid pointers; `NOT_FOUND` when no protocol error is stored; otherwise
-     * `INTERNAL_ERROR`.
-     */
-    QUICR_C_API quicr_status_t
-    quicr_subscribe_namespace_handler_get_error(const quicr_subscribe_namespace_handler_t* handler,
-                                                quicr_error_code_t* code,
-                                                char* reason,
-                                                size_t* reason_size);
 
     /** @brief Opaque owned track-status query handler with the common lifecycle contract. */
     typedef struct quicr_track_status_track_handler quicr_track_status_track_handler_t;
@@ -2514,7 +2700,7 @@ extern "C"
      */
     typedef struct quicr_track_status_handler_callbacks
     {
-        void* user_data; ///< Kept valid until successful destruction.
+        void* user_data; ///< Application-owned opaque callback value.
 
         /**
          * @brief Lifecycle callback; see the handler callback threading contract.
@@ -2544,13 +2730,15 @@ extern "C"
                                       quicr_track_status_track_handler_t** handler);
 
     /**
-     * @brief Destroy a detached track-status handler.
+     * @brief Synchronously cancel and destroy a track-status handler.
+     *
+     * @details If registered, the request is first cancelled in its session. New callbacks are stopped and callbacks
+     * already in progress finish before this function returns. NULL is a no-op. Do not call from one of this handler's
+     * callbacks. The application owns callback user_data and may release it after this function returns.
      *
      * @param handler Handler to destroy.
-     *
-     * @return `OK` when handler is NULL or destroyed; `BUSY` while registered, internally invalid, or in a callback.
      */
-    QUICR_C_API quicr_status_t quicr_track_status_handler_destroy(quicr_track_status_track_handler_t* handler);
+    QUICR_C_API void quicr_track_status_handler_destroy(quicr_track_status_track_handler_t* handler);
 
     /**
      * @brief Read handler status.
@@ -2607,9 +2795,7 @@ extern "C"
  * subscribe-namespace, and track-status handlers. C++ and pre-C11 builds do not define this macro. Arguments are
  * evaluated once.
  *
- * @param handler Handler to destroy.
- *
- * @return The selected handler-specific destroy status.
+ * @param handler Handler to synchronously remove and destroy.
  */
 #define quicr_track_handler_destroy(handler)                                                                           \
     _Generic((handler),                                                                                                \
@@ -2833,27 +3019,24 @@ extern "C"
      * @brief Read optional publication expiration in protocol-defined milliseconds.
      *
      * @param attributes Publish attributes to inspect.
-     * @param has_expires Receives whether expiration is present.
-     * @param expires Receives expiration, or zero when absent.
+     * @param expires Receives expiration when present.
      *
-     * @return `OK` on success; `INVALID_ARGUMENT` for NULL; otherwise `INTERNAL_ERROR`.
+     * @return true when expiration is present and written; false when absent or either argument is NULL.
+     *         On false, `expires` is not modified.
      */
-    QUICR_C_API quicr_status_t quicr_publish_attributes_expires(const quicr_publish_attributes_t* attributes,
-                                                                bool* has_expires,
-                                                                uint64_t* expires);
+    QUICR_C_API bool quicr_publish_attributes_expires(const quicr_publish_attributes_t* attributes, uint64_t* expires);
 
     /**
      * @brief Read the optional largest object.
      *
      * @param attributes Publish attributes to inspect.
-     * @param has_largest_object Receives whether a location is present.
-     * @param largest_object Receives the location, or a zero location when absent.
+     * @param largest_object Receives the location when present.
      *
-     * @return `OK` on success; `INVALID_ARGUMENT` for NULL; otherwise `INTERNAL_ERROR`.
+     * @return true when a location is present and written; false when absent or either argument is NULL.
+     *         On false, `largest_object` is not modified.
      */
-    QUICR_C_API quicr_status_t quicr_publish_attributes_largest_object(const quicr_publish_attributes_t* attributes,
-                                                                       bool* has_largest_object,
-                                                                       quicr_location_t* largest_object);
+    QUICR_C_API bool quicr_publish_attributes_largest_object(const quicr_publish_attributes_t* attributes,
+                                                             quicr_location_t* largest_object);
 
     /**
      * @brief Read the forward flag.
@@ -2907,27 +3090,25 @@ extern "C"
      * @brief Read the optional maximum cache duration in milliseconds.
      *
      * @param attributes Publish attributes to inspect.
-     * @param has_max_cache_duration Receives whether the duration is present.
-     * @param max_cache_duration Receives the duration, or zero when absent.
+     * @param max_cache_duration Receives the duration when present.
      *
-     * @return `OK` on success; `INVALID_ARGUMENT` for NULL; otherwise `INTERNAL_ERROR`.
+     * @return true when a duration is present and written; false when absent or either argument is NULL.
+     *         On false, `max_cache_duration` is not modified.
      */
-    QUICR_C_API quicr_status_t quicr_publish_attributes_max_cache_duration(const quicr_publish_attributes_t* attributes,
-                                                                           bool* has_max_cache_duration,
-                                                                           uint64_t* max_cache_duration);
+    QUICR_C_API bool quicr_publish_attributes_max_cache_duration(const quicr_publish_attributes_t* attributes,
+                                                                 uint64_t* max_cache_duration);
 
     /**
      * @brief Read the optional delivery timeout in milliseconds.
      *
      * @param attributes Publish attributes to inspect.
-     * @param has_delivery_timeout Receives whether the timeout is present.
-     * @param delivery_timeout Receives the timeout, or zero when absent.
+     * @param delivery_timeout Receives the timeout when present.
      *
-     * @return `OK` on success; `INVALID_ARGUMENT` for NULL; otherwise `INTERNAL_ERROR`.
+     * @return true when a timeout is present and written; false when absent or either argument is NULL.
+     *         On false, `delivery_timeout` is not modified.
      */
-    QUICR_C_API quicr_status_t quicr_publish_attributes_delivery_timeout(const quicr_publish_attributes_t* attributes,
-                                                                         bool* has_delivery_timeout,
-                                                                         uint64_t* delivery_timeout);
+    QUICR_C_API bool quicr_publish_attributes_delivery_timeout(const quicr_publish_attributes_t* attributes,
+                                                               uint64_t* delivery_timeout);
 
     /**
      * @brief Read the subscriber priority.
@@ -2942,14 +3123,13 @@ extern "C"
      * @brief Read the optional group order.
      *
      * @param attributes Subscribe attributes to inspect.
-     * @param has_group_order Receives whether a group order is present.
-     * @param group_order Receives the group order, or ASCENDING when absent.
+     * @param group_order Receives the group order when present.
      *
-     * @return `OK` on success; `INVALID_ARGUMENT` for NULL; otherwise `INTERNAL_ERROR`.
+     * @return true when a group order is present and written; false when absent or either argument is NULL.
+     *         On false, `group_order` is not modified.
      */
-    QUICR_C_API quicr_status_t quicr_subscribe_attributes_group_order(const quicr_subscribe_attributes_t* attributes,
-                                                                      bool* has_group_order,
-                                                                      quicr_group_order_t* group_order);
+    QUICR_C_API bool quicr_subscribe_attributes_group_order(const quicr_subscribe_attributes_t* attributes,
+                                                            quicr_group_order_t* group_order);
 
     /**
      * @brief Read the publisher default group order.
@@ -2982,6 +3162,17 @@ extern "C"
     QUICR_C_API uint64_t quicr_subscribe_attributes_expires(const quicr_subscribe_attributes_t* attributes);
 
     /**
+     * @brief Copy the subscription filter.
+     *
+     * @param attributes Subscribe attributes to inspect.
+     * @param filter Receives a self-contained tagged filter value.
+     *
+     * @return `OK` on success; `INVALID_ARGUMENT` for NULL; otherwise `INTERNAL_ERROR`.
+     */
+    QUICR_C_API quicr_status_t quicr_subscribe_attributes_filter(const quicr_subscribe_attributes_t* attributes,
+                                                                 quicr_filter_t* filter);
+
+    /**
      * @brief Read the forward flag.
      *
      * @param attributes Subscribe attributes to inspect, or NULL.
@@ -2994,15 +3185,13 @@ extern "C"
      * @brief Read the optional new-group request ID.
      *
      * @param attributes Subscribe attributes to inspect.
-     * @param has_new_group_request_id Receives whether an ID is present.
-     * @param new_group_request_id Receives the ID, or zero when absent.
+     * @param new_group_request_id Receives the ID when present.
      *
-     * @return `OK` on success; `INVALID_ARGUMENT` for NULL; otherwise `INTERNAL_ERROR`.
+     * @return true when an ID is present and written; false when absent or either argument is NULL.
+     *         On false, `new_group_request_id` is not modified.
      */
-    QUICR_C_API quicr_status_t
-    quicr_subscribe_attributes_new_group_request_id(const quicr_subscribe_attributes_t* attributes,
-                                                    bool* has_new_group_request_id,
-                                                    uint64_t* new_group_request_id);
+    QUICR_C_API bool quicr_subscribe_attributes_new_group_request_id(const quicr_subscribe_attributes_t* attributes,
+                                                                     uint64_t* new_group_request_id);
 
     /**
      * @brief Determine whether the publisher initiated this subscription.
@@ -3042,6 +3231,30 @@ extern "C"
     QUICR_C_API uint64_t
     quicr_subscribe_namespace_attributes_request_id(const quicr_subscribe_namespace_attributes_t* attributes);
 
+    /**
+     * @brief Read the namespace subscription filter discriminator.
+     *
+     * @param attributes Namespace-subscribe attributes to inspect.
+     * @param filter_type Receives the filter discriminator.
+     *
+     * @return `OK` on success; `INVALID_ARGUMENT` for NULL; otherwise `INTERNAL_ERROR`.
+     */
+    QUICR_C_API quicr_status_t
+    quicr_subscribe_namespace_attributes_filter_type(const quicr_subscribe_namespace_attributes_t* attributes,
+                                                     quicr_filter_type_t* filter_type);
+
+    /**
+     * @brief Copy the namespace subscription filter.
+     *
+     * @param attributes Namespace-subscribe attributes to inspect.
+     * @param filter Receives a self-contained tagged filter value.
+     *
+     * @return `OK` on success; `INVALID_ARGUMENT` for NULL; otherwise `INTERNAL_ERROR`.
+     */
+    QUICR_C_API quicr_status_t
+    quicr_subscribe_namespace_attributes_filter(const quicr_subscribe_namespace_attributes_t* attributes,
+                                                quicr_filter_t* filter);
+
     /*=======================================================================*/
     // Responses
     /*=======================================================================*/
@@ -3049,8 +3262,8 @@ extern "C"
     /**
      * @brief Create a publish-acceptance response retaining handler's implementation.
      *
-     * handler must remain a valid C handle through this call, but may subsequently be destroyed once otherwise
-     * eligible. Return the response from publish_received, then destroy the response after that callback returns.
+     * handler must remain a valid C handle until publish_received returns when this response is accepted. Destroying
+     * it before callback return invalidates acceptance. Destroy the response after the callback returns.
      *
      * @param handler Subscribe handler whose implementation the response retains.
      * @param response Receives the owned response and is set NULL on failure.
@@ -3255,13 +3468,12 @@ extern "C"
      * @return `OK` on success; `INVALID_ARGUMENT` for a null or expired object, wrong registration, or invalid state;
      * `OUT_OF_MEMORY` if allocation fails; or `INTERNAL_ERROR` for another exception.
      */
-    QUICR_C_API quicr_status_t
-    quicr_session_manager_add_publish_track_handler(quicr_session_manager_t* manager,
-                                                    quicr_session_t* session,
-                                                    const quicr_publish_track_handler_t* handler);
+    QUICR_C_API quicr_status_t quicr_session_manager_add_publish_track_handler(quicr_session_manager_t* manager,
+                                                                               quicr_session_t* session,
+                                                                               quicr_publish_track_handler_t* handler);
 
     /**
-     * @brief Unregister a publish handler; after return, destroy it, retrying if destruction reports BUSY.
+     * @brief Explicitly unregister a publish handler without destroying it.
      *
      * @param manager Session manager.
      * @param session Borrowed session handle.
@@ -3273,7 +3485,7 @@ extern "C"
     QUICR_C_API quicr_status_t
     quicr_session_manager_remove_publish_track_handler(quicr_session_manager_t* manager,
                                                        quicr_session_t* session,
-                                                       const quicr_publish_track_handler_t* handler);
+                                                       quicr_publish_track_handler_t* handler);
 
     /**
      * @brief Register a detached subscribe handler with session; ownership remains with the caller.
@@ -3288,10 +3500,10 @@ extern "C"
     QUICR_C_API quicr_status_t
     quicr_session_manager_add_subscribe_track_handler(quicr_session_manager_t* manager,
                                                       quicr_session_t* session,
-                                                      const quicr_subscribe_track_handler_t* handler);
+                                                      quicr_subscribe_track_handler_t* handler);
 
     /**
-     * @brief Unregister a subscribe handler before destroying it.
+     * @brief Explicitly unregister a subscribe handler without destroying it.
      *
      * @param manager Session manager.
      * @param session Borrowed session handle.
@@ -3303,7 +3515,7 @@ extern "C"
     QUICR_C_API quicr_status_t
     quicr_session_manager_remove_subscribe_track_handler(quicr_session_manager_t* manager,
                                                          quicr_session_t* session,
-                                                         const quicr_subscribe_track_handler_t* handler);
+                                                         quicr_subscribe_track_handler_t* handler);
 
     /**
      * @brief Register a detached fetch handler with session; ownership remains with the caller.
@@ -3315,13 +3527,12 @@ extern "C"
      * @return `OK` on success; `INVALID_ARGUMENT` for a null or expired object, wrong registration, or invalid state;
      * `OUT_OF_MEMORY` if allocation fails; or `INTERNAL_ERROR` for another exception.
      */
-    QUICR_C_API quicr_status_t
-    quicr_session_manager_add_fetch_track_handler(quicr_session_manager_t* manager,
-                                                  quicr_session_t* session,
-                                                  const quicr_fetch_track_handler_t* handler);
+    QUICR_C_API quicr_status_t quicr_session_manager_add_fetch_track_handler(quicr_session_manager_t* manager,
+                                                                             quicr_session_t* session,
+                                                                             quicr_fetch_track_handler_t* handler);
 
     /**
-     * @brief Unregister a fetch handler before destroying it.
+     * @brief Explicitly unregister a fetch handler without destroying it.
      *
      * @param manager Session manager.
      * @param session Borrowed session handle.
@@ -3330,10 +3541,9 @@ extern "C"
      * @return `OK` on success; `INVALID_ARGUMENT` for a null or expired object, wrong registration, or invalid state;
      * `OUT_OF_MEMORY` if allocation fails; or `INTERNAL_ERROR` for another exception.
      */
-    QUICR_C_API quicr_status_t
-    quicr_session_manager_remove_fetch_track_handler(quicr_session_manager_t* manager,
-                                                     quicr_session_t* session,
-                                                     const quicr_fetch_track_handler_t* handler);
+    QUICR_C_API quicr_status_t quicr_session_manager_remove_fetch_track_handler(quicr_session_manager_t* manager,
+                                                                                quicr_session_t* session,
+                                                                                quicr_fetch_track_handler_t* handler);
 
     /**
      * @brief Register a detached namespace-publish handler with session.
@@ -3348,10 +3558,10 @@ extern "C"
     QUICR_C_API quicr_status_t
     quicr_session_manager_add_publish_namespace_handler(quicr_session_manager_t* manager,
                                                         quicr_session_t* session,
-                                                        const quicr_publish_namespace_handler_t* handler);
+                                                        quicr_publish_namespace_handler_t* handler);
 
     /**
-     * @brief Unregister a namespace-publish handler before destroying it.
+     * @brief Explicitly unregister a namespace-publish handler without destroying it.
      *
      * @param manager Session manager.
      * @param session Borrowed session handle.
@@ -3363,7 +3573,7 @@ extern "C"
     QUICR_C_API quicr_status_t
     quicr_session_manager_remove_publish_namespace_handler(quicr_session_manager_t* manager,
                                                            quicr_session_t* session,
-                                                           const quicr_publish_namespace_handler_t* handler);
+                                                           quicr_publish_namespace_handler_t* handler);
 
     /**
      * @brief Register a detached namespace-subscribe handler with session.
@@ -3378,10 +3588,10 @@ extern "C"
     QUICR_C_API quicr_status_t
     quicr_session_manager_add_subscribe_namespace_handler(quicr_session_manager_t* manager,
                                                           quicr_session_t* session,
-                                                          const quicr_subscribe_namespace_handler_t* handler);
+                                                          quicr_subscribe_namespace_handler_t* handler);
 
     /**
-     * @brief Unregister a namespace-subscribe handler before destroying it.
+     * @brief Explicitly unregister a namespace-subscribe handler without destroying it.
      *
      * @param manager Session manager.
      * @param session Borrowed session handle.
@@ -3393,7 +3603,7 @@ extern "C"
     QUICR_C_API quicr_status_t
     quicr_session_manager_remove_subscribe_namespace_handler(quicr_session_manager_t* manager,
                                                              quicr_session_t* session,
-                                                             const quicr_subscribe_namespace_handler_t* handler);
+                                                             quicr_subscribe_namespace_handler_t* handler);
 
     /**
      * @brief Register a detached track-status handler with session.
@@ -3408,10 +3618,10 @@ extern "C"
     QUICR_C_API quicr_status_t
     quicr_session_manager_add_track_status_track_handler(quicr_session_manager_t* manager,
                                                          quicr_session_t* session,
-                                                         const quicr_track_status_track_handler_t* handler);
+                                                         quicr_track_status_track_handler_t* handler);
 
     /**
-     * @brief Unregister a track-status handler before destroying it.
+     * @brief Explicitly unregister a track-status handler without destroying it.
      *
      * @param manager Session manager.
      * @param session Borrowed session handle.
@@ -3423,15 +3633,15 @@ extern "C"
     QUICR_C_API quicr_status_t
     quicr_session_manager_remove_track_status_track_handler(quicr_session_manager_t* manager,
                                                             quicr_session_t* session,
-                                                            const quicr_track_status_track_handler_t* handler);
+                                                            quicr_track_status_track_handler_t* handler);
 
 #if !defined(__cplusplus) && defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
 
 /**
  * @brief Type-generic handler registration for C11 and later C translation units.
  *
- * Supports mutable and const pointers to publish, subscribe, fetch, publish-namespace, subscribe-namespace, and
- * track-status handlers. C++ and pre-C11 builds do not define it. Arguments are evaluated once.
+ * Supports mutable pointers to publish, subscribe, fetch, publish-namespace, subscribe-namespace, and track-status
+ * handlers. C++ and pre-C11 builds do not define it. Arguments are evaluated once.
  *
  * @param manager Session manager.
  * @param session Borrowed target session handle.
@@ -3442,24 +3652,17 @@ extern "C"
 #define quicr_session_manager_add_handler(manager, session, handler)                                                   \
     _Generic((handler),                                                                                                \
       quicr_publish_track_handler_t *: quicr_session_manager_add_publish_track_handler,                                \
-      const quicr_publish_track_handler_t*: quicr_session_manager_add_publish_track_handler,                           \
-      quicr_subscribe_track_handler_t*: quicr_session_manager_add_subscribe_track_handler,                             \
-      const quicr_subscribe_track_handler_t*: quicr_session_manager_add_subscribe_track_handler,                       \
-      quicr_fetch_track_handler_t*: quicr_session_manager_add_fetch_track_handler,                                     \
-      const quicr_fetch_track_handler_t*: quicr_session_manager_add_fetch_track_handler,                               \
-      quicr_publish_namespace_handler_t*: quicr_session_manager_add_publish_namespace_handler,                         \
-      const quicr_publish_namespace_handler_t*: quicr_session_manager_add_publish_namespace_handler,                   \
-      quicr_subscribe_namespace_handler_t*: quicr_session_manager_add_subscribe_namespace_handler,                     \
-      const quicr_subscribe_namespace_handler_t*: quicr_session_manager_add_subscribe_namespace_handler,               \
-      quicr_track_status_track_handler_t*: quicr_session_manager_add_track_status_track_handler,                       \
-      const quicr_track_status_track_handler_t*: quicr_session_manager_add_track_status_track_handler)(                \
+      quicr_subscribe_track_handler_t *: quicr_session_manager_add_subscribe_track_handler,                            \
+      quicr_fetch_track_handler_t *: quicr_session_manager_add_fetch_track_handler,                                    \
+      quicr_publish_namespace_handler_t *: quicr_session_manager_add_publish_namespace_handler,                        \
+      quicr_subscribe_namespace_handler_t *: quicr_session_manager_add_subscribe_namespace_handler,                    \
+      quicr_track_status_track_handler_t *: quicr_session_manager_add_track_status_track_handler)(                     \
       manager, session, handler)
 
 /**
  * @brief Type-generic handler removal for C11 and later C translation units.
  *
- * Supports the same mutable and const handler pointer types as quicr_session_manager_add_handler(). Arguments are
- * evaluated once.
+ * Supports the same handler pointer types as quicr_session_manager_add_handler(). Arguments are evaluated once.
  *
  * @param manager Session manager.
  * @param session Borrowed session handle.
@@ -3470,17 +3673,11 @@ extern "C"
 #define quicr_session_manager_remove_handler(manager, session, handler)                                                \
     _Generic((handler),                                                                                                \
       quicr_publish_track_handler_t *: quicr_session_manager_remove_publish_track_handler,                             \
-      const quicr_publish_track_handler_t*: quicr_session_manager_remove_publish_track_handler,                        \
-      quicr_subscribe_track_handler_t*: quicr_session_manager_remove_subscribe_track_handler,                          \
-      const quicr_subscribe_track_handler_t*: quicr_session_manager_remove_subscribe_track_handler,                    \
-      quicr_fetch_track_handler_t*: quicr_session_manager_remove_fetch_track_handler,                                  \
-      const quicr_fetch_track_handler_t*: quicr_session_manager_remove_fetch_track_handler,                            \
-      quicr_publish_namespace_handler_t*: quicr_session_manager_remove_publish_namespace_handler,                      \
-      const quicr_publish_namespace_handler_t*: quicr_session_manager_remove_publish_namespace_handler,                \
-      quicr_subscribe_namespace_handler_t*: quicr_session_manager_remove_subscribe_namespace_handler,                  \
-      const quicr_subscribe_namespace_handler_t*: quicr_session_manager_remove_subscribe_namespace_handler,            \
-      quicr_track_status_track_handler_t*: quicr_session_manager_remove_track_status_track_handler,                    \
-      const quicr_track_status_track_handler_t*: quicr_session_manager_remove_track_status_track_handler)(             \
+      quicr_subscribe_track_handler_t *: quicr_session_manager_remove_subscribe_track_handler,                         \
+      quicr_fetch_track_handler_t *: quicr_session_manager_remove_fetch_track_handler,                                 \
+      quicr_publish_namespace_handler_t *: quicr_session_manager_remove_publish_namespace_handler,                     \
+      quicr_subscribe_namespace_handler_t *: quicr_session_manager_remove_subscribe_namespace_handler,                 \
+      quicr_track_status_track_handler_t *: quicr_session_manager_remove_track_status_track_handler)(                  \
       manager, session, handler)
 #endif
 

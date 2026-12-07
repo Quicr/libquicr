@@ -276,11 +276,10 @@ namespace quicr {
         /**
          * @brief Publish a track namespace
          *
-         * @param ns_handler Namespace handler to use for track related functions and callbacks
-         * @param passive True indicates that PUBLISH_NAMESPACE will not be sent
+         * @param ns_handler Handler for the PUBLISH_NAMESPACE request.
          * @pre @p ns_handler must not be null.
          */
-        void PublishNamespace(std::shared_ptr<PublishNamespaceHandler> ns_handler, bool passive = false);
+        void PublishNamespace(std::shared_ptr<PublishNamespaceHandler> ns_handler);
 
         /**
          * @brief Unpublish track namespace
@@ -530,12 +529,6 @@ namespace quicr {
 
                                         const QuicConnectionMetrics& quic_connection_metrics) override;
 
-        void OnStreamMetricsStampled(const std::shared_ptr<Connection>& connection,
-                                     MetricsTimeStamp sample_time,
-                                     std::uint64_t stream_id,
-                                     const QuicStreamMetrics& quic_stream_metrics,
-                                     bool is_final) override;
-
         /*===================================================================*/
         // Private methods
         /*===================================================================*/
@@ -585,8 +578,8 @@ namespace quicr {
             if (!connection) {
                 throw std::invalid_argument("Stream has no connection");
             }
-            auto result = quic_transport_->Enqueue(
-              connection, stream, msg.ToBytes(), 0, 2000, { true, close_stream, false, false });
+            auto result =
+              quic_transport_->Enqueue(connection, stream, msg.ToBytes(), 0, 0, { true, close_stream, false, false });
 
             if (!result) {
                 // TODO: Propagate better to callers and handle more specifically. Keeping the throw for now.
@@ -687,8 +680,6 @@ namespace quicr {
 
         void SendPublishOk(const std::shared_ptr<Stream>& stream, const PublishOkAttributes& attributes);
 
-        std::shared_ptr<Stream> FindSubscribeNamespaceStream(const TrackNamespace& track_namespace) const;
-
         std::optional<std::uint64_t> FindRequestIdByStream(const Stream& stream) QUICR_EXCLUDES(state_mutex_);
 
         bool IsCurrentRequestStream(std::uint64_t request_id, const std::shared_ptr<Stream>& stream)
@@ -733,7 +724,8 @@ namespace quicr {
         // Other member functions
         /*===================================================================*/
 
-        void RemoveSubscribeTrack(SubscribeTrackHandler& handler, bool remove_handler = true);
+        void RemoveSubscribeTrack(SubscribeTrackHandler& handler, bool remove_handler = true)
+          QUICR_REQUIRES(state_mutex_);
 
         void CloseRequestHandler(std::uint64_t request_id, const std::shared_ptr<Stream>& stream, StreamClosedFlag flag)
           QUICR_EXCLUDES(state_mutex_);
@@ -893,9 +885,6 @@ namespace quicr {
 
             /**
              * Whether this is the request's own bidirectional stream, whose close ends the request.
-             *
-             * @details A track's data streams are mapped here too, but only so that their metrics
-             *      find the right handler; they come and go while the request stays open.
              */
             bool is_request_stream;
         };

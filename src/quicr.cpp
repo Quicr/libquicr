@@ -17,6 +17,7 @@
 #include <limits>
 #include <mutex>
 #include <new>
+#include <optional>
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
@@ -74,7 +75,82 @@ namespace {
 
     template<typename Cpp, typename C>
     Cpp ToCppType(const C&);
+
+    enum class CReplyKind : std::uint8_t
+    {
+        kSetup,
+        kPublish,
+        kPublishNamespace,
+        kFetch,
+        kTrackStatus,
+        kSubscribe,
+        kTrackNamespaces,
+        kRequest,
+        kError,
+    };
+
+    bool AcceptsEmptyResponse(const CReplyKind kind)
+    {
+        switch (kind) {
+            case CReplyKind::kSetup:
+            case CReplyKind::kPublishNamespace:
+            case CReplyKind::kRequest:
+            case CReplyKind::kError:
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    bool IsGenericErrorCode(const std::uint64_t error_code)
+    {
+        switch (error_code) {
+            case QUICR_ERROR_INTERNAL_ERROR:
+            case QUICR_ERROR_UNAUTHORIZED:
+            case QUICR_ERROR_TIMEOUT:
+            case QUICR_ERROR_NOT_SUPPORTED:
+            case QUICR_ERROR_MALFORMED_AUTH_TOKEN:
+            case QUICR_ERROR_EXPIRED_AUTH_TOKEN:
+            case QUICR_ERROR_DOES_NOT_EXIST:
+            case QUICR_ERROR_INVALID_RANGE:
+            case QUICR_ERROR_MALFORMED_TRACK:
+            case QUICR_ERROR_DUPLICATE_SUBSCRIPTION:
+            case QUICR_ERROR_UNINTERESTED:
+            case QUICR_ERROR_PREFIX_OVERLAP:
+            case QUICR_ERROR_INVALID_JOINING_REQUEST_ID:
+            case QUICR_ERROR_REDIRECT:
+                return true;
+            default:
+                return false;
+        }
+    }
 }
+
+class PublishTrackHandlerAdapter;
+class PublishFetchHandlerAdapter;
+class SubscribeTrackHandlerAdapter;
+class ForwardingSubscribeTrackHandlerAdapter;
+class FetchTrackHandlerAdapter;
+class PublishNamespaceHandlerAdapter;
+class SubscribeNamespaceHandlerAdapter;
+class TrackStatusHandlerAdapter;
+
+struct quicr_reply
+{
+    CReplyKind kind;
+    std::weak_ptr<Session> session;
+    bool accepted_handler_adopted{ false };
+    bool completed{ false };
+    bool accepted{ false };
+    std::uint64_t error_code{ 0 };
+    const char* reason{ nullptr };
+    const quicr_redirect_t* redirect{ nullptr };
+    const quicr_publish_response_t* publish_response{ nullptr };
+    quicr_subscribe_response_t subscribe_response{};
+    quicr_fetch_response_t fetch_response{};
+    quicr_track_status_response_t track_status_response{};
+    const quicr_track_namespace_list_t* track_namespaces_response{ nullptr };
+};
 
 struct quicr_track_namespace
 {
@@ -153,6 +229,7 @@ struct quicr_publish_response
     std::optional<std::chrono::milliseconds> subgroup_delivery_timeout;
     std::optional<std::chrono::milliseconds> object_delivery_timeout;
     std::optional<std::uint64_t> new_group_request_id;
+    std::atomic_uint64_t* callback_state{ nullptr };
     std::shared_ptr<SubscribeTrackHandler> impl;
 };
 
@@ -320,6 +397,83 @@ namespace {
             .group = location.group,
             .object = location.object,
         };
+    }
+
+    template<>
+    quicr_filter_type_t ToCType<quicr_filter_type_t, messages::FilterType>(const messages::FilterType& filter_type)
+    {
+        switch (filter_type) {
+            case messages::FilterType::kNone:
+                return QUICR_FILTER_TYPE_NONE;
+            case messages::FilterType::kSubscriptionFilter:
+                return QUICR_FILTER_TYPE_SUBSCRIPTION_FILTER;
+            case messages::FilterType::kTrackFilter:
+                return QUICR_FILTER_TYPE_TRACK_FILTER;
+        }
+
+        throw std::invalid_argument("Invalid filter type value");
+    }
+
+    template<>
+    quicr_subscription_filter_t ToCType<quicr_subscription_filter_t, messages::SubscriptionFilter>(
+      const messages::SubscriptionFilter& filter)
+    {
+        quicr_subscription_filter_type_t type;
+        switch (filter.type) {
+            case messages::SubscriptionFilterType::kNextGroupStart:
+                type = QUICR_SUBSCRIPTION_FILTER_TYPE_NEXT_GROUP_START;
+                break;
+            case messages::SubscriptionFilterType::kLargestObject:
+                type = QUICR_SUBSCRIPTION_FILTER_TYPE_LARGEST_OBJECT;
+                break;
+            case messages::SubscriptionFilterType::kAbsoluteStart:
+                type = QUICR_SUBSCRIPTION_FILTER_TYPE_ABSOLUTE_START;
+                break;
+            case messages::SubscriptionFilterType::kAbsoluteRange:
+                type = QUICR_SUBSCRIPTION_FILTER_TYPE_ABSOLUTE_RANGE;
+                break;
+            default:
+                throw std::invalid_argument("Invalid subscription filter type value");
+        }
+
+        return {
+            .type = type,
+            .start_location = ToCType<quicr_location_t>(filter.start_location),
+            .end_group_delta = filter.end_group_delta,
+        };
+    }
+
+    template<>
+    quicr_track_filter_t ToCType<quicr_track_filter_t, messages::TrackFilter>(const messages::TrackFilter& filter)
+    {
+        return {
+            .property_type = filter.property_type,
+            .max_tracks_selected = filter.max_tracks_selected,
+            .timeout = filter.timeout,
+        };
+    }
+
+    template<>
+    quicr_filter_t ToCType<quicr_filter_t, messages::Filter>(const messages::Filter& filter)
+    {
+        return std::visit(
+          [](const auto& value) -> quicr_filter_t {
+              using T = std::decay_t<decltype(value)>;
+              if constexpr (std::is_same_v<T, std::monostate>) {
+                  return { .type = QUICR_FILTER_TYPE_NONE };
+              } else if constexpr (std::is_same_v<T, messages::SubscriptionFilter>) {
+                  return {
+                      .type = QUICR_FILTER_TYPE_SUBSCRIPTION_FILTER,
+                      .subscription = ToCType<quicr_subscription_filter_t>(value),
+                  };
+              } else {
+                  return {
+                      .type = QUICR_FILTER_TYPE_TRACK_FILTER,
+                      .track = ToCType<quicr_track_filter_t>(value),
+                  };
+              }
+          },
+          filter);
     }
 
     template<>
@@ -874,6 +1028,7 @@ namespace {
         TransportConfig result{};
         result.tls_cert_filename = config.tls_cert_filename ? config.tls_cert_filename : "";
         result.tls_key_filename = config.tls_key_filename ? config.tls_key_filename : "";
+        result.tls_root_trust_filename = config.tls_root_trust_filename ? config.tls_root_trust_filename : "";
         result.time_queue_init_queue_size = config.time_queue_init_queue_size;
         result.time_queue_max_duration = config.time_queue_max_duration;
         result.time_queue_bucket_interval = config.time_queue_bucket_interval;
@@ -966,7 +1121,7 @@ namespace {
     template<>
     RequestErrorCode ToCppType<RequestErrorCode, quicr_request_error_code_t>(const quicr_request_error_code_t& code)
     {
-        if (code < QUICR_REQUEST_ERROR_INTERNAL_ERROR || code > QUICR_REQUEST_ERROR_REDIRECT) {
+        if (code < QUICR_REQUEST_ERROR_INTERNAL_ERROR || code > QUICR_REQUEST_ERROR_GOING_AWAY) {
             return RequestErrorCode::kInternalError;
         }
         return static_cast<RequestErrorCode>(code);
@@ -1010,6 +1165,7 @@ namespace {
             case QUICR_ERROR_NOT_SUPPORTED:
             case QUICR_ERROR_MALFORMED_AUTH_TOKEN:
             case QUICR_ERROR_EXPIRED_AUTH_TOKEN:
+            case QUICR_ERROR_GOING_AWAY:
             case QUICR_ERROR_DOES_NOT_EXIST:
             case QUICR_ERROR_INVALID_RANGE:
             case QUICR_ERROR_MALFORMED_TRACK:
@@ -1111,144 +1267,172 @@ namespace {
         return result;
     }
 
+    bool IsCompletedReply(const quicr_reply_t& reply, const CReplyKind kind)
+    {
+        return reply.kind == kind && reply.completed;
+    }
+
     template<>
     Reply<const PublishResponse, PublishErrorCode>
-    ToCppType<Reply<const PublishResponse, PublishErrorCode>, quicr_publish_reply_t>(const quicr_publish_reply_t& reply)
+    ToCppType<Reply<const PublishResponse, PublishErrorCode>, quicr_reply_t>(const quicr_reply_t& reply)
     {
-        if (reply.result == QUICR_REPLY_RESULT_ACCEPT) {
-            if (reply.response) {
-                return ToCppType<PublishResponse>(*reply.response);
+        if (!IsCompletedReply(reply, CReplyKind::kPublish)) {
+            return MakeError(PublishErrorCode::kInternalError, "Publish callback did not complete its reply");
+        }
+        if (reply.accepted) {
+            if (reply.publish_response) {
+                auto response = ToCppType<PublishResponse>(*reply.publish_response);
+                if (reply.accepted_handler_adopted) {
+                    response.handler.reset();
+                }
+                return response;
             }
             return MakeError(PublishErrorCode::kInternalError, "Accepted publish reply has no response");
         }
-        if (reply.result == QUICR_REPLY_RESULT_REJECT) {
-            return MakeError(ToCppType<PublishErrorCode>(reply.error.code), reply.error.reason);
-        }
-        return MakeError(PublishErrorCode::kInternalError, "Invalid publish reply result");
+
+        const auto code = static_cast<quicr_publish_error_code_t>(reply.error_code);
+        return MakeError(ToCppType<PublishErrorCode>(code), reply.reason);
     }
 
     template<>
-    Reply<void, PublishNamespaceErrorCode>
-    ToCppType<Reply<void, PublishNamespaceErrorCode>, quicr_publish_namespace_reply_t>(
-      const quicr_publish_namespace_reply_t& reply)
+    Reply<void, PublishNamespaceErrorCode> ToCppType<Reply<void, PublishNamespaceErrorCode>, quicr_reply_t>(
+      const quicr_reply_t& reply)
     {
-        if (reply.result == QUICR_REPLY_RESULT_ACCEPT) {
+        if (!IsCompletedReply(reply, CReplyKind::kPublishNamespace)) {
+            return MakeError(PublishNamespaceErrorCode::kInternalError,
+                             "Publish namespace callback did not complete its reply");
+        }
+        if (reply.accepted) {
             return {};
         }
-        if (reply.result == QUICR_REPLY_RESULT_REJECT) {
-            const auto code = ToCppType<PublishNamespaceErrorCode>(reply.error.code);
-            return MakeRedirectableError(code,
-                                         reply.error.reason,
-                                         reply.error.redirect,
-                                         PublishNamespaceErrorCode::kRedirect,
-                                         PublishNamespaceErrorCode::kInternalError);
-        }
-        return MakeError(PublishNamespaceErrorCode::kInternalError, "Invalid publish namespace reply result");
+
+        const auto error_code = static_cast<quicr_publish_namespace_error_code_t>(reply.error_code);
+        const auto code = ToCppType<PublishNamespaceErrorCode>(error_code);
+        return MakeRedirectableError(code,
+                                     reply.reason,
+                                     reply.redirect,
+                                     PublishNamespaceErrorCode::kRedirect,
+                                     PublishNamespaceErrorCode::kInternalError);
     }
 
     template<>
-    Reply<const FetchResponse, FetchErrorCode>
-    ToCppType<Reply<const FetchResponse, FetchErrorCode>, quicr_fetch_reply_t>(const quicr_fetch_reply_t& reply)
+    Reply<const FetchResponse, FetchErrorCode> ToCppType<Reply<const FetchResponse, FetchErrorCode>, quicr_reply_t>(
+      const quicr_reply_t& reply)
     {
-        if (reply.result == QUICR_REPLY_RESULT_ACCEPT) {
-            return ToCppType<FetchResponse>(reply.response);
+        if (!IsCompletedReply(reply, CReplyKind::kFetch)) {
+            return MakeError(FetchErrorCode::kInternalError, "Fetch callback did not complete its reply");
         }
-        if (reply.result == QUICR_REPLY_RESULT_REJECT) {
-            const auto code = ToCppType<FetchErrorCode>(reply.error.code);
-            return MakeRedirectableError(code,
-                                         reply.error.reason,
-                                         reply.error.redirect,
-                                         FetchErrorCode::kRedirect,
-                                         FetchErrorCode::kInternalError);
+        if (reply.accepted) {
+            return ToCppType<FetchResponse>(reply.fetch_response);
         }
-        return MakeError(FetchErrorCode::kInternalError, "Invalid fetch reply result");
+
+        const auto error_code = static_cast<quicr_fetch_error_code_t>(reply.error_code);
+        const auto code = ToCppType<FetchErrorCode>(error_code);
+        return MakeRedirectableError(
+          code, reply.reason, reply.redirect, FetchErrorCode::kRedirect, FetchErrorCode::kInternalError);
     }
 
     template<>
-    Reply<TrackStatusResponse, RequestErrorCode>
-    ToCppType<Reply<TrackStatusResponse, RequestErrorCode>, quicr_track_status_reply_t>(
-      const quicr_track_status_reply_t& reply)
+    Reply<TrackStatusResponse, RequestErrorCode> ToCppType<Reply<TrackStatusResponse, RequestErrorCode>, quicr_reply_t>(
+      const quicr_reply_t& reply)
     {
-        if (reply.result == QUICR_REPLY_RESULT_ACCEPT) {
-            return ToCppType<TrackStatusResponse>(reply.response);
+        if (!IsCompletedReply(reply, CReplyKind::kTrackStatus)) {
+            return MakeError(RequestErrorCode::kInternalError, "Track status callback did not complete its reply");
         }
-        if (reply.result == QUICR_REPLY_RESULT_REJECT) {
-            const auto code = ToCppType<RequestErrorCode>(reply.error.code);
-            return MakeRedirectableError(code,
-                                         reply.error.reason,
-                                         reply.error.redirect,
-                                         RequestErrorCode::kRedirect,
-                                         RequestErrorCode::kInternalError);
+        if (reply.accepted) {
+            return ToCppType<TrackStatusResponse>(reply.track_status_response);
         }
-        return MakeError(RequestErrorCode::kInternalError, "Invalid track status reply result");
+
+        const auto error_code = static_cast<quicr_request_error_code_t>(reply.error_code);
+        const auto code = ToCppType<RequestErrorCode>(error_code);
+        return MakeRedirectableError(
+          code, reply.reason, reply.redirect, RequestErrorCode::kRedirect, RequestErrorCode::kInternalError);
     }
 
     template<>
-    Reply<SubscribeResponse, RequestErrorCode>
-    ToCppType<Reply<SubscribeResponse, RequestErrorCode>, quicr_subscribe_reply_t>(const quicr_subscribe_reply_t& reply)
+    Reply<SubscribeResponse, RequestErrorCode> ToCppType<Reply<SubscribeResponse, RequestErrorCode>, quicr_reply_t>(
+      const quicr_reply_t& reply)
     {
-        if (reply.result == QUICR_REPLY_RESULT_ACCEPT) {
-            return ToCppType<SubscribeResponse>(reply.response);
+        if (!IsCompletedReply(reply, CReplyKind::kSubscribe)) {
+            return MakeError(RequestErrorCode::kInternalError, "Subscribe callback did not complete its reply");
         }
-        if (reply.result == QUICR_REPLY_RESULT_REJECT) {
-            const auto code = ToCppType<RequestErrorCode>(reply.error.code);
-            return MakeRedirectableError(code,
-                                         reply.error.reason,
-                                         reply.error.redirect,
-                                         RequestErrorCode::kRedirect,
-                                         RequestErrorCode::kInternalError);
+        if (reply.accepted) {
+            return ToCppType<SubscribeResponse>(reply.subscribe_response);
         }
-        return MakeError(RequestErrorCode::kInternalError, "Invalid subscribe reply result");
+
+        const auto error_code = static_cast<quicr_request_error_code_t>(reply.error_code);
+        const auto code = ToCppType<RequestErrorCode>(error_code);
+        return MakeRedirectableError(
+          code, reply.reason, reply.redirect, RequestErrorCode::kRedirect, RequestErrorCode::kInternalError);
     }
 
     template<>
     Reply<std::vector<TrackNamespace>, RequestErrorCode>
-    ToCppType<Reply<std::vector<TrackNamespace>, RequestErrorCode>, quicr_track_namespaces_reply_t>(
-      const quicr_track_namespaces_reply_t& reply)
+    ToCppType<Reply<std::vector<TrackNamespace>, RequestErrorCode>, quicr_reply_t>(const quicr_reply_t& reply)
     {
-        if (reply.result == QUICR_REPLY_RESULT_ACCEPT) {
-            return reply.response ? ToCppType<std::vector<TrackNamespace>>(*reply.response)
-                                  : std::vector<TrackNamespace>{};
+        if (!IsCompletedReply(reply, CReplyKind::kTrackNamespaces)) {
+            return MakeError(RequestErrorCode::kInternalError, "Namespace callback did not complete its reply");
         }
-        if (reply.result == QUICR_REPLY_RESULT_REJECT) {
-            const auto code = ToCppType<RequestErrorCode>(reply.error.code);
-            return MakeRedirectableError(code,
-                                         reply.error.reason,
-                                         reply.error.redirect,
-                                         RequestErrorCode::kRedirect,
-                                         RequestErrorCode::kInternalError);
+        if (reply.accepted) {
+            return reply.track_namespaces_response
+                     ? ToCppType<std::vector<TrackNamespace>>(*reply.track_namespaces_response)
+                     : std::vector<TrackNamespace>{};
         }
-        return MakeError(RequestErrorCode::kInternalError, "Invalid track namespaces reply result");
+
+        const auto error_code = static_cast<quicr_request_error_code_t>(reply.error_code);
+        const auto code = ToCppType<RequestErrorCode>(error_code);
+        return MakeRedirectableError(
+          code, reply.reason, reply.redirect, RequestErrorCode::kRedirect, RequestErrorCode::kInternalError);
     }
 
     template<>
-    Reply<void, ErrorCode> ToCppType<Reply<void, ErrorCode>, quicr_error_reply_t>(const quicr_error_reply_t& reply)
+    Reply<void, RequestErrorCode> ToCppType<Reply<void, RequestErrorCode>, quicr_reply_t>(const quicr_reply_t& reply)
     {
-        if (reply.result == QUICR_REPLY_RESULT_ACCEPT) {
+        if (!IsCompletedReply(reply, CReplyKind::kRequest)) {
+            return MakeError(RequestErrorCode::kInternalError, "Request callback did not complete its reply");
+        }
+        if (reply.accepted) {
             return {};
         }
-        if (reply.result == QUICR_REPLY_RESULT_REJECT) {
-            const auto code = ToCppType<ErrorCode>(reply.error.code);
-            return MakeRedirectableError(
-              code, reply.error.reason, reply.error.redirect, ErrorCode::kRedirect, ErrorCode::kInternalError);
-        }
-        return MakeError(ErrorCode::kInternalError, "Invalid protocol reply result");
+
+        const auto error_code = static_cast<quicr_request_error_code_t>(reply.error_code);
+        const auto code = ToCppType<RequestErrorCode>(error_code);
+        return MakeRedirectableError(
+          code, reply.reason, reply.redirect, RequestErrorCode::kRedirect, RequestErrorCode::kInternalError);
     }
 
     template<>
-    Expected<void, Error<ErrorCode>> ToCppType<Expected<void, Error<ErrorCode>>, quicr_error_reply_t>(
-      const quicr_error_reply_t& reply)
+    Reply<void, ErrorCode> ToCppType<Reply<void, ErrorCode>, quicr_reply_t>(const quicr_reply_t& reply)
     {
-        if (reply.result == QUICR_REPLY_RESULT_ACCEPT) {
+        if (!IsCompletedReply(reply, CReplyKind::kError)) {
+            return MakeError(ErrorCode::kInternalError, "Callback did not complete its reply");
+        }
+        if (reply.accepted) {
             return {};
         }
-        if (reply.result == QUICR_REPLY_RESULT_REJECT) {
-            if (reply.error.redirect || reply.error.code == QUICR_ERROR_REDIRECT) {
-                return MakeError(ErrorCode::kInternalError, "Redirect is not valid in a setup reply");
-            }
-            return MakeError(ToCppType<ErrorCode>(reply.error.code), reply.error.reason);
+
+        const auto error_code = static_cast<quicr_error_code_t>(reply.error_code);
+        const auto code = ToCppType<ErrorCode>(error_code);
+        return MakeRedirectableError(
+          code, reply.reason, reply.redirect, ErrorCode::kRedirect, ErrorCode::kInternalError);
+    }
+
+    template<>
+    Expected<void, Error<ErrorCode>> ToCppType<Expected<void, Error<ErrorCode>>, quicr_reply_t>(
+      const quicr_reply_t& reply)
+    {
+        if (!IsCompletedReply(reply, CReplyKind::kSetup)) {
+            return MakeError(ErrorCode::kInternalError, "Setup callback did not complete its reply");
         }
-        return MakeError(ErrorCode::kInternalError, "Invalid setup reply result");
+        if (reply.accepted) {
+            return {};
+        }
+
+        const auto error_code = static_cast<quicr_error_code_t>(reply.error_code);
+        if (reply.redirect || error_code == QUICR_ERROR_REDIRECT) {
+            return MakeError(ErrorCode::kInternalError, "Redirect is not valid in a setup reply");
+        }
+        return MakeError(ToCppType<ErrorCode>(error_code), reply.reason);
     }
 
     template<>
@@ -1384,6 +1568,7 @@ namespace {
 struct quicr_session
 {
     std::weak_ptr<quicr::Session> impl;
+    quicr_session_manager_t* owner{ nullptr };
 };
 
 struct quicr_session_manager
@@ -1403,6 +1588,7 @@ struct quicr_session_manager
 
         auto new_handle = std::make_unique<quicr_session_t>();
         new_handle->impl = session;
+        new_handle->owner = this;
 
         auto* handle = new_handle.get();
         sessions.emplace(session.get(), std::move(new_handle));
@@ -1417,6 +1603,7 @@ struct quicr_session_manager
 
         auto* result = handle.get();
         handle->impl = session;
+        handle->owner = this;
         sessions.emplace(session.get(), std::move(handle));
         return result;
     }
@@ -1436,48 +1623,47 @@ struct quicr_session_manager
     }
 };
 
-class HandlerCallbackState;
-
 struct quicr_publish_track_handler
 {
-    std::shared_ptr<PublishTrackHandler> impl;
-    std::shared_ptr<HandlerCallbackState> callback_state;
+    std::shared_ptr<PublishTrackHandlerAdapter> impl;
+    std::atomic_uint64_t* callback_state{ nullptr };
+    std::optional<std::uint64_t> bound_source_id;
 };
 
 struct quicr_publish_fetch_handler
 {
-    std::shared_ptr<PublishFetchHandler> impl;
-    std::shared_ptr<HandlerCallbackState> callback_state;
+    std::shared_ptr<PublishFetchHandlerAdapter> impl;
+    std::atomic_uint64_t* callback_state{ nullptr };
 };
 
 struct quicr_subscribe_track_handler
 {
     std::shared_ptr<SubscribeTrackHandler> impl;
-    std::shared_ptr<HandlerCallbackState> callback_state;
+    std::atomic_uint64_t* callback_state{ nullptr };
 };
 
 struct quicr_fetch_track_handler
 {
-    std::shared_ptr<FetchTrackHandler> impl;
-    std::shared_ptr<HandlerCallbackState> callback_state;
+    std::shared_ptr<FetchTrackHandlerAdapter> impl;
+    std::atomic_uint64_t* callback_state{ nullptr };
 };
 
 struct quicr_publish_namespace_handler
 {
-    std::shared_ptr<PublishNamespaceHandler> impl;
-    std::shared_ptr<HandlerCallbackState> callback_state;
+    std::shared_ptr<PublishNamespaceHandlerAdapter> impl;
+    std::atomic_uint64_t* callback_state{ nullptr };
 };
 
 struct quicr_subscribe_namespace_handler
 {
     std::shared_ptr<SubscribeNamespaceHandler> impl;
-    std::shared_ptr<HandlerCallbackState> callback_state;
+    std::atomic_uint64_t* callback_state{ nullptr };
 };
 
 struct quicr_track_status_track_handler
 {
-    std::shared_ptr<TrackStatusHandler> impl;
-    std::shared_ptr<HandlerCallbackState> callback_state;
+    std::shared_ptr<TrackStatusHandlerAdapter> impl;
+    std::atomic_uint64_t* callback_state{ nullptr };
 };
 
 namespace {
@@ -1526,50 +1712,97 @@ namespace {
 // C++ Adapters
 /*===========================================================================*/
 
-class HandlerCallbackState
+constexpr std::uint64_t kCallbacksDisabled = std::uint64_t{ 1 } << 63;
+constexpr std::uint64_t kCallbacksDestroyed = std::uint64_t{ 1 } << 62;
+constexpr std::uint64_t kCallbackStateMask = kCallbacksDisabled | kCallbacksDestroyed;
+constexpr std::uint64_t kCallbackCountMask = ~kCallbackStateMask;
+
+bool
+BeginCallback(std::atomic_uint64_t& state) noexcept
 {
-  public:
-    template<typename Callback, typename... Args>
-    void Invoke(Callback&& callback, Args&&... args) noexcept
-    {
-        if (!BeginCallback()) {
+    auto current = state.load();
+    while ((current & kCallbackStateMask) == 0) {
+        if ((current & kCallbackCountMask) == kCallbackCountMask) {
+            return false;
+        }
+        if (state.compare_exchange_weak(current, current + 1)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void
+EndCallback(std::atomic_uint64_t& state) noexcept
+{
+    if ((state.fetch_sub(1) & kCallbackCountMask) == 1) {
+        state.notify_all();
+    }
+}
+
+void
+DrainCallbacks(std::atomic_uint64_t& state, std::uint64_t flags) noexcept
+{
+    state.fetch_or(flags);
+    auto current = state.load();
+    while ((current & kCallbackCountMask) != 0) {
+        state.wait(current);
+        current = state.load();
+    }
+}
+
+void
+EnableCallbacks(std::atomic_uint64_t& state) noexcept
+{
+    auto current = state.load();
+    while ((current & kCallbacksDestroyed) == 0 && (current & kCallbacksDisabled) != 0) {
+        if (state.compare_exchange_weak(current, current & ~kCallbacksDisabled)) {
             return;
         }
+    }
+}
 
-        SafeCallback(std::forward<Callback>(callback), std::forward<Args>(args)...);
-        EndCallback();
+void
+DisableCallbacks(std::atomic_uint64_t& state) noexcept
+{
+    DrainCallbacks(state, kCallbacksDisabled);
+}
+
+void
+ShutdownCallbacks(std::atomic_uint64_t& state) noexcept
+{
+    DrainCallbacks(state, kCallbacksDisabled | kCallbacksDestroyed);
+}
+
+template<typename F>
+bool
+RunWhileCallbacksAlive(std::atomic_uint64_t& state, F&& function)
+{
+    if (!BeginCallback(state)) {
+        return false;
     }
 
-    void EnableCallbacks() noexcept { callbacks_enabled_ = true; }
+    try {
+        std::invoke(std::forward<F>(function));
+    } catch (...) {
+        EndCallback(state);
+        throw;
+    }
+    EndCallback(state);
+    return true;
+}
 
-    bool DisableCallbacks() noexcept
-    {
-        callbacks_enabled_ = false;
-        return active_callbacks_ == 0;
+template<typename Callback, typename... Args>
+void
+InvokeCallback(std::atomic_uint64_t& state, Callback&& callback, Args&&... args) noexcept
+{
+    if (!BeginCallback(state)) {
+        return;
     }
 
-  private:
-    bool BeginCallback() noexcept
-    {
-        if (!callbacks_enabled_) {
-            return false;
-        }
-
-        ++active_callbacks_;
-        if (!callbacks_enabled_) {
-            --active_callbacks_;
-            return false;
-        }
-
-        return true;
-    }
-
-    void EndCallback() noexcept { --active_callbacks_; }
-
-  private:
-    std::atomic<std::size_t> active_callbacks_{ 0 };
-    std::atomic<bool> callbacks_enabled_{ true };
-};
+    SafeCallback(std::forward<Callback>(callback), std::forward<Args>(args)...);
+    EndCallback(state);
+}
 
 template<typename DerivedSessionCallbacks, typename CCallbacks>
     requires std::is_base_of_v<Session::Callbacks, DerivedSessionCallbacks>
@@ -1598,8 +1831,8 @@ class SessionCallbacksAdapter : public DerivedSessionCallbacks
         const auto c_attributes = ToCType<quicr_setup_attributes>(attributes);
         return SafeCallback(
           [&] {
-              const auto reply =
-                callbacks.setup_received(GetSessionHandle(session), &c_attributes, callbacks.user_data);
+              quicr_reply_t reply{ .kind = CReplyKind::kSetup };
+              callbacks.setup_received(GetSessionHandle(session), &c_attributes, &reply, callbacks.user_data);
               return ToCppType<Expected<void, Error<ErrorCode>>>(reply);
           },
           CallbackInternalError<ErrorCode>());
@@ -1651,12 +1884,37 @@ class SessionCallbacksAdapter : public DerivedSessionCallbacks
         const auto cpp_handler = sub_ns_handler.lock();
         quicr_subscribe_namespace_handler c_handler{ .impl = cpp_handler };
         return SafeCallback(
-          [&] {
-              const auto reply = callbacks.publish_received(GetSessionHandle(session),
-                                                            request_id,
-                                                            &c_attributes,
-                                                            cpp_handler ? &c_handler : nullptr,
-                                                            callbacks.user_data);
+          [&]() -> Reply<const PublishResponse, PublishErrorCode> {
+              quicr_reply_t reply{
+                  .kind = CReplyKind::kPublish,
+                  .session = session,
+              };
+              callbacks.publish_received(GetSessionHandle(session),
+                                         request_id,
+                                         &c_attributes,
+                                         cpp_handler ? &c_handler : nullptr,
+                                         &reply,
+                                         callbacks.user_data);
+              if (reply.accepted && reply.publish_response && reply.publish_response->callback_state) {
+                  const auto handler = reply.publish_response->impl;
+                  const bool adopted = RunWhileCallbacksAlive(*reply.publish_response->callback_state, [&] {
+                      handler->SetPublishInitiated();
+                      handler->SetRequestId(request_id);
+                      handler->SetReceivedTrackAlias(attributes.track_alias);
+                      handler->SetSubscriberPriority(attributes.publisher_priority);
+                      const std::uint64_t delivery_timeout_ms = attributes.delivery_timeout.value_or(0);
+                      handler->SetDeliveryTimeout(std::chrono::milliseconds(delivery_timeout_ms));
+                      handler->SetPublisherDefaultGroupOrder(attributes.default_publisher_group_order);
+                      handler->SupportNewGroupRequest(attributes.dynamic_groups);
+                      session->SubscribeTrack(handler);
+                  });
+                  if (!adopted) {
+                      return MakeError(PublishErrorCode::kInternalError,
+                                       "Accepted publish handler was destroyed before adoption");
+                  }
+                  reply.accepted_handler_adopted = true;
+              }
+
               return ToCppType<Reply<const PublishResponse, PublishErrorCode>>(reply);
           },
           CallbackInternalError<PublishErrorCode>());
@@ -1675,8 +1933,9 @@ class SessionCallbacksAdapter : public DerivedSessionCallbacks
         const auto c_attributes = ToCType<quicr_publish_namespace_attributes>(attributes);
         return SafeCallback(
           [&] {
-              const auto reply = callbacks.publish_namespace_received(
-                GetSessionHandle(session), &c_track_namespace, &c_attributes, callbacks.user_data);
+              quicr_reply_t reply{ .kind = CReplyKind::kPublishNamespace };
+              callbacks.publish_namespace_received(
+                GetSessionHandle(session), &c_track_namespace, &c_attributes, &reply, callbacks.user_data);
               return ToCppType<Reply<void, PublishNamespaceErrorCode>>(reply);
           },
           CallbackInternalError<PublishNamespaceErrorCode>());
@@ -1696,8 +1955,9 @@ class SessionCallbacksAdapter : public DerivedSessionCallbacks
         const auto c_attributes = ToCType<quicr_standalone_fetch_attributes>(attributes);
         return SafeCallback(
           [&] {
-              const auto reply = callbacks.standalone_fetch_received(
-                GetSessionHandle(session), request_id, &c_full_track_name, &c_attributes, callbacks.user_data);
+              quicr_reply_t reply{ .kind = CReplyKind::kFetch };
+              callbacks.standalone_fetch_received(
+                GetSessionHandle(session), request_id, &c_full_track_name, &c_attributes, &reply, callbacks.user_data);
               return ToCppType<Reply<const FetchResponse, FetchErrorCode>>(reply);
           },
           CallbackInternalError<FetchErrorCode>());
@@ -1716,8 +1976,9 @@ class SessionCallbacksAdapter : public DerivedSessionCallbacks
         const auto c_attributes = ToCType<quicr_joining_fetch_attributes>(attributes);
         return SafeCallback(
           [&] {
-              const auto reply = callbacks.joining_fetch_received(
-                GetSessionHandle(session), request_id, &c_full_track_name, &c_attributes, callbacks.user_data);
+              quicr_reply_t reply{ .kind = CReplyKind::kFetch };
+              callbacks.joining_fetch_received(
+                GetSessionHandle(session), request_id, &c_full_track_name, &c_attributes, &reply, callbacks.user_data);
               return ToCppType<Reply<const FetchResponse, FetchErrorCode>>(reply);
           },
           CallbackInternalError<FetchErrorCode>());
@@ -1743,9 +2004,31 @@ class SessionCallbacksAdapter : public DerivedSessionCallbacks
         const auto c_full_track_name = ToCType<quicr_full_track_name_t>(full_track_name);
         return SafeCallback(
           [&] {
-              const auto reply =
-                callbacks.track_status_received(GetSessionHandle(session), &c_full_track_name, callbacks.user_data);
+              quicr_reply_t reply{ .kind = CReplyKind::kTrackStatus };
+              callbacks.track_status_received(
+                GetSessionHandle(session), &c_full_track_name, &reply, callbacks.user_data);
               return ToCppType<Reply<TrackStatusResponse, RequestErrorCode>>(reply);
+          },
+          CallbackInternalError<RequestErrorCode>());
+    }
+
+    Reply<SubscribeResponse, RequestErrorCode> SubscribeReceived(const std::shared_ptr<Session>& session,
+                                                                 std::uint64_t request_id,
+                                                                 const FullTrackName& full_track_name,
+                                                                 const SubscribeAttributes& attributes) override
+    {
+        if (!callbacks.subscribe_received) {
+            return Session::Callbacks::SubscribeReceived(session, request_id, full_track_name, attributes);
+        }
+
+        const auto c_full_track_name = ToCType<quicr_full_track_name_t>(full_track_name);
+        const auto c_attributes = ToCType<quicr_subscribe_attributes>(attributes);
+        return SafeCallback(
+          [&] {
+              quicr_reply_t reply{ .kind = CReplyKind::kSubscribe };
+              callbacks.subscribe_received(
+                GetSessionHandle(session), request_id, &c_full_track_name, &c_attributes, &reply, callbacks.user_data);
+              return ToCppType<Reply<SubscribeResponse, RequestErrorCode>>(reply);
           },
           CallbackInternalError<RequestErrorCode>());
     }
@@ -1766,25 +2049,6 @@ class ClientCallbacksAdapter final
 {
   public:
     using SessionCallbacksAdapter::SessionCallbacksAdapter;
-
-    Reply<void, ErrorCode> UnpublishedSubscribeReceived(const std::shared_ptr<Session>& session,
-                                                        const FullTrackName& full_track_name,
-                                                        const SubscribeAttributes& attributes) override
-    {
-        if (!callbacks.unpublished_subscribe_received) {
-            return Session::ClientCallbacks::UnpublishedSubscribeReceived(session, full_track_name, attributes);
-        }
-
-        const auto c_full_track_name = ToCType<quicr_full_track_name_t>(full_track_name);
-        const auto c_attributes = ToCType<quicr_subscribe_attributes>(attributes);
-        return SafeCallback(
-          [&] {
-              const auto reply = callbacks.unpublished_subscribe_received(
-                GetSessionHandle(session), &c_full_track_name, &c_attributes, callbacks.user_data);
-              return ToCppType<Reply<void, ErrorCode>>(reply);
-          },
-          CallbackInternalError<ErrorCode>());
-    }
 };
 
 class ServerCallbacksAdapter final
@@ -1792,6 +2056,40 @@ class ServerCallbacksAdapter final
 {
   public:
     using SessionCallbacksAdapter::SessionCallbacksAdapter;
+
+    void PublishDoneReceived(const std::shared_ptr<Session>& session, std::uint64_t request_id) override
+    {
+        if (callbacks.publish_done_received) {
+            SafeCallback(callbacks.publish_done_received, GetSessionHandle(session), request_id, callbacks.user_data);
+        }
+    }
+
+    void UnsubscribeReceived(const std::shared_ptr<Session>& session, std::uint64_t request_id) override
+    {
+        if (callbacks.unsubscribe_received) {
+            SafeCallback(callbacks.unsubscribe_received, GetSessionHandle(session), request_id, callbacks.user_data);
+        }
+    }
+
+    void PublishNamespaceDoneReceived(const std::shared_ptr<Session>& session, std::uint64_t request_id) override
+    {
+        if (callbacks.publish_namespace_done_received) {
+            SafeCallback(
+              callbacks.publish_namespace_done_received, GetSessionHandle(session), request_id, callbacks.user_data);
+        }
+    }
+
+    void UnsubscribeNamespaceReceived(const std::shared_ptr<Session>& session,
+                                      const TrackNamespace& track_namespace) override
+    {
+        if (!callbacks.unsubscribe_namespace_received) {
+            return;
+        }
+
+        const auto c_track_namespace = ToCType<quicr_track_namespace_t>(track_namespace);
+        SafeCallback(
+          callbacks.unsubscribe_namespace_received, GetSessionHandle(session), &c_track_namespace, callbacks.user_data);
+    }
 
     Reply<std::vector<TrackNamespace>, RequestErrorCode> SubscribeNamespaceReceived(
       const std::shared_ptr<Session>& session,
@@ -1806,17 +2104,17 @@ class ServerCallbacksAdapter final
         const auto c_attributes = ToCType<quicr_subscribe_namespace_attributes>(attributes);
         return SafeCallback(
           [&] {
-              const auto reply = callbacks.subscribe_namespace_received(
-                GetSessionHandle(session), &c_prefix_namespace, &c_attributes, callbacks.user_data);
+              quicr_reply_t reply{ .kind = CReplyKind::kTrackNamespaces };
+              callbacks.subscribe_namespace_received(
+                GetSessionHandle(session), &c_prefix_namespace, &c_attributes, &reply, callbacks.user_data);
               return ToCppType<Reply<std::vector<TrackNamespace>, RequestErrorCode>>(reply);
           },
           CallbackInternalError<RequestErrorCode>());
     }
 
-    Reply<std::vector<TrackNamespace>, RequestErrorCode> SubscribeTracksReceived(
-      const std::shared_ptr<Session>& session,
-      const TrackNamespace& prefix_namespace,
-      const SubscribeNamespaceAttributes& attributes) override
+    Reply<void, RequestErrorCode> SubscribeTracksReceived(const std::shared_ptr<Session>& session,
+                                                          const TrackNamespace& prefix_namespace,
+                                                          const SubscribeNamespaceAttributes& attributes) override
     {
         if (!callbacks.subscribe_tracks_received) {
             return Session::ServerCallbacks::SubscribeTracksReceived(session, prefix_namespace, attributes);
@@ -1826,29 +2124,10 @@ class ServerCallbacksAdapter final
         const auto c_attributes = ToCType<quicr_subscribe_namespace_attributes>(attributes);
         return SafeCallback(
           [&] {
-              const auto reply = callbacks.subscribe_tracks_received(
-                GetSessionHandle(session), &c_prefix_namespace, &c_attributes, callbacks.user_data);
-              return ToCppType<Reply<std::vector<TrackNamespace>, RequestErrorCode>>(reply);
-          },
-          CallbackInternalError<RequestErrorCode>());
-    }
-
-    Reply<SubscribeResponse, RequestErrorCode> SubscribeReceived(const std::shared_ptr<Session>& session,
-                                                                 std::uint64_t request_id,
-                                                                 const FullTrackName& full_track_name,
-                                                                 const SubscribeAttributes& attributes) override
-    {
-        if (!callbacks.subscribe_received) {
-            return Session::ServerCallbacks::SubscribeReceived(session, request_id, full_track_name, attributes);
-        }
-
-        const auto c_full_track_name = ToCType<quicr_full_track_name_t>(full_track_name);
-        const auto c_attributes = ToCType<quicr_subscribe_attributes>(attributes);
-        return SafeCallback(
-          [&] {
-              const auto reply = callbacks.subscribe_received(
-                GetSessionHandle(session), request_id, &c_full_track_name, &c_attributes, callbacks.user_data);
-              return ToCppType<Reply<SubscribeResponse, RequestErrorCode>>(reply);
+              quicr_reply_t reply{ .kind = CReplyKind::kRequest };
+              callbacks.subscribe_tracks_received(
+                GetSessionHandle(session), &c_prefix_namespace, &c_attributes, &reply, callbacks.user_data);
+              return ToCppType<Reply<void, RequestErrorCode>>(reply);
           },
           CallbackInternalError<RequestErrorCode>());
     }
@@ -1862,7 +2141,8 @@ class ServerCallbacksAdapter final
         const auto c_full_track_name = ToCType<quicr_full_track_name_t>(full_track_name);
         return SafeCallback(
           [&] {
-              const auto reply = callbacks.new_group_requested(&c_full_track_name, group_id, callbacks.user_data);
+              quicr_reply_t reply{ .kind = CReplyKind::kError };
+              callbacks.new_group_requested(&c_full_track_name, group_id, &reply, callbacks.user_data);
               return ToCppType<Reply<void, ErrorCode>>(reply);
           },
           CallbackInternalError<ErrorCode>());
@@ -1914,6 +2194,8 @@ class SessionManagerCallbacksAdapter final : public quicr::SessionManager::Callb
 class PublishTrackHandlerAdapter : public quicr::PublishTrackHandler
 {
   public:
+    using PublishTrackHandler::GetSession;
+
     PublishTrackHandlerAdapter(quicr_publish_track_handler* owner,
                                const quicr_publish_track_handler_callbacks_t& callbacks,
                                const FullTrackName& full_track_name,
@@ -1930,7 +2212,6 @@ class PublishTrackHandlerAdapter : public quicr::PublishTrackHandler
                             std::nullopt,
                             largest_location)
       , owner_(owner)
-      , callback_state_(owner->callback_state)
       , callbacks_(callbacks)
     {
     }
@@ -1938,10 +2219,11 @@ class PublishTrackHandlerAdapter : public quicr::PublishTrackHandler
     void StatusChanged(Status status) override
     {
         if (owner_ && callbacks_.status_changed) {
-            callback_state_->Invoke(callbacks_.status_changed,
-                                    owner_,
-                                    ToCType<quicr_publish_track_handler_status_t>(status),
-                                    callbacks_.user_data);
+            InvokeCallback(callback_state_,
+                           callbacks_.status_changed,
+                           owner_,
+                           ToCType<quicr_publish_track_handler_status_t>(status),
+                           callbacks_.user_data);
         }
     }
 
@@ -1949,26 +2231,31 @@ class PublishTrackHandlerAdapter : public quicr::PublishTrackHandler
     {
         if (owner_ && callbacks_.metrics_sampled) {
             const auto c_metrics = ToCType<quicr_publish_track_metrics_t>(metrics);
-            callback_state_->Invoke(callbacks_.metrics_sampled, owner_, &c_metrics, callbacks_.user_data);
+            InvokeCallback(callback_state_, callbacks_.metrics_sampled, owner_, &c_metrics, callbacks_.user_data);
         }
     }
 
     void SubgroupCancelled(std::uint64_t group_id, std::uint64_t subgroup_id) override
     {
         if (owner_ && callbacks_.subgroup_cancelled) {
-            callback_state_->Invoke(callbacks_.subgroup_cancelled, owner_, group_id, subgroup_id, callbacks_.user_data);
+            InvokeCallback(
+              callback_state_, callbacks_.subgroup_cancelled, owner_, group_id, subgroup_id, callbacks_.user_data);
         }
     }
 
+    std::atomic_uint64_t& CallbackState() noexcept { return callback_state_; }
+
   private:
     quicr_publish_track_handler* owner_;
-    std::shared_ptr<HandlerCallbackState> callback_state_;
+    std::atomic_uint64_t callback_state_{ 0 };
     quicr_publish_track_handler_callbacks_t callbacks_;
 };
 
 class PublishFetchHandlerAdapter : public quicr::PublishFetchHandler
 {
   public:
+    using PublishFetchHandler::GetSession;
+
     PublishFetchHandlerAdapter(quicr_publish_fetch_handler* owner,
                                const quicr_publish_fetch_handler_callbacks_t& callbacks,
                                const FullTrackName& full_track_name,
@@ -1978,7 +2265,6 @@ class PublishFetchHandlerAdapter : public quicr::PublishFetchHandler
                                std::uint32_t default_ttl)
       : PublishFetchHandler(full_track_name, priority, request_id, group_order, default_ttl)
       , owner_(owner)
-      , callback_state_(owner->callback_state)
       , callbacks_(callbacks)
     {
     }
@@ -1986,10 +2272,11 @@ class PublishFetchHandlerAdapter : public quicr::PublishFetchHandler
     void StatusChanged(Status status) override
     {
         if (owner_ && callbacks_.status_changed) {
-            callback_state_->Invoke(callbacks_.status_changed,
-                                    owner_,
-                                    ToCType<quicr_publish_track_handler_status_t>(status),
-                                    callbacks_.user_data);
+            InvokeCallback(callback_state_,
+                           callbacks_.status_changed,
+                           owner_,
+                           ToCType<quicr_publish_track_handler_status_t>(status),
+                           callbacks_.user_data);
         }
     }
 
@@ -1997,26 +2284,31 @@ class PublishFetchHandlerAdapter : public quicr::PublishFetchHandler
     {
         if (owner_ && callbacks_.metrics_sampled) {
             const auto c_metrics = ToCType<quicr_publish_track_metrics_t>(metrics);
-            callback_state_->Invoke(callbacks_.metrics_sampled, owner_, &c_metrics, callbacks_.user_data);
+            InvokeCallback(callback_state_, callbacks_.metrics_sampled, owner_, &c_metrics, callbacks_.user_data);
         }
     }
 
     void SubgroupCancelled(std::uint64_t group_id, std::uint64_t subgroup_id) override
     {
         if (owner_ && callbacks_.subgroup_cancelled) {
-            callback_state_->Invoke(callbacks_.subgroup_cancelled, owner_, group_id, subgroup_id, callbacks_.user_data);
+            InvokeCallback(
+              callback_state_, callbacks_.subgroup_cancelled, owner_, group_id, subgroup_id, callbacks_.user_data);
         }
     }
 
+    std::atomic_uint64_t& CallbackState() noexcept { return callback_state_; }
+
   private:
     quicr_publish_fetch_handler* owner_;
-    std::shared_ptr<HandlerCallbackState> callback_state_;
+    std::atomic_uint64_t callback_state_{ 0 };
     quicr_publish_fetch_handler_callbacks_t callbacks_;
 };
 
 class SubscribeTrackHandlerAdapter : public quicr::SubscribeTrackHandler
 {
   public:
+    using SubscribeTrackHandler::GetSession;
+
     SubscribeTrackHandlerAdapter(quicr_subscribe_track_handler* owner,
                                  const quicr_subscribe_track_handler_callbacks_t& callbacks,
                                  const FullTrackName& full_track_name,
@@ -2027,7 +2319,6 @@ class SubscribeTrackHandlerAdapter : public quicr::SubscribeTrackHandler
                                  bool publisher_initiated = false)
       : SubscribeTrackHandler(full_track_name, priority, group_order, filter, joining_fetch, publisher_initiated)
       , owner_(owner)
-      , callback_state_(owner->callback_state)
       , callbacks_(callbacks)
     {
     }
@@ -2035,10 +2326,11 @@ class SubscribeTrackHandlerAdapter : public quicr::SubscribeTrackHandler
     void StatusChanged(Status status) override
     {
         if (owner_ && callbacks_.status_changed) {
-            callback_state_->Invoke(callbacks_.status_changed,
-                                    owner_,
-                                    ToCType<quicr_subscribe_track_handler_status_t>(status),
-                                    callbacks_.user_data);
+            InvokeCallback(callback_state_,
+                           callbacks_.status_changed,
+                           owner_,
+                           ToCType<quicr_subscribe_track_handler_status_t>(status),
+                           callbacks_.user_data);
         }
     }
 
@@ -2046,7 +2338,7 @@ class SubscribeTrackHandlerAdapter : public quicr::SubscribeTrackHandler
     {
         if (owner_ && callbacks_.metrics_sampled) {
             const auto c_metrics = ToCType<quicr_subscribe_track_metrics_t>(metrics);
-            callback_state_->Invoke(callbacks_.metrics_sampled, owner_, &c_metrics, callbacks_.user_data);
+            InvokeCallback(callback_state_, callbacks_.metrics_sampled, owner_, &c_metrics, callbacks_.user_data);
         }
     }
 
@@ -2075,11 +2367,12 @@ class SubscribeTrackHandlerAdapter : public quicr::SubscribeTrackHandler
             c_properties = ToCType<quicr_stream_header_properties_t>(*properties);
         }
 
-        callback_state_->Invoke(callbacks_.object_received,
-                                std::addressof(c_headers),
-                                ToCType<quicr_byte_span_t>(data),
-                                properties.has_value() ? std::addressof(c_properties) : nullptr,
-                                callbacks_.user_data);
+        InvokeCallback(callback_state_,
+                       callbacks_.object_received,
+                       std::addressof(c_headers),
+                       ToCType<quicr_byte_span_t>(data),
+                       properties.has_value() ? std::addressof(c_properties) : nullptr,
+                       callbacks_.user_data);
     }
 
     void ObjectStatusReceived(std::uint64_t group_id,
@@ -2110,14 +2403,15 @@ class SubscribeTrackHandlerAdapter : public quicr::SubscribeTrackHandler
                 headers.immutable_extensions = c_immutable_extensions->Get();
             }
 
-            callback_state_->Invoke(callbacks_.object_status_received, &headers, callbacks_.user_data);
+            InvokeCallback(callback_state_, callbacks_.object_status_received, &headers, callbacks_.user_data);
         }
     }
 
     void SubgroupEnded(std::uint64_t group_id, std::uint64_t subgroup_id, bool reset) override
     {
         if (callbacks_.subgroup_ended) {
-            callback_state_->Invoke(callbacks_.subgroup_ended, group_id, subgroup_id, reset, callbacks_.user_data);
+            InvokeCallback(
+              callback_state_, callbacks_.subgroup_ended, group_id, subgroup_id, reset, callbacks_.user_data);
         }
     }
 
@@ -2129,21 +2423,26 @@ class SubscribeTrackHandlerAdapter : public quicr::SubscribeTrackHandler
         }
 
         if (data) {
-            callback_state_->Invoke(callbacks_.datagram_received,
-                                    ToCType<quicr_byte_span_t>(BytesSpan{ data->data(), data->size() }),
-                                    callbacks_.user_data);
+            InvokeCallback(callback_state_,
+                           callbacks_.datagram_received,
+                           ToCType<quicr_byte_span_t>(BytesSpan{ data->data(), data->size() }),
+                           callbacks_.user_data);
         }
     }
 
+    std::atomic_uint64_t& CallbackState() noexcept { return callback_state_; }
+
   private:
     quicr_subscribe_track_handler* owner_;
-    std::shared_ptr<HandlerCallbackState> callback_state_;
+    std::atomic_uint64_t callback_state_{ 0 };
     quicr_subscribe_track_handler_callbacks_t callbacks_;
 };
 
 class ForwardingSubscribeTrackHandlerAdapter : public quicr::ForwardingSubscribeTrackHandler
 {
   public:
+    using ForwardingSubscribeTrackHandler::GetSession;
+
     ForwardingSubscribeTrackHandlerAdapter(quicr_subscribe_track_handler* owner,
                                            const quicr_forwarding_subscribe_track_handler_callbacks_t& callbacks,
                                            const FullTrackName& full_track_name,
@@ -2152,7 +2451,6 @@ class ForwardingSubscribeTrackHandlerAdapter : public quicr::ForwardingSubscribe
                                            const messages::Filter& filter)
       : ForwardingSubscribeTrackHandler(full_track_name, priority, group_order, filter)
       , owner_(owner)
-      , callback_state_(owner->callback_state)
       , callbacks_(callbacks)
     {
     }
@@ -2161,10 +2459,11 @@ class ForwardingSubscribeTrackHandlerAdapter : public quicr::ForwardingSubscribe
     {
         const auto& callbacks = callbacks_.track_callbacks;
         if (owner_ && callbacks.status_changed) {
-            callback_state_->Invoke(callbacks.status_changed,
-                                    owner_,
-                                    ToCType<quicr_subscribe_track_handler_status_t>(status),
-                                    callbacks.user_data);
+            InvokeCallback(callback_state_,
+                           callbacks.status_changed,
+                           owner_,
+                           ToCType<quicr_subscribe_track_handler_status_t>(status),
+                           callbacks.user_data);
         }
     }
 
@@ -2173,7 +2472,7 @@ class ForwardingSubscribeTrackHandlerAdapter : public quicr::ForwardingSubscribe
         const auto& callbacks = callbacks_.track_callbacks;
         if (owner_ && callbacks.metrics_sampled) {
             const auto c_metrics = ToCType<quicr_subscribe_track_metrics_t>(metrics);
-            callback_state_->Invoke(callbacks.metrics_sampled, owner_, &c_metrics, callbacks.user_data);
+            InvokeCallback(callback_state_, callbacks.metrics_sampled, owner_, &c_metrics, callbacks.user_data);
         }
     }
 
@@ -2203,11 +2502,12 @@ class ForwardingSubscribeTrackHandlerAdapter : public quicr::ForwardingSubscribe
             c_properties = ToCType<quicr_stream_header_properties_t>(*properties);
         }
 
-        callback_state_->Invoke(callbacks.object_received,
-                                &c_headers,
-                                ToCType<quicr_byte_span_t>(data),
-                                properties ? &c_properties : nullptr,
-                                callbacks.user_data);
+        InvokeCallback(callback_state_,
+                       callbacks.object_received,
+                       &c_headers,
+                       ToCType<quicr_byte_span_t>(data),
+                       properties ? &c_properties : nullptr,
+                       callbacks.user_data);
     }
 
     void ObjectStatusReceived(std::uint64_t group_id,
@@ -2242,14 +2542,15 @@ class ForwardingSubscribeTrackHandlerAdapter : public quicr::ForwardingSubscribe
             headers.immutable_extensions = c_immutable_extensions->Get();
         }
 
-        callback_state_->Invoke(callbacks.object_status_received, &headers, callbacks.user_data);
+        InvokeCallback(callback_state_, callbacks.object_status_received, &headers, callbacks.user_data);
     }
 
     void SubgroupEnded(std::uint64_t group_id, std::uint64_t subgroup_id, bool reset) override
     {
         const auto& callbacks = callbacks_.track_callbacks;
         if (callbacks.subgroup_ended) {
-            callback_state_->Invoke(callbacks.subgroup_ended, group_id, subgroup_id, reset, callbacks.user_data);
+            InvokeCallback(
+              callback_state_, callbacks.subgroup_ended, group_id, subgroup_id, reset, callbacks.user_data);
         }
     }
 
@@ -2262,9 +2563,10 @@ class ForwardingSubscribeTrackHandlerAdapter : public quicr::ForwardingSubscribe
         }
 
         if (data) {
-            callback_state_->Invoke(callbacks.datagram_received,
-                                    ToCType<quicr_byte_span_t>(BytesSpan{ data->data(), data->size() }),
-                                    callbacks.user_data);
+            InvokeCallback(callback_state_,
+                           callbacks.datagram_received,
+                           ToCType<quicr_byte_span_t>(BytesSpan{ data->data(), data->size() }),
+                           callbacks.user_data);
         }
     }
 
@@ -2278,35 +2580,41 @@ class ForwardingSubscribeTrackHandlerAdapter : public quicr::ForwardingSubscribe
         }
 
         const auto c_properties = ToCType<quicr_stream_header_properties_t>(properties);
-        callback_state_->Invoke(callbacks_.subgroup_started,
-                                group_id,
-                                subgroup_id,
-                                priority.has_value(),
-                                priority.value_or(0),
-                                &c_properties,
-                                callbacks_.track_callbacks.user_data);
+        InvokeCallback(callback_state_,
+                       callbacks_.subgroup_started,
+                       group_id,
+                       subgroup_id,
+                       priority.has_value(),
+                       priority.value_or(0),
+                       &c_properties,
+                       callbacks_.track_callbacks.user_data);
     }
 
     void StreamBytesForwarded(std::uint64_t group_id, std::uint64_t subgroup_id, Bytes&& data) override
     {
         if (callbacks_.stream_bytes_forwarded) {
-            callback_state_->Invoke(callbacks_.stream_bytes_forwarded,
-                                    group_id,
-                                    subgroup_id,
-                                    ToCType<quicr_byte_span_t>(BytesSpan{ data.data(), data.size() }),
-                                    callbacks_.track_callbacks.user_data);
+            InvokeCallback(callback_state_,
+                           callbacks_.stream_bytes_forwarded,
+                           group_id,
+                           subgroup_id,
+                           ToCType<quicr_byte_span_t>(BytesSpan{ data.data(), data.size() }),
+                           callbacks_.track_callbacks.user_data);
         }
     }
 
+    std::atomic_uint64_t& CallbackState() noexcept { return callback_state_; }
+
   private:
     quicr_subscribe_track_handler* owner_;
-    std::shared_ptr<HandlerCallbackState> callback_state_;
+    std::atomic_uint64_t callback_state_{ 0 };
     quicr_forwarding_subscribe_track_handler_callbacks_t callbacks_;
 };
 
 class FetchTrackHandlerAdapter : public quicr::FetchTrackHandler
 {
   public:
+    using FetchTrackHandler::GetSession;
+
     FetchTrackHandlerAdapter(quicr_fetch_track_handler* owner,
                              const quicr_fetch_track_handler_callbacks_t& callbacks,
                              const FullTrackName& full_track_name,
@@ -2316,7 +2624,6 @@ class FetchTrackHandlerAdapter : public quicr::FetchTrackHandler
                              messages::GroupOrder group_order)
       : FetchTrackHandler(full_track_name, priority, start_location, end_location, group_order)
       , owner_(owner)
-      , callback_state_(owner->callback_state)
       , callbacks_(callbacks)
     {
     }
@@ -2324,10 +2631,11 @@ class FetchTrackHandlerAdapter : public quicr::FetchTrackHandler
     void StatusChanged(Status status) override
     {
         if (owner_ && callbacks_.status_changed) {
-            callback_state_->Invoke(callbacks_.status_changed,
-                                    owner_,
-                                    ToCType<quicr_fetch_track_handler_status_t>(status),
-                                    callbacks_.user_data);
+            InvokeCallback(callback_state_,
+                           callbacks_.status_changed,
+                           owner_,
+                           ToCType<quicr_fetch_track_handler_status_t>(status),
+                           callbacks_.user_data);
         }
     }
 
@@ -2335,7 +2643,7 @@ class FetchTrackHandlerAdapter : public quicr::FetchTrackHandler
     {
         if (owner_ && callbacks_.metrics_sampled) {
             const auto c_metrics = ToCType<quicr_subscribe_track_metrics_t>(metrics);
-            callback_state_->Invoke(callbacks_.metrics_sampled, owner_, &c_metrics, callbacks_.user_data);
+            InvokeCallback(callback_state_, callbacks_.metrics_sampled, owner_, &c_metrics, callbacks_.user_data);
         }
     }
 
@@ -2364,11 +2672,12 @@ class FetchTrackHandlerAdapter : public quicr::FetchTrackHandler
             c_properties = ToCType<quicr_stream_header_properties_t>(*properties);
         }
 
-        callback_state_->Invoke(callbacks_.object_received,
-                                &c_headers,
-                                ToCType<quicr_byte_span_t>(data),
-                                properties ? &c_properties : nullptr,
-                                callbacks_.user_data);
+        InvokeCallback(callback_state_,
+                       callbacks_.object_received,
+                       &c_headers,
+                       ToCType<quicr_byte_span_t>(data),
+                       properties ? &c_properties : nullptr,
+                       callbacks_.user_data);
     }
 
     void ObjectStatusReceived(std::uint64_t group_id,
@@ -2399,14 +2708,15 @@ class FetchTrackHandlerAdapter : public quicr::FetchTrackHandler
                 headers.immutable_extensions = c_immutable_extensions->Get();
             }
 
-            callback_state_->Invoke(callbacks_.object_status_received, &headers, callbacks_.user_data);
+            InvokeCallback(callback_state_, callbacks_.object_status_received, &headers, callbacks_.user_data);
         }
     }
 
     void SubgroupEnded(std::uint64_t group_id, std::uint64_t subgroup_id, bool reset) override
     {
         if (callbacks_.subgroup_ended) {
-            callback_state_->Invoke(callbacks_.subgroup_ended, group_id, subgroup_id, reset, callbacks_.user_data);
+            InvokeCallback(
+              callback_state_, callbacks_.subgroup_ended, group_id, subgroup_id, reset, callbacks_.user_data);
         }
     }
 
@@ -2418,27 +2728,31 @@ class FetchTrackHandlerAdapter : public quicr::FetchTrackHandler
         }
 
         if (data) {
-            callback_state_->Invoke(callbacks_.datagram_received,
-                                    ToCType<quicr_byte_span_t>(BytesSpan{ data->data(), data->size() }),
-                                    callbacks_.user_data);
+            InvokeCallback(callback_state_,
+                           callbacks_.datagram_received,
+                           ToCType<quicr_byte_span_t>(BytesSpan{ data->data(), data->size() }),
+                           callbacks_.user_data);
         }
     }
 
+    std::atomic_uint64_t& CallbackState() noexcept { return callback_state_; }
+
   private:
     quicr_fetch_track_handler* owner_;
-    std::shared_ptr<HandlerCallbackState> callback_state_;
+    std::atomic_uint64_t callback_state_{ 0 };
     quicr_fetch_track_handler_callbacks_t callbacks_;
 };
 
 class PublishNamespaceHandlerAdapter : public quicr::PublishNamespaceHandler
 {
   public:
+    using PublishNamespaceHandler::GetSession;
+
     PublishNamespaceHandlerAdapter(quicr_publish_namespace_handler* owner,
                                    const quicr_publish_namespace_handler_callbacks_t& callbacks,
                                    const TrackNamespace& prefix)
       : PublishNamespaceHandler(prefix)
       , owner_(owner)
-      , callback_state_(owner->callback_state)
       , callbacks_(callbacks)
     {
     }
@@ -2446,22 +2760,27 @@ class PublishNamespaceHandlerAdapter : public quicr::PublishNamespaceHandler
     void StatusChanged(Status status) override
     {
         if (owner_ && callbacks_.status_changed) {
-            callback_state_->Invoke(callbacks_.status_changed,
-                                    owner_,
-                                    ToCType<quicr_publish_namespace_handler_status_t>(status),
-                                    callbacks_.user_data);
+            InvokeCallback(callback_state_,
+                           callbacks_.status_changed,
+                           owner_,
+                           ToCType<quicr_publish_namespace_handler_status_t>(status),
+                           callbacks_.user_data);
         }
     }
 
+    std::atomic_uint64_t& CallbackState() noexcept { return callback_state_; }
+
   private:
     quicr_publish_namespace_handler* owner_;
-    std::shared_ptr<HandlerCallbackState> callback_state_;
+    std::atomic_uint64_t callback_state_{ 0 };
     quicr_publish_namespace_handler_callbacks_t callbacks_;
 };
 
 class SubscribeNamespaceHandlerAdapter : public quicr::SubscribeNamespaceHandler
 {
   public:
+    using SubscribeNamespaceHandler::GetSession;
+
     SubscribeNamespaceHandlerAdapter(quicr_subscribe_namespace_handler* owner,
                                      const quicr_subscribe_namespace_handler_callbacks_t& callbacks,
                                      const TrackNamespace& prefix,
@@ -2469,7 +2788,6 @@ class SubscribeNamespaceHandlerAdapter : public quicr::SubscribeNamespaceHandler
                                      const messages::Filter& filter)
       : SubscribeNamespaceHandler(prefix, mode, filter)
       , owner_(owner)
-      , callback_state_(owner->callback_state)
       , callbacks_(callbacks)
     {
     }
@@ -2477,10 +2795,11 @@ class SubscribeNamespaceHandlerAdapter : public quicr::SubscribeNamespaceHandler
     void StatusChanged(Status status) override
     {
         if (owner_ && callbacks_.status_changed) {
-            callback_state_->Invoke(callbacks_.status_changed,
-                                    owner_,
-                                    ToCType<quicr_subscribe_namespace_handler_status_t>(status),
-                                    callbacks_.user_data);
+            InvokeCallback(callback_state_,
+                           callbacks_.status_changed,
+                           owner_,
+                           ToCType<quicr_subscribe_namespace_handler_status_t>(status),
+                           callbacks_.user_data);
         }
     }
 
@@ -2488,7 +2807,8 @@ class SubscribeNamespaceHandlerAdapter : public quicr::SubscribeNamespaceHandler
     {
         if (owner_ && callbacks_.namespace_received) {
             const auto c_track_namespace = ToCType<quicr_track_namespace_t>(track_namespace);
-            callback_state_->Invoke(callbacks_.namespace_received, owner_, &c_track_namespace, callbacks_.user_data);
+            InvokeCallback(
+              callback_state_, callbacks_.namespace_received, owner_, &c_track_namespace, callbacks_.user_data);
         }
     }
 
@@ -2496,26 +2816,29 @@ class SubscribeNamespaceHandlerAdapter : public quicr::SubscribeNamespaceHandler
     {
         if (owner_ && callbacks_.namespace_done_received) {
             const auto c_track_namespace = ToCType<quicr_track_namespace_t>(track_namespace);
-            callback_state_->Invoke(
-              callbacks_.namespace_done_received, owner_, &c_track_namespace, callbacks_.user_data);
+            InvokeCallback(
+              callback_state_, callbacks_.namespace_done_received, owner_, &c_track_namespace, callbacks_.user_data);
         }
     }
 
+    std::atomic_uint64_t& CallbackState() noexcept { return callback_state_; }
+
   private:
     quicr_subscribe_namespace_handler* owner_;
-    std::shared_ptr<HandlerCallbackState> callback_state_;
+    std::atomic_uint64_t callback_state_{ 0 };
     quicr_subscribe_namespace_handler_callbacks_t callbacks_;
 };
 
 class TrackStatusHandlerAdapter : public quicr::TrackStatusHandler
 {
   public:
+    using TrackStatusHandler::GetSession;
+
     TrackStatusHandlerAdapter(quicr_track_status_track_handler* owner,
                               const quicr_track_status_handler_callbacks_t& callbacks,
                               const FullTrackName& full_track_name)
       : TrackStatusHandler(full_track_name)
       , owner_(owner)
-      , callback_state_(owner->callback_state)
       , callbacks_(callbacks)
     {
     }
@@ -2523,41 +2846,320 @@ class TrackStatusHandlerAdapter : public quicr::TrackStatusHandler
     void StatusChanged(Status status) override
     {
         if (owner_ && callbacks_.status_changed) {
-            callback_state_->Invoke(callbacks_.status_changed,
-                                    owner_,
-                                    ToCType<quicr_track_status_handler_status_t>(status),
-                                    callbacks_.user_data);
+            InvokeCallback(callback_state_,
+                           callbacks_.status_changed,
+                           owner_,
+                           ToCType<quicr_track_status_handler_status_t>(status),
+                           callbacks_.user_data);
         }
     }
 
+    std::atomic_uint64_t& CallbackState() noexcept { return callback_state_; }
+
   private:
     quicr_track_status_track_handler* owner_;
-    std::shared_ptr<HandlerCallbackState> callback_state_;
+    std::atomic_uint64_t callback_state_{ 0 };
     quicr_track_status_handler_callbacks_t callbacks_;
 };
 
 template<typename CHandler>
-quicr_status_t
-DestroyHandler(CHandler* handler)
+std::shared_ptr<Session>
+GetHandlerSession(CHandler* handler)
+{
+    return handler->impl->GetSession().lock();
+}
+
+std::shared_ptr<Session>
+GetHandlerSession(quicr_subscribe_track_handler* handler)
+{
+    if (const auto adapter = std::dynamic_pointer_cast<SubscribeTrackHandlerAdapter>(handler->impl)) {
+        return adapter->GetSession().lock();
+    }
+    if (const auto adapter = std::dynamic_pointer_cast<ForwardingSubscribeTrackHandlerAdapter>(handler->impl)) {
+        return adapter->GetSession().lock();
+    }
+    return {};
+}
+
+std::shared_ptr<Session>
+GetHandlerSession(quicr_subscribe_namespace_handler* handler)
+{
+    if (const auto adapter = std::dynamic_pointer_cast<SubscribeNamespaceHandlerAdapter>(handler->impl)) {
+        return adapter->GetSession().lock();
+    }
+    return {};
+}
+
+template<typename CHandler>
+void
+DetachHandler(CHandler* handler) noexcept
+{
+    try {
+        const auto session = GetHandlerSession(handler);
+        if (!session) {
+            return;
+        }
+
+        if constexpr (std::is_same_v<CHandler, quicr_publish_track_handler>) {
+            if (handler->bound_source_id) {
+                session->UnbindPublisherTrack(*handler->bound_source_id, handler->impl, false);
+            } else {
+                session->UnpublishTrack(handler->impl);
+            }
+        } else if constexpr (std::is_same_v<CHandler, quicr_publish_fetch_handler>) {
+            session->UnbindFetchTrack(handler->impl);
+        } else if constexpr (std::is_same_v<CHandler, quicr_subscribe_track_handler>) {
+            session->UnsubscribeTrack(handler->impl);
+        } else if constexpr (std::is_same_v<CHandler, quicr_fetch_track_handler>) {
+            session->CancelFetchTrack(handler->impl);
+        } else if constexpr (std::is_same_v<CHandler, quicr_publish_namespace_handler>) {
+            session->PublishNamespaceDone(handler->impl);
+        } else if constexpr (std::is_same_v<CHandler, quicr_subscribe_namespace_handler>) {
+            session->UnsubscribeNamespace(handler->impl);
+        } else if constexpr (std::is_same_v<CHandler, quicr_track_status_track_handler>) {
+            session->CancelTrackStatus(handler->impl);
+        }
+    } catch (...) {
+        // Destruction is final; session teardown releases any remaining native reference.
+    }
+}
+
+template<typename CHandler>
+void
+DestroyHandler(CHandler* handler) noexcept
 {
     if (!handler) {
-        return QUICR_STATUS_OK;
+        return;
     }
 
-    if (!handler->impl || !handler->callback_state || handler->impl->IsRegistered()) {
-        return QUICR_STATUS_BUSY;
-    }
-
-    if (!handler->callback_state->DisableCallbacks()) {
-        return QUICR_STATUS_BUSY;
-    }
-
+    ShutdownCallbacks(*handler->callback_state);
+    DetachHandler(handler);
     delete handler;
-    return QUICR_STATUS_OK;
 }
 
 extern "C"
 {
+    quicr_status_t quicr_reply_accept(quicr_reply_t* reply)
+    {
+        if (!reply) {
+            return QUICR_STATUS_INVALID_ARGUMENT;
+        }
+
+        if (!AcceptsEmptyResponse(reply->kind)) {
+            return QUICR_STATUS_INVALID_ARGUMENT;
+        }
+
+        if (reply->completed) {
+            return QUICR_STATUS_INVALID_ARGUMENT;
+        }
+
+        reply->completed = true;
+        reply->accepted = true;
+        return QUICR_STATUS_OK;
+    }
+
+    quicr_status_t quicr_reply_accept_publish(quicr_reply_t* reply, const quicr_publish_response_t* response)
+    {
+        if (!reply) {
+            return QUICR_STATUS_INVALID_ARGUMENT;
+        }
+
+        if (reply->kind != CReplyKind::kPublish) {
+            return QUICR_STATUS_INVALID_ARGUMENT;
+        }
+
+        if (!response) {
+            return QUICR_STATUS_INVALID_ARGUMENT;
+        }
+
+        if (reply->completed) {
+            return QUICR_STATUS_INVALID_ARGUMENT;
+        }
+
+        if (!response->impl || !response->callback_state || response->impl->IsRegistered()) {
+            return QUICR_STATUS_INVALID_ARGUMENT;
+        }
+
+        const auto session = reply->session.lock();
+        if (!session) {
+            return QUICR_STATUS_NOT_FOUND;
+        }
+
+        EnableCallbacks(*response->callback_state);
+
+        reply->completed = true;
+        reply->accepted = true;
+        reply->publish_response = response;
+        return QUICR_STATUS_OK;
+    }
+
+    quicr_status_t quicr_reply_accept_subscribe(quicr_reply_t* reply, const quicr_subscribe_response_t* response)
+    {
+        if (!reply) {
+            return QUICR_STATUS_INVALID_ARGUMENT;
+        }
+
+        if (reply->kind != CReplyKind::kSubscribe) {
+            return QUICR_STATUS_INVALID_ARGUMENT;
+        }
+
+        if (!response) {
+            return QUICR_STATUS_INVALID_ARGUMENT;
+        }
+
+        if (reply->completed) {
+            return QUICR_STATUS_INVALID_ARGUMENT;
+        }
+
+        reply->completed = true;
+        reply->accepted = true;
+        reply->subscribe_response = *response;
+        return QUICR_STATUS_OK;
+    }
+
+    quicr_status_t quicr_reply_accept_fetch(quicr_reply_t* reply, const quicr_fetch_response_t* response)
+    {
+        if (!reply) {
+            return QUICR_STATUS_INVALID_ARGUMENT;
+        }
+
+        if (reply->kind != CReplyKind::kFetch) {
+            return QUICR_STATUS_INVALID_ARGUMENT;
+        }
+
+        if (!response) {
+            return QUICR_STATUS_INVALID_ARGUMENT;
+        }
+
+        if (reply->completed) {
+            return QUICR_STATUS_INVALID_ARGUMENT;
+        }
+
+        reply->completed = true;
+        reply->accepted = true;
+        reply->fetch_response = *response;
+        return QUICR_STATUS_OK;
+    }
+
+    quicr_status_t quicr_reply_accept_track_status(quicr_reply_t* reply, const quicr_track_status_response_t* response)
+    {
+        if (!reply) {
+            return QUICR_STATUS_INVALID_ARGUMENT;
+        }
+
+        if (reply->kind != CReplyKind::kTrackStatus) {
+            return QUICR_STATUS_INVALID_ARGUMENT;
+        }
+
+        if (!response) {
+            return QUICR_STATUS_INVALID_ARGUMENT;
+        }
+
+        if (reply->completed) {
+            return QUICR_STATUS_INVALID_ARGUMENT;
+        }
+
+        reply->completed = true;
+        reply->accepted = true;
+        reply->track_status_response = *response;
+        return QUICR_STATUS_OK;
+    }
+
+    quicr_status_t quicr_reply_accept_track_namespaces(quicr_reply_t* reply,
+                                                       const quicr_track_namespace_list_t* response)
+    {
+        if (!reply) {
+            return QUICR_STATUS_INVALID_ARGUMENT;
+        }
+
+        if (reply->kind != CReplyKind::kTrackNamespaces) {
+            return QUICR_STATUS_INVALID_ARGUMENT;
+        }
+
+        if (reply->completed) {
+            return QUICR_STATUS_INVALID_ARGUMENT;
+        }
+
+        reply->completed = true;
+        reply->accepted = true;
+        reply->track_namespaces_response = response;
+        return QUICR_STATUS_OK;
+    }
+
+    quicr_status_t quicr_reply_reject(quicr_reply_t* reply,
+                                      const uint64_t error_code,
+                                      const char* reason,
+                                      const quicr_redirect_t* redirect)
+    {
+        if (!reply) {
+            return QUICR_STATUS_INVALID_ARGUMENT;
+        }
+
+        if (reply->completed) {
+            return QUICR_STATUS_INVALID_ARGUMENT;
+        }
+
+        bool valid = false;
+        bool redirect_supported = false;
+        bool is_redirect = false;
+        switch (reply->kind) {
+            case CReplyKind::kSetup:
+            case CReplyKind::kError:
+                valid = IsGenericErrorCode(error_code);
+                redirect_supported = reply->kind == CReplyKind::kError;
+                is_redirect = error_code == QUICR_ERROR_REDIRECT;
+                if (!redirect_supported) {
+                    if (is_redirect) {
+                        valid = false;
+                    }
+                }
+                break;
+            case CReplyKind::kPublish:
+                valid = error_code >= QUICR_PUBLISH_ERROR_INTERNAL_ERROR && error_code <= QUICR_PUBLISH_ERROR_REJECTED;
+                break;
+            case CReplyKind::kPublishNamespace:
+                valid = error_code >= QUICR_PUBLISH_NAMESPACE_ERROR_INTERNAL_ERROR &&
+                        error_code <= QUICR_PUBLISH_NAMESPACE_ERROR_REDIRECT;
+                redirect_supported = true;
+                is_redirect = error_code == QUICR_PUBLISH_NAMESPACE_ERROR_REDIRECT;
+                break;
+            case CReplyKind::kFetch:
+                valid = error_code >= QUICR_FETCH_ERROR_INVALID_RANGE && error_code <= QUICR_FETCH_ERROR_REDIRECT;
+                redirect_supported = true;
+                is_redirect = error_code == QUICR_FETCH_ERROR_REDIRECT;
+                break;
+            case CReplyKind::kTrackStatus:
+            case CReplyKind::kSubscribe:
+            case CReplyKind::kTrackNamespaces:
+            case CReplyKind::kRequest:
+                valid =
+                  error_code >= QUICR_REQUEST_ERROR_INTERNAL_ERROR && error_code <= QUICR_REQUEST_ERROR_GOING_AWAY;
+                redirect_supported = true;
+                is_redirect = error_code == QUICR_REQUEST_ERROR_REDIRECT;
+                break;
+        }
+
+        if (!valid) {
+            return QUICR_STATUS_INVALID_ARGUMENT;
+        }
+        if (!redirect_supported) {
+            if (redirect) {
+                return QUICR_STATUS_INVALID_ARGUMENT;
+            }
+        } else {
+            if (is_redirect != (redirect != nullptr)) {
+                return QUICR_STATUS_INVALID_ARGUMENT;
+            }
+        }
+
+        reply->completed = true;
+        reply->accepted = false;
+        reply->error_code = error_code;
+        reply->reason = reason;
+        reply->redirect = redirect;
+        return QUICR_STATUS_OK;
+    }
+
     quicr_status_t quicr_track_namespace_create(const quicr_byte_span_t* entries,
                                                 size_t count,
                                                 quicr_track_namespace_t** track_namespace)
@@ -2672,6 +3274,7 @@ extern "C"
         *config = {
             .tls_cert_filename = "",
             .tls_key_filename = "",
+            .tls_root_trust_filename = "",
             .time_queue_init_queue_size = defaults.time_queue_init_queue_size,
             .time_queue_max_duration = defaults.time_queue_max_duration,
             .time_queue_bucket_interval = defaults.time_queue_bucket_interval,
@@ -2792,6 +3395,42 @@ extern "C"
         });
     }
 
+    quicr_status_t quicr_session_send_namespace(quicr_session_t* session,
+                                                const quicr_track_namespace_t* track_namespace)
+    {
+        return SafeCall([&] {
+            if (!session || !track_namespace) {
+                return QUICR_STATUS_INVALID_ARGUMENT;
+            }
+
+            const auto session_impl = session->impl.lock();
+            if (!session_impl) {
+                return QUICR_STATUS_NOT_FOUND;
+            }
+
+            session_impl->SendNamespace(ToCppType<TrackNamespace>(*track_namespace));
+            return QUICR_STATUS_OK;
+        });
+    }
+
+    quicr_status_t quicr_session_send_namespace_done(quicr_session_t* session,
+                                                     const quicr_track_namespace_t* track_namespace)
+    {
+        return SafeCall([&] {
+            if (!session || !track_namespace) {
+                return QUICR_STATUS_INVALID_ARGUMENT;
+            }
+
+            const auto session_impl = session->impl.lock();
+            if (!session_impl) {
+                return QUICR_STATUS_NOT_FOUND;
+            }
+
+            session_impl->SendNamespaceDone(ToCppType<TrackNamespace>(*track_namespace));
+            return QUICR_STATUS_OK;
+        });
+    }
+
     /*=======================================================================*/
     // Handlers
     /*=======================================================================*/
@@ -2840,7 +3479,6 @@ extern "C"
 
             *handler = nullptr;
             auto result = std::make_unique<quicr_publish_track_handler_t>();
-            result->callback_state = std::make_shared<HandlerCallbackState>();
 
             result->impl = std::make_shared<PublishTrackHandlerAdapter>(
               result.get(),
@@ -2851,6 +3489,7 @@ extern "C"
               publish_object_priority,
               default_ttl,
               largest_location ? ToCppType<messages::Location>(*largest_location) : messages::Location{});
+            result->callback_state = &result->impl->CallbackState();
 
             *handler = result.release();
             return QUICR_STATUS_OK;
@@ -2877,9 +3516,9 @@ extern "C"
         });
     }
 
-    quicr_status_t quicr_publish_track_handler_destroy(quicr_publish_track_handler_t* handler)
+    void quicr_publish_track_handler_destroy(quicr_publish_track_handler_t* handler)
     {
-        return DestroyHandler(handler);
+        DestroyHandler(handler);
     }
 
     bool quicr_publish_track_handler_can_publish(const quicr_publish_track_handler_t* handler)
@@ -2902,6 +3541,109 @@ extern "C"
             const auto cpp_status = handler->impl->GetStatus();
             *status = ToCType<quicr_publish_track_handler_status_t>(cpp_status);
 
+            return QUICR_STATUS_OK;
+        });
+    }
+
+    quicr_status_t quicr_publish_track_handler_get_publisher_priority(const quicr_publish_track_handler_t* handler,
+                                                                      uint8_t* priority)
+    {
+        return SafeCall([&] {
+            if (!handler || !handler->impl || !priority) {
+                return QUICR_STATUS_INVALID_ARGUMENT;
+            }
+
+            *priority = handler->impl->GetPublisherPriority();
+            return QUICR_STATUS_OK;
+        });
+    }
+
+    quicr_status_t quicr_publish_track_handler_set_publisher_priority(quicr_publish_track_handler_t* handler,
+                                                                      uint8_t priority)
+    {
+        return SafeCall([&] {
+            if (!handler || !handler->impl) {
+                return QUICR_STATUS_INVALID_ARGUMENT;
+            }
+
+            handler->impl->SetPublisherPriority(priority);
+            return QUICR_STATUS_OK;
+        });
+    }
+
+    quicr_status_t quicr_publish_track_handler_get_publish_object_priority(const quicr_publish_track_handler_t* handler,
+                                                                           uint8_t* priority)
+    {
+        return SafeCall([&] {
+            if (!handler || !handler->impl || !priority) {
+                return QUICR_STATUS_INVALID_ARGUMENT;
+            }
+
+            *priority = handler->impl->GetPublishObjectPriority();
+            return QUICR_STATUS_OK;
+        });
+    }
+
+    quicr_status_t quicr_publish_track_handler_set_publish_object_priority(quicr_publish_track_handler_t* handler,
+                                                                           uint8_t priority)
+    {
+        return SafeCall([&] {
+            if (!handler || !handler->impl) {
+                return QUICR_STATUS_INVALID_ARGUMENT;
+            }
+
+            handler->impl->SetPublishObjectPriority(priority);
+            return QUICR_STATUS_OK;
+        });
+    }
+
+    quicr_status_t quicr_publish_track_handler_get_default_ttl(const quicr_publish_track_handler_t* handler,
+                                                               uint32_t* ttl)
+    {
+        return SafeCall([&] {
+            if (!handler || !handler->impl || !ttl) {
+                return QUICR_STATUS_INVALID_ARGUMENT;
+            }
+
+            *ttl = handler->impl->GetDefaultTTL();
+            return QUICR_STATUS_OK;
+        });
+    }
+
+    quicr_status_t quicr_publish_track_handler_set_default_ttl(quicr_publish_track_handler_t* handler, uint32_t ttl)
+    {
+        return SafeCall([&] {
+            if (!handler || !handler->impl) {
+                return QUICR_STATUS_INVALID_ARGUMENT;
+            }
+
+            handler->impl->SetDefaultTTL(ttl);
+            return QUICR_STATUS_OK;
+        });
+    }
+
+    quicr_status_t quicr_publish_track_handler_get_default_track_mode(const quicr_publish_track_handler_t* handler,
+                                                                      quicr_track_mode_t* track_mode)
+    {
+        return SafeCall([&] {
+            if (!handler || !handler->impl || !track_mode) {
+                return QUICR_STATUS_INVALID_ARGUMENT;
+            }
+
+            *track_mode = ToCType<quicr_track_mode_t>(handler->impl->GetDefaultTrackMode());
+            return QUICR_STATUS_OK;
+        });
+    }
+
+    quicr_status_t quicr_publish_track_handler_set_default_track_mode(quicr_publish_track_handler_t* handler,
+                                                                      quicr_track_mode_t track_mode)
+    {
+        return SafeCall([&] {
+            if (!handler || !handler->impl) {
+                return QUICR_STATUS_INVALID_ARGUMENT;
+            }
+
+            handler->impl->SetDefaultTrackMode(ToCppType<TrackMode>(track_mode));
             return QUICR_STATUS_OK;
         });
     }
@@ -2959,6 +3701,76 @@ extern "C"
         });
     }
 
+    quicr_status_t quicr_session_bind_publish_track_handler(quicr_session_t* session,
+                                                            uint64_t src_id,
+                                                            uint64_t request_id,
+                                                            quicr_publish_track_handler_t* handler,
+                                                            bool ephemeral)
+    {
+        return SafeCall([&] {
+            if (!session || !handler || !handler->impl || !handler->callback_state) {
+                return QUICR_STATUS_INVALID_ARGUMENT;
+            }
+
+            const auto session_impl = session->impl.lock();
+            if (!session_impl) {
+                return QUICR_STATUS_NOT_FOUND;
+            }
+
+            if (handler->impl->IsRegistered()) {
+                return QUICR_STATUS_INVALID_ARGUMENT;
+            }
+            handler->bound_source_id.reset();
+
+            EnableCallbacks(*handler->callback_state);
+            try {
+                session_impl->BindPublisherTrack(src_id, request_id, handler->impl, ephemeral);
+            } catch (...) {
+                if (!handler->impl->IsRegistered()) {
+                    DisableCallbacks(*handler->callback_state);
+                }
+                throw;
+            }
+            handler->bound_source_id = src_id;
+
+            return QUICR_STATUS_OK;
+        });
+    }
+
+    quicr_status_t quicr_session_unbind_publish_track_handler(quicr_session_t* session,
+                                                              uint64_t src_id,
+                                                              quicr_publish_track_handler_t* handler,
+                                                              bool send_publish_done)
+    {
+        return SafeCall([&] {
+            if (!session || !handler || !handler->impl || !handler->callback_state || !handler->impl->IsRegistered()) {
+                return QUICR_STATUS_INVALID_ARGUMENT;
+            }
+
+            const auto session_impl = session->impl.lock();
+            if (!session_impl) {
+                return QUICR_STATUS_NOT_FOUND;
+            }
+            if (GetHandlerSession(handler) != session_impl || handler->bound_source_id != src_id) {
+                return QUICR_STATUS_INVALID_ARGUMENT;
+            }
+
+            try {
+                session_impl->UnbindPublisherTrack(src_id, handler->impl, send_publish_done);
+            } catch (...) {
+                if (!handler->impl->IsRegistered()) {
+                    handler->bound_source_id.reset();
+                    DisableCallbacks(*handler->callback_state);
+                }
+                throw;
+            }
+            handler->bound_source_id.reset();
+            DisableCallbacks(*handler->callback_state);
+
+            return QUICR_STATUS_OK;
+        });
+    }
+
     quicr_status_t quicr_publish_fetch_handler_create(const quicr_publish_fetch_handler_callbacks_t* callbacks,
                                                       const quicr_full_track_name_t* ftn,
                                                       uint8_t priority,
@@ -2974,7 +3786,6 @@ extern "C"
 
             *handler = nullptr;
             auto result = std::make_unique<quicr_publish_fetch_handler_t>();
-            result->callback_state = std::make_shared<HandlerCallbackState>();
             result->impl = std::make_shared<PublishFetchHandlerAdapter>(
               result.get(),
               callbacks ? *callbacks : quicr_publish_fetch_handler_callbacks_t{},
@@ -2983,15 +3794,16 @@ extern "C"
               request_id,
               ToCppType<messages::GroupOrder>(group_order),
               default_ttl);
+            result->callback_state = &result->impl->CallbackState();
 
             *handler = result.release();
             return QUICR_STATUS_OK;
         });
     }
 
-    quicr_status_t quicr_publish_fetch_handler_destroy(quicr_publish_fetch_handler_t* handler)
+    void quicr_publish_fetch_handler_destroy(quicr_publish_fetch_handler_t* handler)
     {
-        return DestroyHandler(handler);
+        DestroyHandler(handler);
     }
 
     bool quicr_publish_fetch_handler_can_publish(const quicr_publish_fetch_handler_t* handler)
@@ -3033,7 +3845,7 @@ extern "C"
     }
 
     quicr_status_t quicr_session_bind_publish_fetch_handler(quicr_session_t* session,
-                                                            const quicr_publish_fetch_handler_t* handler)
+                                                            quicr_publish_fetch_handler_t* handler)
     {
         return SafeCall([&] {
             if (!session || !handler || !handler->impl || !handler->callback_state) {
@@ -3045,19 +3857,23 @@ extern "C"
                 return QUICR_STATUS_NOT_FOUND;
             }
 
-            handler->callback_state->EnableCallbacks();
+            if (handler->impl->IsRegistered()) {
+                return QUICR_STATUS_INVALID_ARGUMENT;
+            }
+
+            EnableCallbacks(*handler->callback_state);
             try {
                 session_impl->BindFetchTrack(handler->impl);
             } catch (...) {
                 if (!handler->impl->IsRegistered()) {
-                    handler->callback_state->DisableCallbacks();
+                    DisableCallbacks(*handler->callback_state);
                 }
                 throw;
             }
 
             if (handler->impl->GetStatus() != PublishFetchHandler::Status::kOk) {
                 session_impl->UnbindFetchTrack(handler->impl);
-                handler->callback_state->DisableCallbacks();
+                DisableCallbacks(*handler->callback_state);
                 return QUICR_STATUS_INVALID_ARGUMENT;
             }
 
@@ -3066,7 +3882,7 @@ extern "C"
     }
 
     quicr_status_t quicr_session_unbind_publish_fetch_handler(quicr_session_t* session,
-                                                              const quicr_publish_fetch_handler_t* handler)
+                                                              quicr_publish_fetch_handler_t* handler)
     {
         return SafeCall([&] {
             if (!session || !handler || !handler->impl || !handler->callback_state || !handler->impl->IsRegistered()) {
@@ -3077,9 +3893,19 @@ extern "C"
             if (!session_impl) {
                 return QUICR_STATUS_NOT_FOUND;
             }
+            if (GetHandlerSession(handler) != session_impl) {
+                return QUICR_STATUS_INVALID_ARGUMENT;
+            }
 
-            session_impl->UnbindFetchTrack(handler->impl);
-            handler->callback_state->DisableCallbacks();
+            try {
+                session_impl->UnbindFetchTrack(handler->impl);
+            } catch (...) {
+                if (!handler->impl->IsRegistered()) {
+                    DisableCallbacks(*handler->callback_state);
+                }
+                throw;
+            }
+            DisableCallbacks(*handler->callback_state);
             return QUICR_STATUS_OK;
         });
     }
@@ -3117,8 +3943,7 @@ extern "C"
 
             *handler = nullptr;
             auto result = std::make_unique<quicr_subscribe_track_handler>();
-            result->callback_state = std::make_shared<HandlerCallbackState>();
-            result->impl = std::make_shared<SubscribeTrackHandlerAdapter>(
+            auto adapter = std::make_shared<SubscribeTrackHandlerAdapter>(
               result.get(),
               callbacks ? *callbacks : quicr_subscribe_track_handler_callbacks_t{},
               ToCppType<FullTrackName>(*ftn),
@@ -3127,6 +3952,8 @@ extern "C"
                 ? std::nullopt
                 : std::make_optional(ToCppType<messages::GroupOrder>(group_order)),
               filter ? ToCppType<messages::Filter>(*filter) : messages::Filter{});
+            result->callback_state = &adapter->CallbackState();
+            result->impl = std::move(adapter);
 
             *handler = result.release();
             return QUICR_STATUS_OK;
@@ -3148,8 +3975,7 @@ extern "C"
 
             *handler = nullptr;
             auto result = std::make_unique<quicr_subscribe_track_handler>();
-            result->callback_state = std::make_shared<HandlerCallbackState>();
-            result->impl = std::make_shared<ForwardingSubscribeTrackHandlerAdapter>(
+            auto adapter = std::make_shared<ForwardingSubscribeTrackHandlerAdapter>(
               result.get(),
               callbacks ? *callbacks : quicr_forwarding_subscribe_track_handler_callbacks_t{},
               ToCppType<FullTrackName>(*ftn),
@@ -3158,15 +3984,17 @@ extern "C"
                 ? std::nullopt
                 : std::make_optional(ToCppType<messages::GroupOrder>(group_order)),
               filter ? ToCppType<messages::Filter>(*filter) : messages::Filter{});
+            result->callback_state = &adapter->CallbackState();
+            result->impl = std::move(adapter);
 
             *handler = result.release();
             return QUICR_STATUS_OK;
         });
     }
 
-    quicr_status_t quicr_subscribe_track_handler_destroy(quicr_subscribe_track_handler_t* handler)
+    void quicr_subscribe_track_handler_destroy(quicr_subscribe_track_handler_t* handler)
     {
-        return DestroyHandler(handler);
+        DestroyHandler(handler);
     }
 
     quicr_status_t quicr_subscribe_track_handler_get_status(const quicr_subscribe_track_handler_t* handler,
@@ -3182,6 +4010,32 @@ extern "C"
         });
     }
 
+    quicr_status_t quicr_subscribe_track_handler_get_subscriber_priority(const quicr_subscribe_track_handler_t* handler,
+                                                                         uint8_t* priority)
+    {
+        return SafeCall([&] {
+            if (!handler || !handler->impl || !priority) {
+                return QUICR_STATUS_INVALID_ARGUMENT;
+            }
+
+            *priority = handler->impl->GetSubscriberPriority();
+            return QUICR_STATUS_OK;
+        });
+    }
+
+    quicr_status_t quicr_subscribe_track_handler_set_subscriber_priority(quicr_subscribe_track_handler_t* handler,
+                                                                         uint8_t priority)
+    {
+        return SafeCall([&] {
+            if (!handler || !handler->impl) {
+                return QUICR_STATUS_INVALID_ARGUMENT;
+            }
+
+            handler->impl->SetSubscriberPriority(priority);
+            return QUICR_STATUS_OK;
+        });
+    }
+
     quicr_status_t quicr_subscribe_track_handler_pause(quicr_subscribe_track_handler_t* handler)
     {
         return SafeCall([&] {
@@ -3189,9 +4043,11 @@ extern "C"
                 return QUICR_STATUS_INVALID_ARGUMENT;
             }
 
-            handler->impl->Pause();
+            if (!handler->impl->IsRegistered()) {
+                return QUICR_STATUS_NOT_APPLIED;
+            }
 
-            return QUICR_STATUS_OK;
+            return handler->impl->Pause() ? QUICR_STATUS_OK : QUICR_STATUS_NOT_APPLIED;
         });
     }
 
@@ -3202,9 +4058,11 @@ extern "C"
                 return QUICR_STATUS_INVALID_ARGUMENT;
             }
 
-            handler->impl->Resume();
+            if (!handler->impl->IsRegistered()) {
+                return QUICR_STATUS_NOT_APPLIED;
+            }
 
-            return QUICR_STATUS_OK;
+            return handler->impl->Resume() ? QUICR_STATUS_OK : QUICR_STATUS_NOT_APPLIED;
         });
     }
 
@@ -3216,9 +4074,11 @@ extern "C"
                 return QUICR_STATUS_INVALID_ARGUMENT;
             }
 
-            handler->impl->RequestNewGroup(group_id);
+            if (!handler->impl->IsRegistered()) {
+                return QUICR_STATUS_NOT_APPLIED;
+            }
 
-            return QUICR_STATUS_OK;
+            return handler->impl->RequestNewGroup(group_id) ? QUICR_STATUS_OK : QUICR_STATUS_NOT_APPLIED;
         });
     }
 
@@ -3269,7 +4129,6 @@ extern "C"
 
             *handler = nullptr;
             auto result = std::make_unique<quicr_fetch_track_handler>();
-            result->callback_state = std::make_shared<HandlerCallbackState>();
             result->impl = std::make_shared<FetchTrackHandlerAdapter>(
               result.get(),
               callbacks ? *callbacks : quicr_fetch_track_handler_callbacks_t{},
@@ -3278,15 +4137,16 @@ extern "C"
               ToCppType<messages::Location>(*start_location),
               ToCppType<messages::FetchEndLocation>(*end_location),
               ToCppType<messages::GroupOrder>(group_order));
+            result->callback_state = &result->impl->CallbackState();
 
             *handler = result.release();
             return QUICR_STATUS_OK;
         });
     }
 
-    quicr_status_t quicr_fetch_track_handler_destroy(quicr_fetch_track_handler_t* handler)
+    void quicr_fetch_track_handler_destroy(quicr_fetch_track_handler_t* handler)
     {
-        return DestroyHandler(handler);
+        DestroyHandler(handler);
     }
 
     quicr_status_t quicr_fetch_track_handler_get_status(const quicr_fetch_track_handler_t* handler,
@@ -3302,6 +4162,32 @@ extern "C"
         });
     }
 
+    quicr_status_t quicr_fetch_track_handler_get_subscriber_priority(const quicr_fetch_track_handler_t* handler,
+                                                                     uint8_t* priority)
+    {
+        return SafeCall([&] {
+            if (!handler || !handler->impl || !priority) {
+                return QUICR_STATUS_INVALID_ARGUMENT;
+            }
+
+            *priority = handler->impl->GetSubscriberPriority();
+            return QUICR_STATUS_OK;
+        });
+    }
+
+    quicr_status_t quicr_fetch_track_handler_set_subscriber_priority(quicr_fetch_track_handler_t* handler,
+                                                                     uint8_t priority)
+    {
+        return SafeCall([&] {
+            if (!handler || !handler->impl) {
+                return QUICR_STATUS_INVALID_ARGUMENT;
+            }
+
+            handler->impl->SetSubscriberPriority(priority);
+            return QUICR_STATUS_OK;
+        });
+    }
+
     quicr_status_t quicr_fetch_track_handler_pause(quicr_fetch_track_handler_t* handler)
     {
         return SafeCall([&] {
@@ -3309,9 +4195,11 @@ extern "C"
                 return QUICR_STATUS_INVALID_ARGUMENT;
             }
 
-            handler->impl->Pause();
+            if (!handler->impl->IsRegistered()) {
+                return QUICR_STATUS_NOT_APPLIED;
+            }
 
-            return QUICR_STATUS_OK;
+            return handler->impl->Pause() ? QUICR_STATUS_OK : QUICR_STATUS_NOT_APPLIED;
         });
     }
 
@@ -3322,9 +4210,11 @@ extern "C"
                 return QUICR_STATUS_INVALID_ARGUMENT;
             }
 
-            handler->impl->Resume();
+            if (!handler->impl->IsRegistered()) {
+                return QUICR_STATUS_NOT_APPLIED;
+            }
 
-            return QUICR_STATUS_OK;
+            return handler->impl->Resume() ? QUICR_STATUS_OK : QUICR_STATUS_NOT_APPLIED;
         });
     }
 
@@ -3335,9 +4225,11 @@ extern "C"
                 return QUICR_STATUS_INVALID_ARGUMENT;
             }
 
-            handler->impl->RequestNewGroup(group_id);
+            if (!handler->impl->IsRegistered()) {
+                return QUICR_STATUS_NOT_APPLIED;
+            }
 
-            return QUICR_STATUS_OK;
+            return handler->impl->RequestNewGroup(group_id) ? QUICR_STATUS_OK : QUICR_STATUS_NOT_APPLIED;
         });
     }
 
@@ -3366,20 +4258,20 @@ extern "C"
 
             *handler = nullptr;
             auto result = std::make_unique<quicr_publish_namespace_handler>();
-            result->callback_state = std::make_shared<HandlerCallbackState>();
             result->impl = std::make_shared<PublishNamespaceHandlerAdapter>(
               result.get(),
               callbacks ? *callbacks : quicr_publish_namespace_handler_callbacks_t{},
               ToCppType<TrackNamespace>(*prefix));
+            result->callback_state = &result->impl->CallbackState();
 
             *handler = result.release();
             return QUICR_STATUS_OK;
         });
     }
 
-    quicr_status_t quicr_publish_namespace_handler_destroy(quicr_publish_namespace_handler_t* handler)
+    void quicr_publish_namespace_handler_destroy(quicr_publish_namespace_handler_t* handler)
     {
-        return DestroyHandler(handler);
+        DestroyHandler(handler);
     }
 
     quicr_status_t quicr_publish_namespace_handler_get_status(const quicr_publish_namespace_handler_t* handler,
@@ -3391,48 +4283,6 @@ extern "C"
             }
 
             *status = ToCType<quicr_publish_namespace_handler_status_t>(handler->impl->GetStatus());
-            return QUICR_STATUS_OK;
-        });
-    }
-
-    quicr_status_t quicr_publish_namespace_handler_get_error(const quicr_publish_namespace_handler_t* handler,
-                                                             quicr_error_code_t* code,
-                                                             char* reason,
-                                                             size_t* reason_size)
-    {
-        return SafeCall([&]() -> quicr_status_t {
-            if (!handler || !handler->impl) {
-                return QUICR_STATUS_INVALID_ARGUMENT;
-            }
-
-            return CopyHandlerError(handler->impl->GetError(), code, reason, reason_size);
-        });
-    }
-
-    quicr_status_t quicr_publish_namespace_handler_publish_track(quicr_publish_namespace_handler_t* handler,
-                                                                 const quicr_publish_track_handler_t* track_handler)
-    {
-        return SafeCall([&] {
-            if (!handler || !handler->impl || !track_handler || !track_handler->impl) {
-                return QUICR_STATUS_INVALID_ARGUMENT;
-            }
-
-            handler->impl->PublishTrack(track_handler->impl);
-
-            return QUICR_STATUS_OK;
-        });
-    }
-
-    quicr_status_t quicr_publish_namespace_handler_unpublish_track(quicr_publish_namespace_handler_t* handler,
-                                                                   const quicr_publish_track_handler_t* track_handler)
-    {
-        return SafeCall([&] {
-            if (!handler || !handler->impl || !track_handler || !track_handler->impl) {
-                return QUICR_STATUS_INVALID_ARGUMENT;
-            }
-
-            handler->impl->UnPublishTrack(track_handler->impl);
-
             return QUICR_STATUS_OK;
         });
     }
@@ -3451,22 +4301,23 @@ extern "C"
 
             *handler = nullptr;
             auto result = std::make_unique<quicr_subscribe_namespace_handler>();
-            result->callback_state = std::make_shared<HandlerCallbackState>();
-            result->impl = std::make_shared<SubscribeNamespaceHandlerAdapter>(
+            auto adapter = std::make_shared<SubscribeNamespaceHandlerAdapter>(
               result.get(),
               callbacks ? *callbacks : quicr_subscribe_namespace_handler_callbacks_t{},
               ToCppType<TrackNamespace>(*prefix),
               ToCppType<SubscribeNamespaceHandler::Mode>(mode),
               filter ? ToCppType<messages::Filter>(*filter) : messages::Filter{});
+            result->callback_state = &adapter->CallbackState();
+            result->impl = std::move(adapter);
 
             *handler = result.release();
             return QUICR_STATUS_OK;
         });
     }
 
-    quicr_status_t quicr_subscribe_namespace_handler_destroy(quicr_subscribe_namespace_handler_t* handler)
+    void quicr_subscribe_namespace_handler_destroy(quicr_subscribe_namespace_handler_t* handler)
     {
-        return DestroyHandler(handler);
+        DestroyHandler(handler);
     }
 
     quicr_status_t quicr_subscribe_namespace_handler_get_status(const quicr_subscribe_namespace_handler_t* handler,
@@ -3482,20 +4333,6 @@ extern "C"
         });
     }
 
-    quicr_status_t quicr_subscribe_namespace_handler_get_error(const quicr_subscribe_namespace_handler_t* handler,
-                                                               quicr_error_code_t* code,
-                                                               char* reason,
-                                                               size_t* reason_size)
-    {
-        return SafeCall([&]() -> quicr_status_t {
-            if (!handler || !handler->impl) {
-                return QUICR_STATUS_INVALID_ARGUMENT;
-            }
-
-            return CopyHandlerError(handler->impl->GetError(), code, reason, reason_size);
-        });
-    }
-
     quicr_status_t quicr_track_status_handler_create(const quicr_track_status_handler_callbacks_t* callbacks,
                                                      const quicr_full_track_name_t* ftn,
                                                      quicr_track_status_track_handler_t** handler)
@@ -3507,20 +4344,20 @@ extern "C"
 
             *handler = nullptr;
             auto result = std::make_unique<quicr_track_status_track_handler>();
-            result->callback_state = std::make_shared<HandlerCallbackState>();
             result->impl = std::make_shared<TrackStatusHandlerAdapter>(
               result.get(),
               callbacks ? *callbacks : quicr_track_status_handler_callbacks_t{},
               ToCppType<FullTrackName>(*ftn));
+            result->callback_state = &result->impl->CallbackState();
 
             *handler = result.release();
             return QUICR_STATUS_OK;
         });
     }
 
-    quicr_status_t quicr_track_status_handler_destroy(quicr_track_status_track_handler_t* handler)
+    void quicr_track_status_handler_destroy(quicr_track_status_track_handler_t* handler)
     {
-        return DestroyHandler(handler);
+        DestroyHandler(handler);
     }
 
     quicr_status_t quicr_track_status_handler_get_status(const quicr_track_status_track_handler_t* handler,
@@ -3710,38 +4547,25 @@ extern "C"
         });
     }
 
-    quicr_status_t quicr_publish_attributes_expires(const quicr_publish_attributes_t* attributes,
-                                                    bool* has_expires,
-                                                    uint64_t* expires)
+    bool quicr_publish_attributes_expires(const quicr_publish_attributes_t* attributes, uint64_t* expires)
     {
-        return SafeCall([&] {
-            if (!attributes || !has_expires || !expires) {
-                return QUICR_STATUS_INVALID_ARGUMENT;
-            }
+        if (!attributes || !expires || !attributes->impl.expires) {
+            return false;
+        }
 
-            *has_expires = attributes->impl.expires.has_value();
-            *expires = attributes->impl.expires.value_or(0);
-
-            return QUICR_STATUS_OK;
-        });
+        *expires = *attributes->impl.expires;
+        return true;
     }
 
-    quicr_status_t quicr_publish_attributes_largest_object(const quicr_publish_attributes_t* attributes,
-                                                           bool* has_largest_object,
-                                                           quicr_location_t* largest_object)
+    bool quicr_publish_attributes_largest_object(const quicr_publish_attributes_t* attributes,
+                                                 quicr_location_t* largest_object)
     {
-        return SafeCall([&] {
-            if (!attributes || !has_largest_object || !largest_object) {
-                return QUICR_STATUS_INVALID_ARGUMENT;
-            }
+        if (!attributes || !largest_object || !attributes->impl.largest_object) {
+            return false;
+        }
 
-            *has_largest_object = attributes->impl.largest_object.has_value();
-            *largest_object = attributes->impl.largest_object
-                                ? ToCType<quicr_location_t>(*attributes->impl.largest_object)
-                                : quicr_location_t{};
-
-            return QUICR_STATUS_OK;
-        });
+        *largest_object = ToCType<quicr_location_t>(*attributes->impl.largest_object);
+        return true;
     }
 
     bool quicr_publish_attributes_forward(const quicr_publish_attributes_t* attributes)
@@ -3779,36 +4603,26 @@ extern "C"
         return attributes ? &attributes->track_extensions : nullptr;
     }
 
-    quicr_status_t quicr_publish_attributes_max_cache_duration(const quicr_publish_attributes_t* attributes,
-                                                               bool* has_max_cache_duration,
-                                                               uint64_t* max_cache_duration)
+    bool quicr_publish_attributes_max_cache_duration(const quicr_publish_attributes_t* attributes,
+                                                     uint64_t* max_cache_duration)
     {
-        return SafeCall([&] {
-            if (!attributes || !has_max_cache_duration || !max_cache_duration) {
-                return QUICR_STATUS_INVALID_ARGUMENT;
-            }
+        if (!attributes || !max_cache_duration || !attributes->impl.max_cache_duration) {
+            return false;
+        }
 
-            *has_max_cache_duration = attributes->impl.max_cache_duration.has_value();
-            *max_cache_duration = attributes->impl.max_cache_duration.value_or(0);
-
-            return QUICR_STATUS_OK;
-        });
+        *max_cache_duration = *attributes->impl.max_cache_duration;
+        return true;
     }
 
-    quicr_status_t quicr_publish_attributes_delivery_timeout(const quicr_publish_attributes_t* attributes,
-                                                             bool* has_delivery_timeout,
-                                                             uint64_t* delivery_timeout)
+    bool quicr_publish_attributes_delivery_timeout(const quicr_publish_attributes_t* attributes,
+                                                   uint64_t* delivery_timeout)
     {
-        return SafeCall([&] {
-            if (!attributes || !has_delivery_timeout || !delivery_timeout) {
-                return QUICR_STATUS_INVALID_ARGUMENT;
-            }
+        if (!attributes || !delivery_timeout || !attributes->impl.delivery_timeout) {
+            return false;
+        }
 
-            *has_delivery_timeout = attributes->impl.delivery_timeout.has_value();
-            *delivery_timeout = attributes->impl.delivery_timeout.value_or(0);
-
-            return QUICR_STATUS_OK;
-        });
+        *delivery_timeout = *attributes->impl.delivery_timeout;
+        return true;
     }
 
     uint8_t quicr_subscribe_attributes_priority(const quicr_subscribe_attributes_t* attributes)
@@ -3816,21 +4630,15 @@ extern "C"
         return attributes ? attributes->impl.priority : 0;
     }
 
-    quicr_status_t quicr_subscribe_attributes_group_order(const quicr_subscribe_attributes_t* attributes,
-                                                          bool* has_group_order,
-                                                          quicr_group_order_t* group_order)
+    bool quicr_subscribe_attributes_group_order(const quicr_subscribe_attributes_t* attributes,
+                                                quicr_group_order_t* group_order)
     {
-        return SafeCall([&] {
-            if (!attributes || !has_group_order || !group_order) {
-                return QUICR_STATUS_INVALID_ARGUMENT;
-            }
+        if (!attributes || !group_order || !attributes->impl.group_order) {
+            return false;
+        }
 
-            *has_group_order = attributes->impl.group_order.has_value();
-            *group_order = attributes->impl.group_order ? ToCType<quicr_group_order_t>(*attributes->impl.group_order)
-                                                        : QUICR_GROUP_ORDER_ASCENDING;
-
-            return QUICR_STATUS_OK;
-        });
+        *group_order = ToCType<quicr_group_order_t>(*attributes->impl.group_order);
+        return true;
     }
 
     quicr_status_t quicr_subscribe_attributes_publisher_group_order(const quicr_subscribe_attributes_t* attributes,
@@ -3857,25 +4665,33 @@ extern "C"
         return attributes ? static_cast<uint64_t>(attributes->impl.expires.count()) : 0;
     }
 
+    quicr_status_t quicr_subscribe_attributes_filter(const quicr_subscribe_attributes_t* attributes,
+                                                     quicr_filter_t* filter)
+    {
+        return SafeCall([&] {
+            if (!attributes || !filter) {
+                return QUICR_STATUS_INVALID_ARGUMENT;
+            }
+
+            *filter = ToCType<quicr_filter_t>(attributes->impl.filter);
+            return QUICR_STATUS_OK;
+        });
+    }
+
     bool quicr_subscribe_attributes_forward(const quicr_subscribe_attributes_t* attributes)
     {
         return attributes && attributes->impl.forward != 0;
     }
 
-    quicr_status_t quicr_subscribe_attributes_new_group_request_id(const quicr_subscribe_attributes_t* attributes,
-                                                                   bool* has_new_group_request_id,
-                                                                   uint64_t* new_group_request_id)
+    bool quicr_subscribe_attributes_new_group_request_id(const quicr_subscribe_attributes_t* attributes,
+                                                         uint64_t* new_group_request_id)
     {
-        return SafeCall([&] {
-            if (!attributes || !has_new_group_request_id || !new_group_request_id) {
-                return QUICR_STATUS_INVALID_ARGUMENT;
-            }
+        if (!attributes || !new_group_request_id || !attributes->impl.new_group_request_id) {
+            return false;
+        }
 
-            *has_new_group_request_id = attributes->impl.new_group_request_id.has_value();
-            *new_group_request_id = attributes->impl.new_group_request_id.value_or(0);
-
-            return QUICR_STATUS_OK;
-        });
+        *new_group_request_id = *attributes->impl.new_group_request_id;
+        return true;
     }
 
     bool quicr_subscribe_attributes_is_publisher_initiated(const quicr_subscribe_attributes_t* attributes)
@@ -3898,16 +4714,44 @@ extern "C"
         return attributes ? attributes->impl.request_id : 0;
     }
 
+    quicr_status_t quicr_subscribe_namespace_attributes_filter_type(
+      const quicr_subscribe_namespace_attributes_t* attributes,
+      quicr_filter_type_t* filter_type)
+    {
+        return SafeCall([&] {
+            if (!attributes || !filter_type) {
+                return QUICR_STATUS_INVALID_ARGUMENT;
+            }
+
+            *filter_type = ToCType<quicr_filter_type_t>(attributes->impl.filter_type);
+            return QUICR_STATUS_OK;
+        });
+    }
+
+    quicr_status_t quicr_subscribe_namespace_attributes_filter(const quicr_subscribe_namespace_attributes_t* attributes,
+                                                               quicr_filter_t* filter)
+    {
+        return SafeCall([&] {
+            if (!attributes || !filter) {
+                return QUICR_STATUS_INVALID_ARGUMENT;
+            }
+
+            *filter = ToCType<quicr_filter_t>(attributes->impl.filter);
+            return QUICR_STATUS_OK;
+        });
+    }
+
     quicr_status_t quicr_publish_response_create(quicr_subscribe_track_handler_t* handler,
                                                  quicr_publish_response_t** response)
     {
         return SafeCall([&] {
-            if (!handler || !handler->impl || !response) {
+            if (!handler || !handler->impl || !handler->callback_state || !response) {
                 return QUICR_STATUS_INVALID_ARGUMENT;
             }
 
             *response = nullptr;
             auto result = std::make_unique<quicr_publish_response_t>();
+            result->callback_state = handler->callback_state;
             result->impl = handler->impl;
             *response = result.release();
 
@@ -4008,10 +4852,11 @@ extern "C"
 
 namespace {
     template<typename CHandler>
-    quicr_status_t AddHandler(quicr_session_manager_t* manager, quicr_session_t* session, const CHandler* handler)
+    quicr_status_t AddHandler(quicr_session_manager_t* manager, quicr_session_t* session, CHandler* handler)
     {
         return SafeCall([&] {
-            if (!manager || !manager->impl || !session || !handler || !handler->impl || !handler->callback_state) {
+            if (!manager || !manager->impl || !session || session->owner != manager || !handler || !handler->impl ||
+                !handler->callback_state) {
                 return QUICR_STATUS_INVALID_ARGUMENT;
             }
 
@@ -4020,12 +4865,19 @@ namespace {
                 return QUICR_STATUS_INVALID_ARGUMENT;
             }
 
-            handler->callback_state->EnableCallbacks();
+            if (handler->impl->IsRegistered()) {
+                return QUICR_STATUS_INVALID_ARGUMENT;
+            }
+            if constexpr (std::is_same_v<CHandler, quicr_publish_track_handler>) {
+                handler->bound_source_id.reset();
+            }
+
+            EnableCallbacks(*handler->callback_state);
             try {
                 manager->impl->AddHandler(session_impl, handler->impl);
             } catch (...) {
                 if (!handler->impl->IsRegistered()) {
-                    handler->callback_state->DisableCallbacks();
+                    DisableCallbacks(*handler->callback_state);
                 }
                 throw;
             }
@@ -4035,10 +4887,11 @@ namespace {
     }
 
     template<typename CHandler>
-    quicr_status_t RemoveHandler(quicr_session_manager_t* manager, quicr_session_t* session, const CHandler* handler)
+    quicr_status_t RemoveHandler(quicr_session_manager_t* manager, quicr_session_t* session, CHandler* handler)
     {
         return SafeCall([&] {
-            if (!manager || !manager->impl || !session || !handler || !handler->impl || !handler->callback_state) {
+            if (!manager || !manager->impl || !session || session->owner != manager || !handler || !handler->impl ||
+                !handler->callback_state) {
                 return QUICR_STATUS_INVALID_ARGUMENT;
             }
 
@@ -4046,9 +4899,31 @@ namespace {
             if (!session_impl) {
                 return QUICR_STATUS_INVALID_ARGUMENT;
             }
+            if (GetHandlerSession(handler) != session_impl) {
+                return QUICR_STATUS_INVALID_ARGUMENT;
+            }
 
-            manager->impl->RemoveHandler(session_impl, handler->impl);
-            handler->callback_state->DisableCallbacks();
+            try {
+                if constexpr (std::is_same_v<CHandler, quicr_publish_track_handler>) {
+                    session_impl->UnpublishTrack(handler->impl);
+                } else if constexpr (std::is_same_v<CHandler, quicr_subscribe_track_handler>) {
+                    session_impl->UnsubscribeTrack(handler->impl);
+                } else if constexpr (std::is_same_v<CHandler, quicr_fetch_track_handler>) {
+                    session_impl->CancelFetchTrack(handler->impl);
+                } else if constexpr (std::is_same_v<CHandler, quicr_publish_namespace_handler>) {
+                    session_impl->PublishNamespaceDone(handler->impl);
+                } else if constexpr (std::is_same_v<CHandler, quicr_subscribe_namespace_handler>) {
+                    session_impl->UnsubscribeNamespace(handler->impl);
+                } else if constexpr (std::is_same_v<CHandler, quicr_track_status_track_handler>) {
+                    session_impl->CancelTrackStatus(handler->impl);
+                }
+            } catch (...) {
+                if (!handler->impl->IsRegistered()) {
+                    DisableCallbacks(*handler->callback_state);
+                }
+                throw;
+            }
+            DisableCallbacks(*handler->callback_state);
 
             return QUICR_STATUS_OK;
         });
@@ -4129,6 +5004,7 @@ quicr_session_manager_add_client(quicr_session_manager_t* manager,
 
         *session = nullptr;
         auto handle = std::make_unique<quicr_session_t>();
+        handle->owner = manager;
         auto adapter = std::make_shared<ClientCallbacksAdapter>(
           handle.get(), callbacks ? *callbacks : quicr_session_client_callbacks_t{});
         auto cpp_session = manager->impl->AddTransport(ToCppType<ClientConfig>(*config), std::move(adapter)).lock();
@@ -4163,7 +5039,7 @@ quicr_session_manager_add_server(quicr_session_manager_t* manager,
 quicr_status_t
 quicr_session_manager_add_publish_track_handler(quicr_session_manager_t* manager,
                                                 quicr_session_t* session,
-                                                const quicr_publish_track_handler_t* handler)
+                                                quicr_publish_track_handler_t* handler)
 {
     return AddHandler(manager, session, handler);
 }
@@ -4171,7 +5047,7 @@ quicr_session_manager_add_publish_track_handler(quicr_session_manager_t* manager
 quicr_status_t
 quicr_session_manager_remove_publish_track_handler(quicr_session_manager_t* manager,
                                                    quicr_session_t* session,
-                                                   const quicr_publish_track_handler_t* handler)
+                                                   quicr_publish_track_handler_t* handler)
 {
     return RemoveHandler(manager, session, handler);
 }
@@ -4179,7 +5055,7 @@ quicr_session_manager_remove_publish_track_handler(quicr_session_manager_t* mana
 quicr_status_t
 quicr_session_manager_add_subscribe_track_handler(quicr_session_manager_t* manager,
                                                   quicr_session_t* session,
-                                                  const quicr_subscribe_track_handler_t* handler)
+                                                  quicr_subscribe_track_handler_t* handler)
 {
     return AddHandler(manager, session, handler);
 }
@@ -4187,7 +5063,7 @@ quicr_session_manager_add_subscribe_track_handler(quicr_session_manager_t* manag
 quicr_status_t
 quicr_session_manager_remove_subscribe_track_handler(quicr_session_manager_t* manager,
                                                      quicr_session_t* session,
-                                                     const quicr_subscribe_track_handler_t* handler)
+                                                     quicr_subscribe_track_handler_t* handler)
 {
     return RemoveHandler(manager, session, handler);
 }
@@ -4195,7 +5071,7 @@ quicr_session_manager_remove_subscribe_track_handler(quicr_session_manager_t* ma
 quicr_status_t
 quicr_session_manager_add_fetch_track_handler(quicr_session_manager_t* manager,
                                               quicr_session_t* session,
-                                              const quicr_fetch_track_handler_t* handler)
+                                              quicr_fetch_track_handler_t* handler)
 {
     return AddHandler(manager, session, handler);
 }
@@ -4203,7 +5079,7 @@ quicr_session_manager_add_fetch_track_handler(quicr_session_manager_t* manager,
 quicr_status_t
 quicr_session_manager_remove_fetch_track_handler(quicr_session_manager_t* manager,
                                                  quicr_session_t* session,
-                                                 const quicr_fetch_track_handler_t* handler)
+                                                 quicr_fetch_track_handler_t* handler)
 {
     return RemoveHandler(manager, session, handler);
 }
@@ -4211,7 +5087,7 @@ quicr_session_manager_remove_fetch_track_handler(quicr_session_manager_t* manage
 quicr_status_t
 quicr_session_manager_add_publish_namespace_handler(quicr_session_manager_t* manager,
                                                     quicr_session_t* session,
-                                                    const quicr_publish_namespace_handler_t* handler)
+                                                    quicr_publish_namespace_handler_t* handler)
 {
     return AddHandler(manager, session, handler);
 }
@@ -4219,7 +5095,7 @@ quicr_session_manager_add_publish_namespace_handler(quicr_session_manager_t* man
 quicr_status_t
 quicr_session_manager_remove_publish_namespace_handler(quicr_session_manager_t* manager,
                                                        quicr_session_t* session,
-                                                       const quicr_publish_namespace_handler_t* handler)
+                                                       quicr_publish_namespace_handler_t* handler)
 {
     return RemoveHandler(manager, session, handler);
 }
@@ -4227,7 +5103,7 @@ quicr_session_manager_remove_publish_namespace_handler(quicr_session_manager_t* 
 quicr_status_t
 quicr_session_manager_add_subscribe_namespace_handler(quicr_session_manager_t* manager,
                                                       quicr_session_t* session,
-                                                      const quicr_subscribe_namespace_handler_t* handler)
+                                                      quicr_subscribe_namespace_handler_t* handler)
 {
     return AddHandler(manager, session, handler);
 }
@@ -4235,7 +5111,7 @@ quicr_session_manager_add_subscribe_namespace_handler(quicr_session_manager_t* m
 quicr_status_t
 quicr_session_manager_remove_subscribe_namespace_handler(quicr_session_manager_t* manager,
                                                          quicr_session_t* session,
-                                                         const quicr_subscribe_namespace_handler_t* handler)
+                                                         quicr_subscribe_namespace_handler_t* handler)
 {
     return RemoveHandler(manager, session, handler);
 }
@@ -4243,7 +5119,7 @@ quicr_session_manager_remove_subscribe_namespace_handler(quicr_session_manager_t
 quicr_status_t
 quicr_session_manager_add_track_status_track_handler(quicr_session_manager_t* manager,
                                                      quicr_session_t* session,
-                                                     const quicr_track_status_track_handler_t* handler)
+                                                     quicr_track_status_track_handler_t* handler)
 {
     return AddHandler(manager, session, handler);
 }
@@ -4251,7 +5127,7 @@ quicr_session_manager_add_track_status_track_handler(quicr_session_manager_t* ma
 quicr_status_t
 quicr_session_manager_remove_track_status_track_handler(quicr_session_manager_t* manager,
                                                         quicr_session_t* session,
-                                                        const quicr_track_status_track_handler_t* handler)
+                                                        quicr_track_status_track_handler_t* handler)
 {
     return RemoveHandler(manager, session, handler);
 }

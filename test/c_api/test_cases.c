@@ -155,6 +155,7 @@ CheckTransportDefaults(const quicr_transport_config_t* config)
 {
     QUICR_C_TEST_CHECK(EmptyString(config->tls_cert_filename));
     QUICR_C_TEST_CHECK(EmptyString(config->tls_key_filename));
+    QUICR_C_TEST_CHECK(EmptyString(config->tls_root_trust_filename));
     QUICR_C_TEST_CHECK(config->time_queue_init_queue_size == 1000);
     QUICR_C_TEST_CHECK(config->time_queue_max_duration == 2000);
     QUICR_C_TEST_CHECK(config->time_queue_bucket_interval == 500);
@@ -181,6 +182,9 @@ CheckTransportDefaults(const quicr_transport_config_t* config)
 quicr_c_test_result_t
 quicr_c_test_initializers(void)
 {
+    QUICR_C_TEST_CHECK(QUICR_REQUEST_ERROR_GOING_AWAY == 15);
+    QUICR_C_TEST_CHECK(QUICR_ERROR_GOING_AWAY == 0x6);
+
     quicr_transport_config_t transport;
     Poison(&transport, sizeof(transport));
     quicr_transport_config_init(&transport);
@@ -264,6 +268,36 @@ quicr_c_test_initializers(void)
 }
 
 quicr_c_test_result_t
+quicr_c_test_optional_attribute_getters(void)
+{
+    uint64_t scalar = UINT64_MAX;
+    quicr_location_t location = { UINT64_MAX, UINT64_MAX };
+    quicr_group_order_t group_order = QUICR_GROUP_ORDER_UNSPECIFIED;
+
+    QUICR_C_TEST_CHECK(!quicr_publish_attributes_expires(NULL, &scalar));
+    QUICR_C_TEST_CHECK(scalar == UINT64_MAX);
+    QUICR_C_TEST_CHECK(!quicr_publish_attributes_largest_object(NULL, &location));
+    QUICR_C_TEST_CHECK(location.group == UINT64_MAX && location.object == UINT64_MAX);
+    QUICR_C_TEST_CHECK(!quicr_publish_attributes_max_cache_duration(NULL, &scalar));
+    QUICR_C_TEST_CHECK(scalar == UINT64_MAX);
+    QUICR_C_TEST_CHECK(!quicr_publish_attributes_delivery_timeout(NULL, &scalar));
+    QUICR_C_TEST_CHECK(scalar == UINT64_MAX);
+    QUICR_C_TEST_CHECK(!quicr_subscribe_attributes_group_order(NULL, &group_order));
+    QUICR_C_TEST_CHECK(group_order == QUICR_GROUP_ORDER_UNSPECIFIED);
+    QUICR_C_TEST_CHECK(!quicr_subscribe_attributes_new_group_request_id(NULL, &scalar));
+    QUICR_C_TEST_CHECK(scalar == UINT64_MAX);
+
+    QUICR_C_TEST_CHECK(!quicr_publish_attributes_expires(NULL, NULL));
+    QUICR_C_TEST_CHECK(!quicr_publish_attributes_largest_object(NULL, NULL));
+    QUICR_C_TEST_CHECK(!quicr_publish_attributes_max_cache_duration(NULL, NULL));
+    QUICR_C_TEST_CHECK(!quicr_publish_attributes_delivery_timeout(NULL, NULL));
+    QUICR_C_TEST_CHECK(!quicr_subscribe_attributes_group_order(NULL, NULL));
+    QUICR_C_TEST_CHECK(!quicr_subscribe_attributes_new_group_request_id(NULL, NULL));
+
+    return QUICR_C_TEST_SUCCESS;
+}
+
+quicr_c_test_result_t
 quicr_c_test_responses(void)
 {
     quicr_track_namespace_t* track_namespace = NULL;
@@ -271,6 +305,15 @@ quicr_c_test_responses(void)
     quicr_subscribe_track_handler_t* handler = NULL;
     quicr_publish_response_t* response = NULL;
     const uint8_t track_name[] = { 'r' };
+
+    QUICR_C_TEST_CHECK(quicr_reply_accept(NULL) == QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_reply_accept_publish(NULL, NULL) == QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_reply_accept_subscribe(NULL, NULL) == QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_reply_accept_fetch(NULL, NULL) == QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_reply_accept_track_status(NULL, NULL) == QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_reply_accept_track_namespaces(NULL, NULL) == QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_reply_reject(NULL, QUICR_ERROR_INTERNAL_ERROR, NULL, NULL) ==
+                       QUICR_STATUS_INVALID_ARGUMENT);
 
     QUICR_C_TEST_CHECK(quicr_track_namespace_create(NULL, 0, &track_namespace) == QUICR_STATUS_OK);
     QUICR_C_TEST_CHECK(
@@ -301,8 +344,6 @@ quicr_c_test_responses(void)
     };
     QUICR_C_TEST_CHECK(quicr_publish_response_set_filter(response, &filter) == QUICR_STATUS_OK);
 
-    QUICR_C_TEST_CHECK(quicr_subscribe_track_handler_destroy(handler) == QUICR_STATUS_OK);
-    handler = NULL;
     QUICR_C_TEST_CHECK(quicr_publish_response_set_forward(response, false) == QUICR_STATUS_OK);
 
     QUICR_C_TEST_CHECK(quicr_publish_response_set_subscriber_priority(NULL, 0) == QUICR_STATUS_INVALID_ARGUMENT);
@@ -315,28 +356,15 @@ quicr_c_test_responses(void)
     QUICR_C_TEST_CHECK(quicr_publish_response_set_object_delivery_timeout(response, UINT64_MAX) ==
                        QUICR_STATUS_INVALID_ARGUMENT);
 
-    const quicr_redirect_t redirect = {
-        .connect_uri = "moq://redirect.example:443/relay",
-        .track_namespace = track_namespace,
-        .track_name = NULL,
-    };
-    const quicr_publish_namespace_reply_t redirect_reply = {
-        .result = QUICR_REPLY_RESULT_REJECT,
-        .error = {
-          .code = QUICR_PUBLISH_NAMESPACE_ERROR_REDIRECT,
-          .reason = "use another relay",
-          .redirect = &redirect,
-        },
-    };
-    QUICR_C_TEST_CHECK(redirect_reply.error.redirect->track_namespace == track_namespace);
-
+    QUICR_C_TEST_CHECK(quicr_publish_response_create(NULL, &response) == QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_publish_response_create(handler, NULL) == QUICR_STATUS_INVALID_ARGUMENT);
+    quicr_subscribe_track_handler_destroy(handler);
+    handler = NULL;
+    QUICR_C_TEST_CHECK(quicr_publish_response_set_forward(response, true) == QUICR_STATUS_OK);
     quicr_publish_response_destroy(response);
     quicr_publish_response_destroy(NULL);
     quicr_full_track_name_destroy(full_track_name);
     quicr_track_namespace_destroy(track_namespace);
-
-    QUICR_C_TEST_CHECK(quicr_publish_response_create(NULL, &response) == QUICR_STATUS_INVALID_ARGUMENT);
-    QUICR_C_TEST_CHECK(quicr_publish_response_create(handler, NULL) == QUICR_STATUS_INVALID_ARGUMENT);
     return QUICR_C_TEST_SUCCESS;
 }
 
@@ -400,13 +428,61 @@ quicr_c_test_handlers(void)
                        QUICR_STATUS_INVALID_ARGUMENT);
     QUICR_C_TEST_CHECK(quicr_publish_track_handler_set_auth_tokens(publish, NULL, 0) == QUICR_STATUS_OK);
 
+    uint8_t priority = 0;
+    uint32_t ttl = 0;
+    quicr_track_mode_t track_mode = QUICR_TRACK_MODE_DATAGRAM;
+    QUICR_C_TEST_CHECK(quicr_publish_track_handler_get_publisher_priority(publish, &priority) == QUICR_STATUS_OK);
+    QUICR_C_TEST_CHECK(priority == 1);
+    QUICR_C_TEST_CHECK(quicr_publish_track_handler_set_publisher_priority(publish, 3) == QUICR_STATUS_OK);
+    QUICR_C_TEST_CHECK(quicr_publish_track_handler_get_publisher_priority(publish, &priority) == QUICR_STATUS_OK);
+    QUICR_C_TEST_CHECK(priority == 3);
+    QUICR_C_TEST_CHECK(quicr_publish_track_handler_get_publish_object_priority(publish, &priority) == QUICR_STATUS_OK);
+    QUICR_C_TEST_CHECK(priority == 2);
+    QUICR_C_TEST_CHECK(quicr_publish_track_handler_set_publish_object_priority(publish, 4) == QUICR_STATUS_OK);
+    QUICR_C_TEST_CHECK(quicr_publish_track_handler_get_publish_object_priority(publish, &priority) == QUICR_STATUS_OK);
+    QUICR_C_TEST_CHECK(priority == 4);
+    QUICR_C_TEST_CHECK(quicr_publish_track_handler_get_default_ttl(publish, &ttl) == QUICR_STATUS_OK);
+    QUICR_C_TEST_CHECK(ttl == 1000);
+    QUICR_C_TEST_CHECK(quicr_publish_track_handler_set_default_ttl(publish, 2000) == QUICR_STATUS_OK);
+    QUICR_C_TEST_CHECK(quicr_publish_track_handler_get_default_ttl(publish, &ttl) == QUICR_STATUS_OK);
+    QUICR_C_TEST_CHECK(ttl == 2000);
+    QUICR_C_TEST_CHECK(quicr_publish_track_handler_get_default_track_mode(publish, &track_mode) == QUICR_STATUS_OK);
+    QUICR_C_TEST_CHECK(track_mode == QUICR_TRACK_MODE_STREAM);
+    QUICR_C_TEST_CHECK(quicr_publish_track_handler_set_default_track_mode(publish, QUICR_TRACK_MODE_DATAGRAM) ==
+                       QUICR_STATUS_OK);
+    QUICR_C_TEST_CHECK(quicr_publish_track_handler_get_default_track_mode(publish, &track_mode) == QUICR_STATUS_OK);
+    QUICR_C_TEST_CHECK(track_mode == QUICR_TRACK_MODE_DATAGRAM);
+
+    QUICR_C_TEST_CHECK(quicr_publish_track_handler_get_publisher_priority(NULL, &priority) ==
+                       QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_publish_track_handler_get_publisher_priority(publish, NULL) ==
+                       QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_publish_track_handler_set_publisher_priority(NULL, 0) == QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_publish_track_handler_get_publish_object_priority(NULL, &priority) ==
+                       QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_publish_track_handler_get_publish_object_priority(publish, NULL) ==
+                       QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_publish_track_handler_set_publish_object_priority(NULL, 0) ==
+                       QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_publish_track_handler_get_default_ttl(NULL, &ttl) == QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_publish_track_handler_get_default_ttl(publish, NULL) == QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_publish_track_handler_set_default_ttl(NULL, 0) == QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_publish_track_handler_get_default_track_mode(NULL, &track_mode) ==
+                       QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_publish_track_handler_get_default_track_mode(publish, NULL) ==
+                       QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_publish_track_handler_set_default_track_mode(NULL, QUICR_TRACK_MODE_STREAM) ==
+                       QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_publish_track_handler_set_default_track_mode(publish, UINT8_MAX) ==
+                       QUICR_STATUS_INVALID_ARGUMENT);
+
     quicr_object_headers_t headers;
     quicr_object_headers_init(&headers);
     quicr_publish_object_status_t object_status = QUICR_PUBLISH_OBJECT_STATUS_OK;
     QUICR_C_TEST_CHECK(quicr_publish_track_handler_publish_object(
                          publish, &headers, (quicr_byte_span_t){ 0 }, NULL, &object_status) == QUICR_STATUS_OK);
     QUICR_C_TEST_CHECK(object_status != QUICR_PUBLISH_OBJECT_STATUS_OK);
-    QUICR_C_TEST_CHECK(quicr_publish_track_handler_destroy(publish) == QUICR_STATUS_OK);
+    quicr_publish_track_handler_destroy(publish);
 
     quicr_publish_fetch_handler_t* publish_fetch = NULL;
     QUICR_C_TEST_CHECK(quicr_publish_fetch_handler_create(
@@ -415,7 +491,7 @@ quicr_c_test_handlers(void)
     quicr_publish_fetch_handler_status_t publish_fetch_status;
     QUICR_C_TEST_CHECK(quicr_publish_fetch_handler_get_status(publish_fetch, &publish_fetch_status) == QUICR_STATUS_OK);
     QUICR_C_TEST_CHECK(!quicr_publish_fetch_handler_can_publish(publish_fetch));
-    QUICR_C_TEST_CHECK(quicr_publish_fetch_handler_destroy(publish_fetch) == QUICR_STATUS_OK);
+    quicr_publish_fetch_handler_destroy(publish_fetch);
 
     quicr_subscribe_track_handler_t* subscribe = NULL;
     QUICR_C_TEST_CHECK(quicr_subscribe_track_handler_create(
@@ -423,13 +499,29 @@ quicr_c_test_handlers(void)
                        QUICR_STATUS_OK);
     quicr_subscribe_track_handler_status_t subscribe_status;
     QUICR_C_TEST_CHECK(quicr_subscribe_track_handler_get_status(subscribe, &subscribe_status) == QUICR_STATUS_OK);
-    QUICR_C_TEST_CHECK(quicr_subscribe_track_handler_destroy(subscribe) == QUICR_STATUS_OK);
+    QUICR_C_TEST_CHECK(quicr_subscribe_track_handler_get_subscriber_priority(subscribe, &priority) == QUICR_STATUS_OK);
+    QUICR_C_TEST_CHECK(priority == 1);
+    QUICR_C_TEST_CHECK(quicr_subscribe_track_handler_set_subscriber_priority(subscribe, 2) == QUICR_STATUS_OK);
+    QUICR_C_TEST_CHECK(quicr_subscribe_track_handler_get_subscriber_priority(subscribe, &priority) == QUICR_STATUS_OK);
+    QUICR_C_TEST_CHECK(priority == 2);
+    QUICR_C_TEST_CHECK(quicr_subscribe_track_handler_get_subscriber_priority(NULL, &priority) ==
+                       QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_subscribe_track_handler_get_subscriber_priority(subscribe, NULL) ==
+                       QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_subscribe_track_handler_set_subscriber_priority(NULL, 0) == QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_subscribe_track_handler_pause(subscribe) == QUICR_STATUS_NOT_APPLIED);
+    QUICR_C_TEST_CHECK(quicr_subscribe_track_handler_resume(subscribe) == QUICR_STATUS_NOT_APPLIED);
+    QUICR_C_TEST_CHECK(quicr_subscribe_track_handler_request_new_group(subscribe, 0) == QUICR_STATUS_NOT_APPLIED);
+    QUICR_C_TEST_CHECK(quicr_subscribe_track_handler_pause(NULL) == QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_subscribe_track_handler_resume(NULL) == QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_subscribe_track_handler_request_new_group(NULL, 0) == QUICR_STATUS_INVALID_ARGUMENT);
+    quicr_subscribe_track_handler_destroy(subscribe);
 
     quicr_subscribe_track_handler_t* forwarding = NULL;
     QUICR_C_TEST_CHECK(quicr_forwarding_subscribe_track_handler_create(
                          NULL, names.full_track_name, 1, QUICR_GROUP_ORDER_UNSPECIFIED, NULL, &forwarding) ==
                        QUICR_STATUS_OK);
-    QUICR_C_TEST_CHECK(quicr_subscribe_track_handler_destroy(forwarding) == QUICR_STATUS_OK);
+    quicr_subscribe_track_handler_destroy(forwarding);
 
     const quicr_location_t start = { .group = 0, .object = 0 };
     const quicr_fetch_end_location_t end = { .group = 1, .has_object = true, .object = 2 };
@@ -439,7 +531,22 @@ quicr_c_test_handlers(void)
                        QUICR_STATUS_OK);
     quicr_fetch_track_handler_status_t fetch_status;
     QUICR_C_TEST_CHECK(quicr_fetch_track_handler_get_status(fetch, &fetch_status) == QUICR_STATUS_OK);
-    QUICR_C_TEST_CHECK(quicr_fetch_track_handler_destroy(fetch) == QUICR_STATUS_OK);
+    QUICR_C_TEST_CHECK(quicr_fetch_track_handler_get_subscriber_priority(fetch, &priority) == QUICR_STATUS_OK);
+    QUICR_C_TEST_CHECK(priority == 1);
+    QUICR_C_TEST_CHECK(quicr_fetch_track_handler_set_subscriber_priority(fetch, 2) == QUICR_STATUS_OK);
+    QUICR_C_TEST_CHECK(quicr_fetch_track_handler_get_subscriber_priority(fetch, &priority) == QUICR_STATUS_OK);
+    QUICR_C_TEST_CHECK(priority == 2);
+    QUICR_C_TEST_CHECK(quicr_fetch_track_handler_get_subscriber_priority(NULL, &priority) ==
+                       QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_fetch_track_handler_get_subscriber_priority(fetch, NULL) == QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_fetch_track_handler_set_subscriber_priority(NULL, 0) == QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_fetch_track_handler_pause(fetch) == QUICR_STATUS_NOT_APPLIED);
+    QUICR_C_TEST_CHECK(quicr_fetch_track_handler_resume(fetch) == QUICR_STATUS_NOT_APPLIED);
+    QUICR_C_TEST_CHECK(quicr_fetch_track_handler_request_new_group(fetch, 0) == QUICR_STATUS_NOT_APPLIED);
+    QUICR_C_TEST_CHECK(quicr_fetch_track_handler_pause(NULL) == QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_fetch_track_handler_resume(NULL) == QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_fetch_track_handler_request_new_group(NULL, 0) == QUICR_STATUS_INVALID_ARGUMENT);
+    quicr_fetch_track_handler_destroy(fetch);
 
     quicr_publish_namespace_handler_t* publish_namespace = NULL;
     QUICR_C_TEST_CHECK(quicr_publish_namespace_handler_create(NULL, names.track_namespace, &publish_namespace) ==
@@ -447,11 +554,7 @@ quicr_c_test_handlers(void)
     quicr_publish_namespace_handler_status_t publish_namespace_status;
     QUICR_C_TEST_CHECK(quicr_publish_namespace_handler_get_status(publish_namespace, &publish_namespace_status) ==
                        QUICR_STATUS_OK);
-    quicr_error_code_t error_code = 0;
-    size_t reason_size = 0;
-    QUICR_C_TEST_CHECK(quicr_publish_namespace_handler_get_error(publish_namespace, &error_code, NULL, &reason_size) ==
-                       QUICR_STATUS_NOT_FOUND);
-    QUICR_C_TEST_CHECK(quicr_publish_namespace_handler_destroy(publish_namespace) == QUICR_STATUS_OK);
+    quicr_publish_namespace_handler_destroy(publish_namespace);
 
     quicr_subscribe_namespace_handler_t* subscribe_namespace = NULL;
     QUICR_C_TEST_CHECK(
@@ -461,9 +564,7 @@ quicr_c_test_handlers(void)
     quicr_subscribe_namespace_handler_status_t subscribe_namespace_status;
     QUICR_C_TEST_CHECK(quicr_subscribe_namespace_handler_get_status(subscribe_namespace, &subscribe_namespace_status) ==
                        QUICR_STATUS_OK);
-    QUICR_C_TEST_CHECK(quicr_subscribe_namespace_handler_get_error(
-                         subscribe_namespace, &error_code, NULL, &reason_size) == QUICR_STATUS_NOT_FOUND);
-    QUICR_C_TEST_CHECK(quicr_subscribe_namespace_handler_destroy(subscribe_namespace) == QUICR_STATUS_OK);
+    quicr_subscribe_namespace_handler_destroy(subscribe_namespace);
 
     quicr_track_status_track_handler_t* track_status = NULL;
     QUICR_C_TEST_CHECK(quicr_track_status_handler_create(NULL, names.full_track_name, &track_status) ==
@@ -475,17 +576,19 @@ quicr_c_test_handlers(void)
     QUICR_C_TEST_CHECK(quicr_track_status_handler_get_response(track_status, &has_response, &response, NULL) ==
                        QUICR_STATUS_OK);
     QUICR_C_TEST_CHECK(!has_response);
+    quicr_error_code_t error_code = 0;
+    size_t reason_size = 0;
     QUICR_C_TEST_CHECK(quicr_track_status_handler_get_error(track_status, &error_code, NULL, &reason_size) ==
                        QUICR_STATUS_NOT_FOUND);
-    QUICR_C_TEST_CHECK(quicr_track_status_handler_destroy(track_status) == QUICR_STATUS_OK);
+    quicr_track_status_handler_destroy(track_status);
 
-    QUICR_C_TEST_CHECK(quicr_publish_track_handler_destroy(NULL) == QUICR_STATUS_OK);
-    QUICR_C_TEST_CHECK(quicr_publish_fetch_handler_destroy(NULL) == QUICR_STATUS_OK);
-    QUICR_C_TEST_CHECK(quicr_subscribe_track_handler_destroy(NULL) == QUICR_STATUS_OK);
-    QUICR_C_TEST_CHECK(quicr_fetch_track_handler_destroy(NULL) == QUICR_STATUS_OK);
-    QUICR_C_TEST_CHECK(quicr_publish_namespace_handler_destroy(NULL) == QUICR_STATUS_OK);
-    QUICR_C_TEST_CHECK(quicr_subscribe_namespace_handler_destroy(NULL) == QUICR_STATUS_OK);
-    QUICR_C_TEST_CHECK(quicr_track_status_handler_destroy(NULL) == QUICR_STATUS_OK);
+    quicr_publish_track_handler_destroy(NULL);
+    quicr_publish_fetch_handler_destroy(NULL);
+    quicr_subscribe_track_handler_destroy(NULL);
+    quicr_fetch_track_handler_destroy(NULL);
+    quicr_publish_namespace_handler_destroy(NULL);
+    quicr_subscribe_namespace_handler_destroy(NULL);
+    quicr_track_status_handler_destroy(NULL);
 
     DestroyTestNames(&names);
     return QUICR_C_TEST_SUCCESS;
@@ -552,14 +655,48 @@ quicr_c_test_generic_handlers(void)
     QUICR_C_TEST_CHECK(quicr_session_manager_add_handler(NULL, NULL, subscribe_namespace) ==
                        QUICR_STATUS_INVALID_ARGUMENT);
     QUICR_C_TEST_CHECK(quicr_session_manager_add_handler(NULL, NULL, track_status) == QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_session_manager_remove_publish_track_handler(NULL, NULL, publish) ==
+                       QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_session_manager_remove_subscribe_track_handler(NULL, NULL, subscribe) ==
+                       QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_session_manager_remove_fetch_track_handler(NULL, NULL, fetch) ==
+                       QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_session_manager_remove_publish_namespace_handler(NULL, NULL, publish_namespace) ==
+                       QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_session_manager_remove_subscribe_namespace_handler(NULL, NULL, subscribe_namespace) ==
+                       QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_session_manager_remove_track_status_track_handler(NULL, NULL, track_status) ==
+                       QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_session_bind_publish_track_handler(NULL, 1U, 2U, publish, false) ==
+                       QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_session_unbind_publish_track_handler(NULL, 1U, publish, false) ==
+                       QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_session_bind_publish_fetch_handler(NULL, publish_fetch) == QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_session_unbind_publish_fetch_handler(NULL, publish_fetch) ==
+                       QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_session_send_namespace(NULL, names.track_namespace) == QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_session_send_namespace_done(NULL, names.track_namespace) == QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_publish_track_handler_end_all_subgroups(publish, true) == QUICR_STATUS_OK);
+    QUICR_C_TEST_CHECK(quicr_fetch_track_handler_support_new_group_request(fetch, true) == QUICR_STATUS_OK);
+    QUICR_C_TEST_CHECK(quicr_session_goaway_publish_track_handler(NULL, NULL, 0, publish) ==
+                       QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_session_goaway_subscribe_track_handler(NULL, NULL, 0, subscribe) ==
+                       QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_session_goaway_fetch_track_handler(NULL, NULL, 0, fetch) == QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_session_goaway_publish_namespace_handler(NULL, NULL, 0, publish_namespace) ==
+                       QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_session_goaway_subscribe_namespace_handler(NULL, NULL, 0, subscribe_namespace) ==
+                       QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_session_goaway_track_status_handler(NULL, NULL, 0, track_status) ==
+                       QUICR_STATUS_INVALID_ARGUMENT);
 
-    QUICR_C_TEST_CHECK(quicr_track_handler_destroy(publish) == QUICR_STATUS_OK);
-    QUICR_C_TEST_CHECK(quicr_track_handler_destroy(publish_fetch) == QUICR_STATUS_OK);
-    QUICR_C_TEST_CHECK(quicr_track_handler_destroy(subscribe) == QUICR_STATUS_OK);
-    QUICR_C_TEST_CHECK(quicr_track_handler_destroy(fetch) == QUICR_STATUS_OK);
-    QUICR_C_TEST_CHECK(quicr_track_handler_destroy(publish_namespace) == QUICR_STATUS_OK);
-    QUICR_C_TEST_CHECK(quicr_track_handler_destroy(subscribe_namespace) == QUICR_STATUS_OK);
-    QUICR_C_TEST_CHECK(quicr_track_handler_destroy(track_status) == QUICR_STATUS_OK);
+    quicr_track_handler_destroy(publish);
+    quicr_track_handler_destroy(publish_fetch);
+    quicr_track_handler_destroy(subscribe);
+    quicr_track_handler_destroy(fetch);
+    quicr_track_handler_destroy(publish_namespace);
+    quicr_track_handler_destroy(subscribe_namespace);
+    quicr_track_handler_destroy(track_status);
 
     DestroyTestNames(&names);
     return QUICR_C_TEST_SUCCESS;

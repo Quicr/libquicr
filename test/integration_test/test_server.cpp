@@ -4,7 +4,6 @@
 #include "test_server.h"
 
 #include "quicr/handlers/publish_fetch_handler.h"
-#include "quicr/handlers/publish_namespace_handler.h"
 #include "quicr/handlers/track_handler.h"
 #include "quicr/session.h"
 
@@ -80,8 +79,9 @@ TestServer::PublishReceived(const std::shared_ptr<quicr::Session>& session,
     const auto track_alias = th.track_fullname_hash;
 
     // Is anyone interested in this prefix?
-    for (const auto& [_, ns_handler] : namespace_subscribers_) {
-        if (ns_handler->GetFullTrackName().name_space.HasSamePrefix(publish_attributes.track_full_name.name_space)) {
+    for (const auto& [prefix, weak_session] : namespace_subscribers_) {
+        if (const auto subscriber = weak_session.lock();
+            subscriber && prefix.HasSamePrefix(publish_attributes.track_full_name.name_space)) {
             const auto delivery_timeout = publish_attributes.delivery_timeout.value_or(0ull);
             auto handler = std::make_shared<TestPublishTrackHandler>(publish_attributes.track_full_name,
                                                                      quicr::TrackMode::kStream,
@@ -89,7 +89,7 @@ TestServer::PublishReceived(const std::shared_ptr<quicr::Session>& session,
                                                                      publish_attributes.publisher_priority,
                                                                      delivery_timeout,
                                                                      shared_from_this());
-            ns_handler->PublishTrack(handler);
+            subscriber->PublishTrack(handler);
         }
     }
 
@@ -104,7 +104,6 @@ TestServer::PublishReceived(const std::shared_ptr<quicr::Session>& session,
         auto& pub_handler = sub_it->second;
         if (pub_handler) {
             sub_track_handler->SetPublishHandler(pub_handler);
-            sub_track_handler->Resume();
         }
     }
 
@@ -173,6 +172,9 @@ TestServer::SubscribeReceived(const std::shared_ptr<quicr::Session>& session,
 
     SubscribeResponse response;
     response.is_publisher_initiated = subscribe_attributes.is_publisher_initiated;
+    response.expires = std::chrono::milliseconds(0);
+    response.track_properties.Add(messages::ExtensionType::kDefaultPublisherPriority, 1);
+    response.track_properties.Add(messages::ExtensionType::kDynamicGroups, true);
     return response;
 }
 
@@ -188,7 +190,7 @@ TestServer::TrackStatusReceived([[maybe_unused]] const std::shared_ptr<Session>&
     return { track_status_state_.value() };
 }
 
-quicr::Reply<std::vector<quicr::TrackNamespace>, quicr::RequestErrorCode>
+quicr::Reply<void, quicr::RequestErrorCode>
 TestServer::SubscribeTracksReceived(const std::shared_ptr<quicr::Session>& session,
                                     const TrackNamespace& prefix_namespace,
                                     const SubscribeNamespaceAttributes& attributes)
@@ -199,9 +201,6 @@ TestServer::SubscribeTracksReceived(const std::shared_ptr<quicr::Session>& sessi
         subscribe_namespace_promise_->set_value({ prefix_namespace, attributes });
     }
 
-    auto ns_handler = PublishNamespaceHandler::Create(prefix_namespace);
-    session->PublishNamespace(ns_handler, true);
-
     for (const auto& track : known_published_tracks_) {
         auto handler =
           std::make_shared<TestPublishTrackHandler>(track.full_track_name,
@@ -210,16 +209,13 @@ TestServer::SubscribeTracksReceived(const std::shared_ptr<quicr::Session>& sessi
                                                     track.attributes.publisher_priority,
                                                     track.attributes.delivery_timeout.value_or(0ull),
                                                     std::static_pointer_cast<TestServer>(shared_from_this()));
-        ns_handler->PublishTrack(handler);
+        session->PublishTrack(handler);
     }
 
     // Registered on the shared callbacks so publishes arriving on a different
     // connection/session can be matched against this namespace subscription.
-    namespace_subscribers_[prefix_namespace] = ns_handler;
-
-    // Deliberately not prefix matching to allow testing bad case. Tests should only add tracks
-    // with this in mind. Blindly accept it.
-    return known_published_namespaces_;
+    namespace_subscribers_[prefix_namespace] = session;
+    return {};
 }
 
 quicr::Reply<std::vector<quicr::TrackNamespace>, quicr::RequestErrorCode>

@@ -6,9 +6,8 @@ date: 2026-NOV-13
 # API overview
 
 The native libquicr C API is declared by `<quicr/quicr.h>`. It is a direct C
-interface to the same sessions and handlers as the C++ API and is distinct from
-the legacy c-bridge. The current wire implementation uses the `moqt-18` ALPN
-and draft-18 message encodings.
+interface to the same sessions and handlers as the C++ API. The current wire
+implementation uses the `moqt-18` ALPN and draft-18 message encodings.
 
 With CMake, link the C target:
 
@@ -107,28 +106,30 @@ registered. Every handler follows the same lifecycle:
 1. Create a detached handler.
 2. Add it to one live session.
 3. Use it and receive callbacks.
-4. Remove it from the session.
-5. Destroy it.
+4. Destroy it.
 
 C11 callers can use `quicr_session_manager_add_handler()`,
 `quicr_session_manager_remove_handler()`, `quicr_track_handler_get_status()`,
 and `quicr_track_handler_destroy()`. Typed functions provide the same
 operations for each handler family.
 
-Registration does not transfer ownership. Destroying a registered handler
-returns `QUICR_STATUS_BUSY`. Removal prevents new callbacks, but a callback
-already in flight may still make destruction return `BUSY`; return from the
-callback and retry. A NULL handler can be destroyed successfully.
+Registration does not transfer ownership. Destruction is synchronous and
+final: it prevents new callbacks, waits for callbacks already in flight,
+removes or unbinds the handler from its session, and releases the C handle.
+Destroying NULL is a no-op. Never destroy a handler from one of its own
+callbacks because synchronous callback draining would deadlock.
 
 Session and handler callbacks may run synchronously on an API caller thread,
 including while session locks are held, or on a transport notification thread.
 Callbacks can run concurrently across objects or transports. Return promptly
 and synchronize shared application state. Do not re-enter operations on the
-same manager, session, or handler unless a specific API permits it.
+same manager, session, or handler unless a specific API permits it. Serialize
+application calls that use the same C handle, especially against destruction.
 
 Unless a declaration says otherwise, input bytes and strings are copied before
-the call returns. `user_data` is only passed through; keep it valid for the
-callback table's documented lifetime.
+the call returns. Handler `user_data` is application-owned and only passed
+through. Keep it valid until synchronous handler destruction returns; libquicr
+never frees it.
 
 ## Session callbacks and replies
 
@@ -139,8 +140,8 @@ callback.
 
 Set the callback table's `user_data` field to recover application state.
 Session callback data must remain valid until `session_removed` or manager
-destruction. Handler callback data must remain valid until successful handler
-destruction.
+destruction. Handler callback data must remain valid until handler destruction
+returns.
 
 Setup, publish-namespace, and fetch attributes expose documented fields
 directly. Publish and subscribe attributes are callback-scoped opaque objects;
@@ -148,39 +149,45 @@ inspect them with `quicr_publish_attributes_*()` and
 `quicr_subscribe_attributes_*()`. Returned token values, full track names, and
 track extensions remain borrowed for that callback only.
 
-Callbacks that answer peer requests return tagged reply structures. Initialize
-the whole reply and write only the active member:
+Optional publish and subscribe attribute getters return `true` and write their
+output only when the value is present. They return `false` for an absent value
+or invalid input and leave the output unchanged.
+
+Callbacks that answer peer requests receive a borrowed `quicr_reply_t`.
+Complete it exactly once before returning:
 
 ```c
-return (quicr_subscribe_reply_t){
-    .result = QUICR_REPLY_RESULT_REJECT,
-    .error = {
-        .code = QUICR_REQUEST_ERROR_UNAUTHORIZED,
-        .reason = "not permitted",
-    },
-};
+(void)quicr_reply_reject(
+    reply,
+    QUICR_REQUEST_ERROR_UNAUTHORIZED,
+    "not permitted",
+    NULL);
 ```
 
-On `ACCEPT`, use `response` for subscribe, fetch, track-status, and
-track-namespaces replies. On `REJECT`, use `error`. Response-less replies use
-`error` only when rejecting. Reply strings, nested extensions, and namespace
-lists are borrowed and copied before the callback returns.
+Use `quicr_reply_accept()` for response-less acceptance, or the
+response-specific accept function for publish, subscribe, fetch, track-status,
+and namespace-list responses. The responder is callback-scoped and must not be
+retained or destroyed. Reply strings, redirects, nested extensions, namespace
+lists, and response objects are currently borrowed through synchronous return
+processing; their backing must not be callback-local.
 
-To redirect a request, reject it with the reply type's redirect error code and
-set `error.redirect`. A NULL or empty `connect_uri` reuses the current session
+To redirect a request, pass its redirect error code and redirect details to
+`quicr_reply_reject()`. A NULL or empty `connect_uri` reuses the current session
 URI; NULL `track_namespace` and `track_name` fields preserve those parts of the
 original request. Namespace-scoped requests leave `track_name` NULL.
 
 An accepted `publish_received` reply is special. Create its response from a
 subscribe handler with `quicr_publish_response_create()`, optionally configure
 priority, order, filter, forwarding, timeouts, or new-group request ID, and
-return its pointer as the active `response` member. The library consumes it
-synchronously but does not take ownership. Destroy it after the callback
-returns.
+pass it to `quicr_reply_accept_publish()`. The library does not take ownership.
+Destroy it after the callback returns. Keep the subscribe handler alive until
+the callback returns so native adoption can complete; destroying it earlier
+invalidates acceptance. After adoption, destroying it synchronously stops
+callbacks and detaches it from the session.
 
-C reply callbacks are synchronous. The C API does not expose the C++
-`Reply::Defer()` facility, so applications must return a reply before the
-callback completes.
+C reply callbacks and responders are synchronous. The C API does not expose the C++
+`Reply::Defer()` facility, so applications must complete the responder before
+the callback returns.
 
 ## Creating a client session
 
@@ -208,6 +215,10 @@ settings. Configuration strings are nullable and borrowed during the add call;
 the implementation copies or consumes them before returning. Callback tables
 are also copied.
 
+Set `transport_config.tls_root_trust_filename` on clients to verify the relay
+against a PEM CA bundle. Leaving it NULL or empty disables server certificate
+and hostname verification. Server configurations must leave it empty.
+
 `moq://` and `moqt://` select native QUIC. An `https://` URI selects
 WebTransport. Wait for `QUICR_SESSION_STATUS_READY` before starting track
 operations. Prefer `status_changed`; polling `quicr_session_get_status()` is
@@ -226,6 +237,11 @@ also supported.
 Handler creation copies the filter. Subscription filters select next-group,
 largest-object, absolute-start, or absolute-range delivery. Track filters carry
 a property type, track limit, and timeout.
+
+Inbound subscribe callbacks inspect their callback-scoped filter with
+`quicr_subscribe_attributes_filter()`. Namespace and track-prefix callbacks use
+`quicr_subscribe_namespace_attributes_filter_type()` and
+`quicr_subscribe_namespace_attributes_filter()`.
 
 Supply only the callbacks the application needs. Received data is borrowed:
 
@@ -257,7 +273,9 @@ adds subgroup-start and encoded-stream-byte callbacks. The C API does not
 currently expose the C++ partial-object callback.
 
 Registered subscribe handlers can be paused, resumed, updated, and used for
-new-group requests. Remove the handler before destroying it.
+new-group requests. These controls return `QUICR_STATUS_NOT_APPLIED` when the
+current state makes the operation a no-op. Destruction removes a registered
+handler automatically.
 
 ## Publishing a track
 
@@ -293,6 +311,11 @@ subgroups with `quicr_publish_track_handler_end_subgroup()` or
 `quicr_publish_track_handler_end_all_subgroups()` before removal when
 completion matters.
 
+Publisher priority, object priority, default TTL, and default track mode can be
+read or changed through the corresponding
+`quicr_publish_track_handler_get_*()` and `set_*()` functions. Serialize these
+changes with publication and handler callbacks.
+
 ## Fetch
 
 A standalone fetch uses `quicr_fetch_track_handler_create()` with an inclusive
@@ -311,15 +334,12 @@ request ID received by `standalone_fetch_received` or
 `quicr_session_bind_publish_fetch_handler()`, publish the requested objects, and
 call `quicr_session_unbind_publish_fetch_handler()` to drain queued objects and
 finish the response stream. The request's group order determines the order in
-which objects must be published. Destroy the handler after unbinding it.
+which objects must be published. Destroying a still-bound handler performs the
+same unbind synchronously.
 
 ## Namespace operations
 
-Create a `quicr_publish_namespace_handler_t` to publish a namespace. It can
-associate application-owned publish-track handlers through
-`quicr_publish_namespace_handler_publish_track()`. The association does not
-transfer C object ownership; call the matching `unpublish_track()` before
-destroying either object.
+Create a `quicr_publish_namespace_handler_t` to publish a namespace.
 
 Namespace subscriptions use `quicr_subscribe_namespace_handler_t`:
 
@@ -335,6 +355,10 @@ Server callbacks answer inbound namespace publications, namespace-prefix
 subscriptions, and track-prefix subscriptions. Accepted namespace-list replies
 are copied before the callback returns.
 
+Relay implementations can use `quicr_session_send_namespace()` and
+`quicr_session_send_namespace_done()` to notify matching inbound namespace
+subscribers.
+
 ## Track status
 
 Create a `quicr_track_status_track_handler_t` for a full track name, register
@@ -344,8 +368,8 @@ it, and wait for its status callback. Read the optional result with
 Protocol rejection details are available through
 `quicr_track_status_handler_get_error()`.
 
-Receiving peers answer `track_status_received` with a
-`quicr_track_status_reply_t`.
+Receiving peers answer `track_status_received` with
+`quicr_reply_accept_track_status()` or `quicr_reply_reject()`.
 
 ## Creating a server
 
@@ -379,6 +403,13 @@ incoming SETUP, SUBSCRIBE, PUBLISH, namespace, fetch, track-status, and group
 requests. The same callback table may serve several sessions concurrently, so
 synchronize application state.
 
+The server table also reports PUBLISH_DONE, UNSUBSCRIBE,
+PUBLISH_NAMESPACE_DONE, and namespace unsubscription. To relay an accepted
+publisher, create a publish-track handler and bind it to the inbound request
+with `quicr_session_bind_publish_track_handler()`. Use
+`quicr_session_unbind_publish_track_handler()` to retain the detached handler
+for reuse; destruction unbinds it automatically.
+
 Certificate and key material remain external files. Validate deployed
 certificates for validity dates, key strength, signature algorithm,
 hostname/SAN, and the intended trust model.
@@ -392,30 +423,29 @@ for the callback; copy samples that must outlive it.
 
 Check every fallible call. `INVALID_ARGUMENT` covers bad pointers, values, or
 object state. `NOT_FOUND` is returned only where documented for missing results
-or live state. `BUSY` means a handler cannot yet be destroyed. Allocation
-failures and unexpected C++ exceptions map to `OUT_OF_MEMORY` and
-`INTERNAL_ERROR`.
+or live state. `NOT_APPLIED` reports a valid control operation that was a no-op
+in the current handler state. Allocation failures and unexpected C++ exceptions
+map to `OUT_OF_MEMORY` and `INTERNAL_ERROR`.
 
-Each publish-namespace, subscribe-namespace, and track-status `get_error()`
-function copies an error code and optional NUL-terminated reason. Query or
-retry the reason buffer size like this:
+The track-status `get_error()` function copies an error code and optional
+NUL-terminated reason. Query or retry the reason buffer size like this:
 
 ```c
 quicr_error_code_t code;
 size_t size = 0;
 quicr_status_t status =
-    quicr_subscribe_namespace_handler_get_error(handler, &code, NULL, &size);
+    quicr_track_status_handler_get_error(handler, &code, NULL, &size);
 if (status == QUICR_STATUS_OK && size != 0) {
     char *reason = malloc(size);
-    status = quicr_subscribe_namespace_handler_get_error(
+    status = quicr_track_status_handler_get_error(
         handler, &code, reason, &size);
     /* BUFFER_TOO_SMALL reports the new required size in size. */
     free(reason);
 }
 ```
 
-When no protocol error is stored, these getters return
-`QUICR_STATUS_NOT_FOUND`. When a reason buffer is supplied, `reason_size` is
+When no protocol error is stored, the getter returns `QUICR_STATUS_NOT_FOUND`.
+When a reason buffer is supplied, `reason_size` is
 both input capacity and output required size, including the terminating NUL.
 
 ## Shutdown
@@ -430,13 +460,12 @@ typed handler function. GOAWAY drains or redirects work;
 Order cleanup so no borrowed object outlives its owner:
 
 1. Finish stream subgroups and protocol work when needed.
-2. Remove every registered handler from its session.
-3. Destroy handlers, retrying after in-flight callbacks when the result is
-   `QUICR_STATUS_BUSY`.
-4. Destroy publish responses, extension collections, full track names, and
+2. Destroy handlers; destruction removes or unbinds registered handlers and
+   drains their callbacks.
+3. Destroy publish responses, extension collections, full track names, and
    namespaces owned by the application.
-5. Disconnect sessions when an explicit close is required.
-6. Destroy the manager last.
+4. Disconnect sessions when an explicit close is required.
+5. Destroy the manager last.
 
 Manager destruction shuts down its transports and invalidates all session
 handles, but it does not destroy application-owned handler C objects. Keep

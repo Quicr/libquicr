@@ -115,10 +115,7 @@ Track and namespace handlers represent active requests:
 - `ForwardingSubscribeTrackHandler`.
 
 The session retains active handlers with shared ownership. `TrackHandler` keeps
-a weak reference to the session, avoiding a reference cycle. A publish namespace
-handler additionally owns the publish-track handlers registered beneath it.
-Passive publish namespace handlers are the exception: the session initializes
-but does not retain them, so the application owns their lifetime.
+a weak reference to the session, avoiding a reference cycle.
 
 ## Threading model
 
@@ -317,10 +314,7 @@ Fetch objects use a dedicated fetch data stream and are routed by request ID.
 Namespace publication and track publication are separate.
 
 `PublishNamespace(handler)` sends PUBLISH_NAMESPACE and tracks the request
-stream. Passive mode marks the handler ready without sending a request or
-retaining it in the session; the application must retain a passive handler.
-`PublishNamespaceDone()` cancels a non-passive namespace request. It cannot end
-a passive handler because that handler has no request stream.
+stream. `PublishNamespaceDone()` cancels the namespace request.
 
 `SubscribeNamespaceHandler` has two modes:
 
@@ -411,7 +405,7 @@ Request-stream FIN and RESET are the common teardown mechanism.
 - `UnpublishTrack()` removes local publication state and may send PUBLISH_DONE;
   it does not currently close its request stream.
 - `UnbindPublisherTrack()` removes a server/relay publication binding.
-- `PublishNamespaceDone()` closes non-passive namespace publication state.
+- `PublishNamespaceDone()` closes namespace publication state.
 - `UnsubscribeNamespace()` cancels namespace or track-prefix subscription.
 - `CancelFetchTrack()` removes local fetch state.
 - `UnbindFetchTrack()` drains and completes a serving fetch.
