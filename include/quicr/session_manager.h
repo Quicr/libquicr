@@ -111,6 +111,18 @@ namespace quicr {
           const ServerConfig& config,
           std::shared_ptr<Session::ServerCallbacks> callbacks = nullptr);
 
+        [[deprecated("Use Session methods appropriate for the handler type")]]
+        void AddHandler(const std::shared_ptr<Session>&, std::shared_ptr<TrackHandler>)
+        {
+            throw std::runtime_error("Unsupported");
+        }
+
+        [[deprecated("Use Session methods appropriate for the handler type")]]
+        void RemoveHandler(const std::shared_ptr<Session>&, const std::shared_ptr<TrackHandler>&)
+        {
+            throw std::runtime_error("Unsupported");
+        }
+
       private:
         void OnConnectionClosed(const std::shared_ptr<Connection>& connection);
 
