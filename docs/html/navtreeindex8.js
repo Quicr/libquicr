@@ -1,6 +1,5 @@
 var NAVTREEINDEX8 =
 {
-"session__callbacks_8h.html#a059feab29099b199f6eaa2717c9fdb37afcd417a134c251034b0d61b07c826394":[3,0,1,0,14,6,1],
 "session__callbacks_8h.html#a0f08ea5e7fecd892a48562314a273303":[3,0,1,0,14,4],
 "session__callbacks_8h.html#a0f08ea5e7fecd892a48562314a273303a5c48d581fa169cd2d25a74ed834acb4f":[3,0,1,0,14,4,4],
 "session__callbacks_8h.html#a0f08ea5e7fecd892a48562314a273303a6ab6f82eb5ca31ff76473f45f033181f":[3,0,1,0,14,4,1],
@@ -249,5 +248,6 @@ var NAVTREEINDEX8 =
 "structquicr_1_1Session_1_1ServerCallbacks.html#ab91321513b0d8b88f4e977ee1621bed3":[2,0,0,49,3,16],
 "structquicr_1_1Session_1_1ServerCallbacks.html#abda3b8ff4bb6b2a4b9929931f4cb5d20":[2,0,0,49,3,8],
 "structquicr_1_1Session_1_1ServerCallbacks.html#ac477b3947a0ad7f7588915b3bf9d7efb":[2,0,0,49,3,7],
-"structquicr_1_1Session_1_1ServerCallbacks.html#ac6898a0376b29ecd699b600533602088":[2,0,0,49,3,1]
+"structquicr_1_1Session_1_1ServerCallbacks.html#ac6898a0376b29ecd699b600533602088":[2,0,0,49,3,1],
+"structquicr_1_1Session_1_1ServerCallbacks.html#aca907a6ddd4e0c6e079e768ea78794f9":[2,0,0,49,3,18]
 };

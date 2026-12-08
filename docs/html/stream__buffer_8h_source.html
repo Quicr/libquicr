@@ -319,12 +319,12 @@ $(document).ready(function(){initNavTree('stream__buffer_8h_source.html',''); in
 <div class="line"><a name="l00398"></a><span class="lineno">  398</span>&#160; </div>
 <div class="line"><a name="l00399"></a><span class="lineno">  399</span>&#160;            <span class="keyword">auto</span> logical_size = buffer_.size() - read_offset_;</div>
 <div class="line"><a name="l00400"></a><span class="lineno">  400</span>&#160;            <span class="keywordflow">if</span> (logical_size &gt;= uv_len) {</div>
-<div class="line"><a name="l00401"></a><span class="lineno">  401</span>&#160;                <span class="keyword">auto</span> len = <a class="code" href="classquicr_1_1UintVar.html">UintVar</a>(std::span&lt;const T&gt;{ buffer_.data() + read_offset_, uv_len });</div>
-<div class="line"><a name="l00402"></a><span class="lineno">  402</span>&#160;                <span class="keywordflow">if</span> (logical_size &gt;= uv_len + uint64_t(len)) {</div>
+<div class="line"><a name="l00401"></a><span class="lineno">  401</span>&#160;                std::uint64_t len = std::uint64_t(<a class="code" href="classquicr_1_1UintVar.html">UintVar</a>(std::span&lt;const T&gt;{ buffer_.data() + read_offset_, uv_len }));</div>
+<div class="line"><a name="l00402"></a><span class="lineno">  402</span>&#160;                <span class="keywordflow">if</span> (logical_size &gt;= uv_len + len) {</div>
 <div class="line"><a name="l00403"></a><span class="lineno">  403</span>&#160;                    PopInternal(uv_len);</div>
-<div class="line"><a name="l00404"></a><span class="lineno">  404</span>&#160;                    <span class="keyword">auto</span> v = std::span&lt;const T&gt;{ buffer_.data() + read_offset_, uint64_t(len) };</div>
+<div class="line"><a name="l00404"></a><span class="lineno">  404</span>&#160;                    <span class="keyword">auto</span> v = std::span&lt;const T&gt;{ buffer_.data() + read_offset_, <span class="keyword">static_cast&lt;</span>std::size_t<span class="keyword">&gt;</span>(len) };</div>
 <div class="line"><a name="l00405"></a><span class="lineno">  405</span>&#160;                    <span class="keyword">auto</span> bytes = std::vector&lt;uint8_t&gt;(v.begin(), v.end());</div>
-<div class="line"><a name="l00406"></a><span class="lineno">  406</span>&#160;                    PopInternal(uint64_t(len));</div>
+<div class="line"><a name="l00406"></a><span class="lineno">  406</span>&#160;                    PopInternal(len);</div>
 <div class="line"><a name="l00407"></a><span class="lineno">  407</span>&#160; </div>
 <div class="line"><a name="l00408"></a><span class="lineno">  408</span>&#160;                    <span class="keywordflow">return</span> bytes;</div>
 <div class="line"><a name="l00409"></a><span class="lineno">  409</span>&#160;                }</div>
