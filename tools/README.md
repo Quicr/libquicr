@@ -21,4 +21,3 @@ Building the tools fetches the following tool-only dependencies:
 | Dependency | Purpose | Declared in |
 | --- | --- | --- |
 | [cxxopts](https://github.com/jarro2783/cxxopts) | Command-line parsing | [`tools/CMakeLists.txt`](CMakeLists.txt) |
-| [spdlog](https://github.com/gabime/spdlog) | Logging | [`tools/CMakeLists.txt`](CMakeLists.txt) |

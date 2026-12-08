@@ -14,8 +14,8 @@ endif()
 if(DEFINED quicr_c_integration_test_TESTS)
     set(port 30000)
     foreach(test_name IN LISTS quicr_c_integration_test_TESTS)
-        # Reserve the base port and the following two ports used by the C relay scenarios.
-        math(EXPR port "${port} + 3")
+        # Reserve the base relay port and the adjacent port used by C server tests.
+        math(EXPR port "${port} + 2")
         set_tests_properties("${test_name}" PROPERTIES
             ENVIRONMENT "LIBQUICR_TEST_PORT=${port}"
             RESOURCE_LOCK "quicr_c_integration_port_${port}"

@@ -20,9 +20,6 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <doctest/doctest.h>
 
-#include <spdlog/sinks/stdout_color_sinks.h>
-#include <spdlog/spdlog.h>
-
 #include <algorithm>
 #include <atomic>
 #include <cstdlib>
@@ -45,45 +42,68 @@ constexpr auto kMetricsTestTimeout = std::chrono::seconds(2);
 class TestLogger final : public Logger
 {
   public:
-    TestLogger()
-      : logger_(spdlog::stderr_color_mt("libquicr-integration"))
+    TestLogger() {}
+
+    void SetLevel(Level level) override
     {
+        std::lock_guard _(mutex_);
+        min_level_ = level;
     }
 
-    void SetLevel(Level level) override { logger_->set_level(ToSpdlogLevel(level)); }
-
-    bool ShouldLog(Level level) const noexcept override { return logger_->should_log(ToSpdlogLevel(level)); }
+    bool ShouldLog(Level level) const noexcept override
+    {
+        std::lock_guard _(mutex_);
+        return static_cast<int>(level) >= static_cast<int>(min_level_) && Logger::ShouldLog(level);
+    }
 
     void Log(Level level, std::string_view message, std::source_location location) override
     {
-        logger_->log(spdlog::source_loc(location.file_name(), location.line(), location.function_name()),
-                     ToSpdlogLevel(level),
-                     message);
+        std::lock_guard _(mutex_);
+        std::cerr << quicr::format(
+                       "[{}] [{}] [{}:{}] {}",
+                       quicr::format("{:%F %T}",
+                                     std::chrono::floor<std::chrono::microseconds>(std::chrono::system_clock::now())),
+                       ToColourString(level),
+                       std::filesystem::path(location.file_name()).filename().string(),
+                       location.line(),
+                       message)
+                  << std::endl;
     }
 
   private:
-    static spdlog::level::level_enum ToSpdlogLevel(Level level) noexcept
+    std::string ToColourString(Level level) const
     {
+        int colour = 0;
+
         switch (level) {
             case Level::Trace:
-                return spdlog::level::trace;
+                [[fallthrough]];
             case Level::Debug:
-                return spdlog::level::debug;
+                colour = 36;
+                break;
             case Level::Info:
-                return spdlog::level::info;
+                colour = 32;
+                break;
             case Level::Warn:
-                return spdlog::level::warn;
+                colour = 33;
+                break;
             case Level::Error:
-                return spdlog::level::err;
+                colour = 31;
+                break;
             case Level::Critical:
-                return spdlog::level::critical;
-            case Level::Off:
-                return spdlog::level::off;
+                colour = 41;
+                break;
+            default:
+                break;
         }
-        return spdlog::level::off;
+
+        return quicr::format("\033[{}m{}\033[0m", colour, std::string_view(level));
     }
 
-    std::shared_ptr<spdlog::logger> logger_;
+  private:
+    mutable std::mutex mutex_;
+
+    Level min_level_;
 };
 
 static SessionManager
