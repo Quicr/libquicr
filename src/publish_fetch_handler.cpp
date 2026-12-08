@@ -59,8 +59,8 @@ namespace quicr {
             eflags.clear_tx_queue = true;
             eflags.use_reset = false;
 
-            stream_ = session->CreateStream(
-              std::static_pointer_cast<PublishFetchHandler>(shared_from_this()), request, connection);
+            stream_ =
+              session->CreateStream(std::static_pointer_cast<PublishFetchHandler>(shared_from_this()), connection);
 
             messages::FetchHeader fetch_hdr;
             fetch_hdr.request_id = request->request_id;

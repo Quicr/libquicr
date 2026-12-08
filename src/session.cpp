@@ -1575,6 +1575,7 @@ namespace quicr {
                 pub_handler->SetStatus(is_reset ? PublishTrackHandler::Status::kUnsubscribed
                                                 : PublishTrackHandler::Status::kDoneByFin);
                 pub_handler->EndAllSubgroups(false);
+                pub_handler->UnregisterSession(GetSharedPtr());
                 notify_unsubscribe = true;
             } else if (const auto ns_handler = handler->Get<SubscribeNamespaceHandler>()) {
                 if (ns_handler->GetStatus() == SubscribeNamespaceHandler::Status::kOk) {
@@ -2747,15 +2748,10 @@ namespace quicr {
     }
 
     std::shared_ptr<Stream> Session::CreateStream(const std::shared_ptr<PublishTrackHandler>& handler,
-                                                  const std::shared_ptr<Request>& request,
                                                   const std::shared_ptr<Connection>& connection)
     {
         if (handler == nullptr) {
             throw std::invalid_argument("Handler cannot be null");
-        }
-
-        if (!request) {
-            throw std::invalid_argument("Request cannot be null");
         }
 
         if (!connection) {
@@ -2765,16 +2761,6 @@ namespace quicr {
         const auto stream =
           quic_transport_->CreateDataStream(connection, handler->GetPublishObjectPriority(), handler->tx_metrics_);
         stream->tx_handler = handler;
-
-        // Streams report their own metrics, so the session needs to know which track each belongs to.
-        std::lock_guard _(state_mutex_);
-        if (FindRequest({ connection->GetID(), request->request_id }) == request) {
-            request_by_stream[{ stream->GetConnectionID(), stream->GetStreamId() }] = {
-                .request_id = request->request_id,
-                .is_request_stream = false,
-            };
-        }
-
         return stream;
     }
 
@@ -2867,7 +2853,10 @@ namespace quicr {
         std::vector<std::shared_ptr<TrackHandler>> handlers;
         {
             std::lock_guard lock(state_mutex_);
-            for (auto [_, request] : requests) {
+            for (const auto& [key, request] : requests) {
+                if (key.first != connection_id) {
+                    continue;
+                }
                 if (auto handler = GetRequestHandler(request)) {
                     handlers.push_back(std::move(handler));
                 }
@@ -3623,8 +3612,6 @@ namespace quicr {
             throw std::invalid_argument("Handler cannot be null");
         }
 
-        track_handler->RegisterSession(GetSharedPtr());
-
         std::optional<PublishTrackHandler::Status> changed_status;
         {
             std::lock_guard _(state_mutex_);
@@ -3647,10 +3634,12 @@ namespace quicr {
                 throw std::logic_error("Publisher track cannot bind to this request");
             }
 
-            const auto is_bound = std::ranges::any_of(
-              request->handlers, [&](const auto& handler) { return handler.get() == track_handler.get(); });
-            if (!is_bound) {
+            track_handler->RegisterSession(GetSharedPtr());
+            try {
                 BindHandlerToRequest(request, track_handler);
+            } catch (...) {
+                track_handler->UnregisterSession(GetSharedPtr());
+                throw;
             }
 
             changed_status = track_handler->UpdateStatus(PublishTrackHandler::Status::kOk);
