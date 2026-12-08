@@ -109,21 +109,21 @@ Public Attributes</h2></td></tr>
 <tr class="memitem:aa15e7cb1f1535f790105ed20db5d3113"><td class="memItemLeft" align="right" valign="top">void(*&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__session__server__callbacks.html#aa15e7cb1f1535f790105ed20db5d3113">status_changed</a> )(<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, <a class="el" href="quicr_8h.html#ad47cf5b23dcf05ff603ef214766c0d0a">quicr_session_status_t</a> status, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td></tr>
 <tr class="memdesc:aa15e7cb1f1535f790105ed20db5d3113"><td class="mdescLeft">&#160;</td><td class="mdescRight">Session state transition.  <a href="structquicr__session__server__callbacks.html#aa15e7cb1f1535f790105ed20db5d3113">More...</a><br /></td></tr>
 <tr class="separator:aa15e7cb1f1535f790105ed20db5d3113"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:abb0ae4044f5b4b0974887a0e2b0527f1"><td class="memItemLeft" align="right" valign="top">void(*&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__session__server__callbacks.html#abb0ae4044f5b4b0974887a0e2b0527f1">publish_received</a> )(<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, uint64_t request_id, const <a class="el" href="quicr_8h.html#a0695643e35ee9ab41243c7b3bd8bb86e">quicr_publish_attributes_t</a> *attributes, const <a class="el" href="quicr_8h.html#a1541a06b111b4d01f477403c7b3613e5">quicr_subscribe_namespace_handler_t</a> *handler, <a class="el" href="quicr_8h.html#ac6265038d97031d0adca187c976611fb">quicr_reply_t</a> *reply, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td></tr>
-<tr class="memdesc:abb0ae4044f5b4b0974887a0e2b0527f1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Inbound PUBLISH; handler is nullable and callback-scoped.  <a href="structquicr__session__server__callbacks.html#abb0ae4044f5b4b0974887a0e2b0527f1">More...</a><br /></td></tr>
-<tr class="separator:abb0ae4044f5b4b0974887a0e2b0527f1"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ab46b4df1252560ed34b70b8a4eedcade"><td class="memItemLeft" align="right" valign="top">void(*&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__session__server__callbacks.html#ab46b4df1252560ed34b70b8a4eedcade">publish_received</a> )(<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, <a class="el" href="quicr_8h.html#af6e01d7e6d6d98ae6a0c51db687df0ef">quicr_request_info_t</a> request, const <a class="el" href="quicr_8h.html#a0695643e35ee9ab41243c7b3bd8bb86e">quicr_publish_attributes_t</a> *attributes, const <a class="el" href="quicr_8h.html#a1541a06b111b4d01f477403c7b3613e5">quicr_subscribe_namespace_handler_t</a> *handler, <a class="el" href="quicr_8h.html#ac6265038d97031d0adca187c976611fb">quicr_reply_t</a> *reply, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td></tr>
+<tr class="memdesc:ab46b4df1252560ed34b70b8a4eedcade"><td class="mdescLeft">&#160;</td><td class="mdescRight">Inbound PUBLISH; handler is nullable and callback-scoped.  <a href="structquicr__session__server__callbacks.html#ab46b4df1252560ed34b70b8a4eedcade">More...</a><br /></td></tr>
+<tr class="separator:ab46b4df1252560ed34b70b8a4eedcade"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a8c18f1e251dd53a9e791a898f04af0aa"><td class="memItemLeft" align="right" valign="top">void(*&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__session__server__callbacks.html#a8c18f1e251dd53a9e791a898f04af0aa">publish_namespace_received</a> )(<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, const <a class="el" href="quicr_8h.html#ae4f8e1c6eafa27d549b9cfbee77e54f2">quicr_track_namespace_t</a> *track_namespace, const <a class="el" href="quicr_8h.html#aefcb96661872f2590e9be7c37f8a267d">quicr_publish_namespace_attributes_t</a> *attributes, <a class="el" href="quicr_8h.html#ac6265038d97031d0adca187c976611fb">quicr_reply_t</a> *reply, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td></tr>
 <tr class="memdesc:a8c18f1e251dd53a9e791a898f04af0aa"><td class="mdescLeft">&#160;</td><td class="mdescRight">Inbound namespace publication.  <a href="structquicr__session__server__callbacks.html#a8c18f1e251dd53a9e791a898f04af0aa">More...</a><br /></td></tr>
 <tr class="separator:a8c18f1e251dd53a9e791a898f04af0aa"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a67ea81f8a3fe1ba6ea707b92e58bbe46"><td class="memItemLeft" align="right" valign="top">void(*&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__session__server__callbacks.html#a67ea81f8a3fe1ba6ea707b92e58bbe46">standalone_fetch_received</a> )(<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, uint64_t request_id, const <a class="el" href="quicr_8h.html#a1dc8e31539781d7e466db5a2822a73b4">quicr_full_track_name_t</a> *full_track_name, const <a class="el" href="quicr_8h.html#ab47eda033ef0c22d618ffe0d402f5451">quicr_standalone_fetch_attributes_t</a> *attributes, <a class="el" href="quicr_8h.html#ac6265038d97031d0adca187c976611fb">quicr_reply_t</a> *reply, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td></tr>
-<tr class="memdesc:a67ea81f8a3fe1ba6ea707b92e58bbe46"><td class="mdescLeft">&#160;</td><td class="mdescRight">Inbound standalone fetch.  <a href="structquicr__session__server__callbacks.html#a67ea81f8a3fe1ba6ea707b92e58bbe46">More...</a><br /></td></tr>
-<tr class="separator:a67ea81f8a3fe1ba6ea707b92e58bbe46"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:af5f8ca83286f09c665beb0bd4c7e6320"><td class="memItemLeft" align="right" valign="top">void(*&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__session__server__callbacks.html#af5f8ca83286f09c665beb0bd4c7e6320">joining_fetch_received</a> )(<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, uint64_t request_id, const <a class="el" href="quicr_8h.html#a1dc8e31539781d7e466db5a2822a73b4">quicr_full_track_name_t</a> *full_track_name, const <a class="el" href="quicr_8h.html#a49e14b434409a77d9b14b9d47dc1a06e">quicr_joining_fetch_attributes_t</a> *attributes, <a class="el" href="quicr_8h.html#ac6265038d97031d0adca187c976611fb">quicr_reply_t</a> *reply, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td></tr>
-<tr class="memdesc:af5f8ca83286f09c665beb0bd4c7e6320"><td class="mdescLeft">&#160;</td><td class="mdescRight">Inbound joining fetch.  <a href="structquicr__session__server__callbacks.html#af5f8ca83286f09c665beb0bd4c7e6320">More...</a><br /></td></tr>
-<tr class="separator:af5f8ca83286f09c665beb0bd4c7e6320"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a8aa7860c4dfd86976cc1c6bf83729f3e"><td class="memItemLeft" align="right" valign="top">void(*&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__session__server__callbacks.html#a8aa7860c4dfd86976cc1c6bf83729f3e">fetch_cancel_received</a> )(<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, uint64_t request_id, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td></tr>
-<tr class="memdesc:a8aa7860c4dfd86976cc1c6bf83729f3e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Inbound fetch cancellation.  <a href="structquicr__session__server__callbacks.html#a8aa7860c4dfd86976cc1c6bf83729f3e">More...</a><br /></td></tr>
-<tr class="separator:a8aa7860c4dfd86976cc1c6bf83729f3e"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a4f16e4e104c1231350143a2d4d6c7784"><td class="memItemLeft" align="right" valign="top">void(*&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__session__server__callbacks.html#a4f16e4e104c1231350143a2d4d6c7784">standalone_fetch_received</a> )(<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, <a class="el" href="quicr_8h.html#af6e01d7e6d6d98ae6a0c51db687df0ef">quicr_request_info_t</a> request, const <a class="el" href="quicr_8h.html#a1dc8e31539781d7e466db5a2822a73b4">quicr_full_track_name_t</a> *full_track_name, const <a class="el" href="quicr_8h.html#ab47eda033ef0c22d618ffe0d402f5451">quicr_standalone_fetch_attributes_t</a> *attributes, <a class="el" href="quicr_8h.html#ac6265038d97031d0adca187c976611fb">quicr_reply_t</a> *reply, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td></tr>
+<tr class="memdesc:a4f16e4e104c1231350143a2d4d6c7784"><td class="mdescLeft">&#160;</td><td class="mdescRight">Inbound standalone fetch.  <a href="structquicr__session__server__callbacks.html#a4f16e4e104c1231350143a2d4d6c7784">More...</a><br /></td></tr>
+<tr class="separator:a4f16e4e104c1231350143a2d4d6c7784"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a7f10f805995c5faf2840a21921ba0395"><td class="memItemLeft" align="right" valign="top">void(*&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__session__server__callbacks.html#a7f10f805995c5faf2840a21921ba0395">joining_fetch_received</a> )(<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, <a class="el" href="quicr_8h.html#af6e01d7e6d6d98ae6a0c51db687df0ef">quicr_request_info_t</a> request, const <a class="el" href="quicr_8h.html#a1dc8e31539781d7e466db5a2822a73b4">quicr_full_track_name_t</a> *full_track_name, const <a class="el" href="quicr_8h.html#a49e14b434409a77d9b14b9d47dc1a06e">quicr_joining_fetch_attributes_t</a> *attributes, <a class="el" href="quicr_8h.html#ac6265038d97031d0adca187c976611fb">quicr_reply_t</a> *reply, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td></tr>
+<tr class="memdesc:a7f10f805995c5faf2840a21921ba0395"><td class="mdescLeft">&#160;</td><td class="mdescRight">Inbound joining fetch.  <a href="structquicr__session__server__callbacks.html#a7f10f805995c5faf2840a21921ba0395">More...</a><br /></td></tr>
+<tr class="separator:a7f10f805995c5faf2840a21921ba0395"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a3999bf0bafa23db34ec14b7ff93a93e2"><td class="memItemLeft" align="right" valign="top">void(*&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__session__server__callbacks.html#a3999bf0bafa23db34ec14b7ff93a93e2">fetch_cancel_received</a> )(<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, <a class="el" href="quicr_8h.html#af6e01d7e6d6d98ae6a0c51db687df0ef">quicr_request_info_t</a> request, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td></tr>
+<tr class="memdesc:a3999bf0bafa23db34ec14b7ff93a93e2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Inbound fetch cancellation.  <a href="structquicr__session__server__callbacks.html#a3999bf0bafa23db34ec14b7ff93a93e2">More...</a><br /></td></tr>
+<tr class="separator:a3999bf0bafa23db34ec14b7ff93a93e2"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a3eab54324ed4edf610e064804b2a013d"><td class="memItemLeft" align="right" valign="top">void(*&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__session__server__callbacks.html#a3eab54324ed4edf610e064804b2a013d">track_status_received</a> )(<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, const <a class="el" href="quicr_8h.html#a1dc8e31539781d7e466db5a2822a73b4">quicr_full_track_name_t</a> *full_track_name, <a class="el" href="quicr_8h.html#ac6265038d97031d0adca187c976611fb">quicr_reply_t</a> *reply, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td></tr>
 <tr class="memdesc:a3eab54324ed4edf610e064804b2a013d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Inbound track-status query.  <a href="structquicr__session__server__callbacks.html#a3eab54324ed4edf610e064804b2a013d">More...</a><br /></td></tr>
 <tr class="separator:a3eab54324ed4edf610e064804b2a013d"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -133,24 +133,24 @@ Public Attributes</h2></td></tr>
 <tr class="memitem:a3e4374dead9c147a804bda9120e31d33"><td class="memItemLeft" align="right" valign="top">void(*&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__session__server__callbacks.html#a3e4374dead9c147a804bda9120e31d33">subscribe_tracks_received</a> )(<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, const <a class="el" href="quicr_8h.html#ae4f8e1c6eafa27d549b9cfbee77e54f2">quicr_track_namespace_t</a> *prefix_namespace, const <a class="el" href="quicr_8h.html#a02a06a118d9dd4dfbef715223dc43ec2">quicr_subscribe_namespace_attributes_t</a> *attributes, <a class="el" href="quicr_8h.html#ac6265038d97031d0adca187c976611fb">quicr_reply_t</a> *reply, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td></tr>
 <tr class="memdesc:a3e4374dead9c147a804bda9120e31d33"><td class="mdescLeft">&#160;</td><td class="mdescRight">Inbound track-prefix subscription request.  <a href="structquicr__session__server__callbacks.html#a3e4374dead9c147a804bda9120e31d33">More...</a><br /></td></tr>
 <tr class="separator:a3e4374dead9c147a804bda9120e31d33"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a857819d3cc43f0bcba2c73da99809719"><td class="memItemLeft" align="right" valign="top">void(*&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__session__server__callbacks.html#a857819d3cc43f0bcba2c73da99809719">subscribe_received</a> )(<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, uint64_t request_id, const <a class="el" href="quicr_8h.html#a1dc8e31539781d7e466db5a2822a73b4">quicr_full_track_name_t</a> *full_track_name, const <a class="el" href="quicr_8h.html#a7f179238e2c18c9d2d1da317c18c6999">quicr_subscribe_attributes_t</a> *attributes, <a class="el" href="quicr_8h.html#ac6265038d97031d0adca187c976611fb">quicr_reply_t</a> *reply, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td></tr>
-<tr class="memdesc:a857819d3cc43f0bcba2c73da99809719"><td class="mdescLeft">&#160;</td><td class="mdescRight">Inbound track subscription.  <a href="structquicr__session__server__callbacks.html#a857819d3cc43f0bcba2c73da99809719">More...</a><br /></td></tr>
-<tr class="separator:a857819d3cc43f0bcba2c73da99809719"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a9610a340215fb9d88157c4e738f882d3"><td class="memItemLeft" align="right" valign="top">void(*&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__session__server__callbacks.html#a9610a340215fb9d88157c4e738f882d3">subscribe_received</a> )(<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, <a class="el" href="quicr_8h.html#af6e01d7e6d6d98ae6a0c51db687df0ef">quicr_request_info_t</a> request, const <a class="el" href="quicr_8h.html#a1dc8e31539781d7e466db5a2822a73b4">quicr_full_track_name_t</a> *full_track_name, const <a class="el" href="quicr_8h.html#a7f179238e2c18c9d2d1da317c18c6999">quicr_subscribe_attributes_t</a> *attributes, <a class="el" href="quicr_8h.html#ac6265038d97031d0adca187c976611fb">quicr_reply_t</a> *reply, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td></tr>
+<tr class="memdesc:a9610a340215fb9d88157c4e738f882d3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Inbound track subscription.  <a href="structquicr__session__server__callbacks.html#a9610a340215fb9d88157c4e738f882d3">More...</a><br /></td></tr>
+<tr class="separator:a9610a340215fb9d88157c4e738f882d3"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a1a8687a2624602a3d28ef386b43655dd"><td class="memItemLeft" align="right" valign="top">void(*&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__session__server__callbacks.html#a1a8687a2624602a3d28ef386b43655dd">new_group_requested</a> )(const <a class="el" href="quicr_8h.html#a1dc8e31539781d7e466db5a2822a73b4">quicr_full_track_name_t</a> *full_track_name, uint64_t group_id, <a class="el" href="quicr_8h.html#ac6265038d97031d0adca187c976611fb">quicr_reply_t</a> *reply, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td></tr>
 <tr class="memdesc:a1a8687a2624602a3d28ef386b43655dd"><td class="mdescLeft">&#160;</td><td class="mdescRight">Peer group request.  <a href="structquicr__session__server__callbacks.html#a1a8687a2624602a3d28ef386b43655dd">More...</a><br /></td></tr>
 <tr class="separator:a1a8687a2624602a3d28ef386b43655dd"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a31c14bcc874b061df4de4dea44ed4218"><td class="memItemLeft" align="right" valign="top">void(*&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__session__server__callbacks.html#a31c14bcc874b061df4de4dea44ed4218">metrics_sampled</a> )(<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, const <a class="el" href="quicr_8h.html#a17700e6a2b3d6dabaf1b216bcbca7b1e">quicr_connection_metrics_t</a> *metrics, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td></tr>
 <tr class="memdesc:a31c14bcc874b061df4de4dea44ed4218"><td class="mdescLeft">&#160;</td><td class="mdescRight">Borrowed connection-metrics sample.  <a href="structquicr__session__server__callbacks.html#a31c14bcc874b061df4de4dea44ed4218">More...</a><br /></td></tr>
 <tr class="separator:a31c14bcc874b061df4de4dea44ed4218"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:af303c45031f27e924d81540aba60ffe6"><td class="memItemLeft" align="right" valign="top">void(*&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__session__server__callbacks.html#af303c45031f27e924d81540aba60ffe6">publish_done_received</a> )(<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, uint64_t request_id, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td></tr>
-<tr class="memdesc:af303c45031f27e924d81540aba60ffe6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Peer finished a publisher-initiated track publication.  <a href="structquicr__session__server__callbacks.html#af303c45031f27e924d81540aba60ffe6">More...</a><br /></td></tr>
-<tr class="separator:af303c45031f27e924d81540aba60ffe6"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a3b0c241264b539fa996205609d645330"><td class="memItemLeft" align="right" valign="top">void(*&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__session__server__callbacks.html#a3b0c241264b539fa996205609d645330">unsubscribe_received</a> )(<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, uint64_t request_id, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td></tr>
-<tr class="memdesc:a3b0c241264b539fa996205609d645330"><td class="mdescLeft">&#160;</td><td class="mdescRight">Peer cancelled a track subscription.  <a href="structquicr__session__server__callbacks.html#a3b0c241264b539fa996205609d645330">More...</a><br /></td></tr>
-<tr class="separator:a3b0c241264b539fa996205609d645330"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a131fbdc52d05c9f868279d6ae3d47e00"><td class="memItemLeft" align="right" valign="top">void(*&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__session__server__callbacks.html#a131fbdc52d05c9f868279d6ae3d47e00">publish_namespace_done_received</a> )(<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, uint64_t request_id, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td></tr>
-<tr class="memdesc:a131fbdc52d05c9f868279d6ae3d47e00"><td class="mdescLeft">&#160;</td><td class="mdescRight">Peer finished a namespace publication.  <a href="structquicr__session__server__callbacks.html#a131fbdc52d05c9f868279d6ae3d47e00">More...</a><br /></td></tr>
-<tr class="separator:a131fbdc52d05c9f868279d6ae3d47e00"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a2fd432d77cdf8f19235dd9e0fbbcac3e"><td class="memItemLeft" align="right" valign="top">void(*&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__session__server__callbacks.html#a2fd432d77cdf8f19235dd9e0fbbcac3e">publish_done_received</a> )(<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, <a class="el" href="quicr_8h.html#af6e01d7e6d6d98ae6a0c51db687df0ef">quicr_request_info_t</a> request, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td></tr>
+<tr class="memdesc:a2fd432d77cdf8f19235dd9e0fbbcac3e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Peer finished a publisher-initiated track publication.  <a href="structquicr__session__server__callbacks.html#a2fd432d77cdf8f19235dd9e0fbbcac3e">More...</a><br /></td></tr>
+<tr class="separator:a2fd432d77cdf8f19235dd9e0fbbcac3e"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a09979c2f9a65a3adb4c7e80b902a6a9b"><td class="memItemLeft" align="right" valign="top">void(*&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__session__server__callbacks.html#a09979c2f9a65a3adb4c7e80b902a6a9b">unsubscribe_received</a> )(<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, <a class="el" href="quicr_8h.html#af6e01d7e6d6d98ae6a0c51db687df0ef">quicr_request_info_t</a> request, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td></tr>
+<tr class="memdesc:a09979c2f9a65a3adb4c7e80b902a6a9b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Peer cancelled a track subscription.  <a href="structquicr__session__server__callbacks.html#a09979c2f9a65a3adb4c7e80b902a6a9b">More...</a><br /></td></tr>
+<tr class="separator:a09979c2f9a65a3adb4c7e80b902a6a9b"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a57520c811d148962ed07f168c19f1f6f"><td class="memItemLeft" align="right" valign="top">void(*&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__session__server__callbacks.html#a57520c811d148962ed07f168c19f1f6f">publish_namespace_done_received</a> )(<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, <a class="el" href="quicr_8h.html#af6e01d7e6d6d98ae6a0c51db687df0ef">quicr_request_info_t</a> request, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td></tr>
+<tr class="memdesc:a57520c811d148962ed07f168c19f1f6f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Peer finished a namespace publication.  <a href="structquicr__session__server__callbacks.html#a57520c811d148962ed07f168c19f1f6f">More...</a><br /></td></tr>
+<tr class="separator:a57520c811d148962ed07f168c19f1f6f"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a2d0bf9f11a7f2af621b9bdbce0bb7092"><td class="memItemLeft" align="right" valign="top">void(*&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__session__server__callbacks.html#a2d0bf9f11a7f2af621b9bdbce0bb7092">unsubscribe_namespace_received</a> )(<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, const <a class="el" href="quicr_8h.html#ae4f8e1c6eafa27d549b9cfbee77e54f2">quicr_track_namespace_t</a> *track_namespace, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td></tr>
 <tr class="memdesc:a2d0bf9f11a7f2af621b9bdbce0bb7092"><td class="mdescLeft">&#160;</td><td class="mdescRight">Peer cancelled a namespace subscription.  <a href="structquicr__session__server__callbacks.html#a2d0bf9f11a7f2af621b9bdbce0bb7092">More...</a><br /></td></tr>
 <tr class="separator:a2d0bf9f11a7f2af621b9bdbce0bb7092"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -159,14 +159,14 @@ Public Attributes</h2></td></tr>
 <div class="textblock"><p>Server-session callbacks copied when a server is added. </p>
 <p>The concurrency, borrowing, reply, and user_data contracts are identical to quicr_session_client_callbacks_t. The same callback table and user_data may be used concurrently by sessions accepted on different transports; synchronize application state accordingly. </p>
 </div><h2 class="groupheader">Member Data Documentation</h2>
-<a id="a8aa7860c4dfd86976cc1c6bf83729f3e"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a8aa7860c4dfd86976cc1c6bf83729f3e">&#9670;&nbsp;</a></span>fetch_cancel_received</h2>
+<a id="a3999bf0bafa23db34ec14b7ff93a93e2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3999bf0bafa23db34ec14b7ff93a93e2">&#9670;&nbsp;</a></span>fetch_cancel_received</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">void(* quicr_session_server_callbacks::fetch_cancel_received) (<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, uint64_t request_id, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td>
+          <td class="memname">void(* quicr_session_server_callbacks::fetch_cancel_received) (<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, <a class="el" href="quicr_8h.html#af6e01d7e6d6d98ae6a0c51db687df0ef">quicr_request_info_t</a> request, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td>
         </tr>
       </table>
 </div><div class="memdoc">
@@ -175,7 +175,7 @@ Public Attributes</h2></td></tr>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">session</td><td>Borrowed session handle. </td></tr>
-    <tr><td class="paramname">request_id</td><td>Cancelled fetch request identifier. </td></tr>
+    <tr><td class="paramname">request</td><td>Cancelled request identity. </td></tr>
     <tr><td class="paramname">user_data</td><td>Callback table's opaque user data. </td></tr>
   </table>
   </dd>
@@ -183,14 +183,14 @@ Public Attributes</h2></td></tr>
 
 </div>
 </div>
-<a id="af5f8ca83286f09c665beb0bd4c7e6320"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#af5f8ca83286f09c665beb0bd4c7e6320">&#9670;&nbsp;</a></span>joining_fetch_received</h2>
+<a id="a7f10f805995c5faf2840a21921ba0395"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7f10f805995c5faf2840a21921ba0395">&#9670;&nbsp;</a></span>joining_fetch_received</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">void(* quicr_session_server_callbacks::joining_fetch_received) (<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, uint64_t request_id, const <a class="el" href="quicr_8h.html#a1dc8e31539781d7e466db5a2822a73b4">quicr_full_track_name_t</a> *full_track_name, const <a class="el" href="quicr_8h.html#a49e14b434409a77d9b14b9d47dc1a06e">quicr_joining_fetch_attributes_t</a> *attributes, <a class="el" href="quicr_8h.html#ac6265038d97031d0adca187c976611fb">quicr_reply_t</a> *reply, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td>
+          <td class="memname">void(* quicr_session_server_callbacks::joining_fetch_received) (<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, <a class="el" href="quicr_8h.html#af6e01d7e6d6d98ae6a0c51db687df0ef">quicr_request_info_t</a> request, const <a class="el" href="quicr_8h.html#a1dc8e31539781d7e466db5a2822a73b4">quicr_full_track_name_t</a> *full_track_name, const <a class="el" href="quicr_8h.html#a49e14b434409a77d9b14b9d47dc1a06e">quicr_joining_fetch_attributes_t</a> *attributes, <a class="el" href="quicr_8h.html#ac6265038d97031d0adca187c976611fb">quicr_reply_t</a> *reply, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td>
         </tr>
       </table>
 </div><div class="memdoc">
@@ -199,7 +199,7 @@ Public Attributes</h2></td></tr>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">session</td><td>Borrowed session handle. </td></tr>
-    <tr><td class="paramname">request_id</td><td>Inbound fetch request identifier. </td></tr>
+    <tr><td class="paramname">request</td><td>Inbound request identity. </td></tr>
     <tr><td class="paramname">full_track_name</td><td>Borrowed requested full track name. </td></tr>
     <tr><td class="paramname">attributes</td><td>Borrowed joining-fetch attributes. </td></tr>
     <tr><td class="paramname">reply</td><td>Borrowed responder that must be completed before return. </td></tr>
@@ -283,14 +283,14 @@ Public Attributes</h2></td></tr>
 
 </div>
 </div>
-<a id="af303c45031f27e924d81540aba60ffe6"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#af303c45031f27e924d81540aba60ffe6">&#9670;&nbsp;</a></span>publish_done_received</h2>
+<a id="a2fd432d77cdf8f19235dd9e0fbbcac3e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2fd432d77cdf8f19235dd9e0fbbcac3e">&#9670;&nbsp;</a></span>publish_done_received</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">void(* quicr_session_server_callbacks::publish_done_received) (<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, uint64_t request_id, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td>
+          <td class="memname">void(* quicr_session_server_callbacks::publish_done_received) (<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, <a class="el" href="quicr_8h.html#af6e01d7e6d6d98ae6a0c51db687df0ef">quicr_request_info_t</a> request, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td>
         </tr>
       </table>
 </div><div class="memdoc">
@@ -299,7 +299,7 @@ Public Attributes</h2></td></tr>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">session</td><td>Borrowed session handle. </td></tr>
-    <tr><td class="paramname">request_id</td><td>Completed PUBLISH request identifier. </td></tr>
+    <tr><td class="paramname">request</td><td>Completed PUBLISH request identity. </td></tr>
     <tr><td class="paramname">user_data</td><td>Callback table's opaque user data. </td></tr>
   </table>
   </dd>
@@ -307,14 +307,14 @@ Public Attributes</h2></td></tr>
 
 </div>
 </div>
-<a id="a131fbdc52d05c9f868279d6ae3d47e00"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a131fbdc52d05c9f868279d6ae3d47e00">&#9670;&nbsp;</a></span>publish_namespace_done_received</h2>
+<a id="a57520c811d148962ed07f168c19f1f6f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a57520c811d148962ed07f168c19f1f6f">&#9670;&nbsp;</a></span>publish_namespace_done_received</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">void(* quicr_session_server_callbacks::publish_namespace_done_received) (<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, uint64_t request_id, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td>
+          <td class="memname">void(* quicr_session_server_callbacks::publish_namespace_done_received) (<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, <a class="el" href="quicr_8h.html#af6e01d7e6d6d98ae6a0c51db687df0ef">quicr_request_info_t</a> request, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td>
         </tr>
       </table>
 </div><div class="memdoc">
@@ -323,7 +323,7 @@ Public Attributes</h2></td></tr>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">session</td><td>Borrowed session handle. </td></tr>
-    <tr><td class="paramname">request_id</td><td>Completed PUBLISH_NAMESPACE request identifier. </td></tr>
+    <tr><td class="paramname">request</td><td>Completed PUBLISH_NAMESPACE request identity. </td></tr>
     <tr><td class="paramname">user_data</td><td>Callback table's opaque user data. </td></tr>
   </table>
   </dd>
@@ -357,14 +357,14 @@ Public Attributes</h2></td></tr>
 
 </div>
 </div>
-<a id="abb0ae4044f5b4b0974887a0e2b0527f1"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#abb0ae4044f5b4b0974887a0e2b0527f1">&#9670;&nbsp;</a></span>publish_received</h2>
+<a id="ab46b4df1252560ed34b70b8a4eedcade"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab46b4df1252560ed34b70b8a4eedcade">&#9670;&nbsp;</a></span>publish_received</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">void(* quicr_session_server_callbacks::publish_received) (<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, uint64_t request_id, const <a class="el" href="quicr_8h.html#a0695643e35ee9ab41243c7b3bd8bb86e">quicr_publish_attributes_t</a> *attributes, const <a class="el" href="quicr_8h.html#a1541a06b111b4d01f477403c7b3613e5">quicr_subscribe_namespace_handler_t</a> *handler, <a class="el" href="quicr_8h.html#ac6265038d97031d0adca187c976611fb">quicr_reply_t</a> *reply, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td>
+          <td class="memname">void(* quicr_session_server_callbacks::publish_received) (<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, <a class="el" href="quicr_8h.html#af6e01d7e6d6d98ae6a0c51db687df0ef">quicr_request_info_t</a> request, const <a class="el" href="quicr_8h.html#a0695643e35ee9ab41243c7b3bd8bb86e">quicr_publish_attributes_t</a> *attributes, const <a class="el" href="quicr_8h.html#a1541a06b111b4d01f477403c7b3613e5">quicr_subscribe_namespace_handler_t</a> *handler, <a class="el" href="quicr_8h.html#ac6265038d97031d0adca187c976611fb">quicr_reply_t</a> *reply, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td>
         </tr>
       </table>
 </div><div class="memdoc">
@@ -373,7 +373,7 @@ Public Attributes</h2></td></tr>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">session</td><td>Borrowed session handle. </td></tr>
-    <tr><td class="paramname">request_id</td><td>Inbound publish request identifier. </td></tr>
+    <tr><td class="paramname">request</td><td>Inbound request identity. </td></tr>
     <tr><td class="paramname">attributes</td><td>Borrowed publish attributes. </td></tr>
     <tr><td class="paramname">handler</td><td>Optional borrowed namespace-subscribe handler valid only for the callback. </td></tr>
     <tr><td class="paramname">reply</td><td>Borrowed responder that must be completed before return. </td></tr>
@@ -409,14 +409,14 @@ Public Attributes</h2></td></tr>
 
 </div>
 </div>
-<a id="a67ea81f8a3fe1ba6ea707b92e58bbe46"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a67ea81f8a3fe1ba6ea707b92e58bbe46">&#9670;&nbsp;</a></span>standalone_fetch_received</h2>
+<a id="a4f16e4e104c1231350143a2d4d6c7784"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4f16e4e104c1231350143a2d4d6c7784">&#9670;&nbsp;</a></span>standalone_fetch_received</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">void(* quicr_session_server_callbacks::standalone_fetch_received) (<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, uint64_t request_id, const <a class="el" href="quicr_8h.html#a1dc8e31539781d7e466db5a2822a73b4">quicr_full_track_name_t</a> *full_track_name, const <a class="el" href="quicr_8h.html#ab47eda033ef0c22d618ffe0d402f5451">quicr_standalone_fetch_attributes_t</a> *attributes, <a class="el" href="quicr_8h.html#ac6265038d97031d0adca187c976611fb">quicr_reply_t</a> *reply, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td>
+          <td class="memname">void(* quicr_session_server_callbacks::standalone_fetch_received) (<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, <a class="el" href="quicr_8h.html#af6e01d7e6d6d98ae6a0c51db687df0ef">quicr_request_info_t</a> request, const <a class="el" href="quicr_8h.html#a1dc8e31539781d7e466db5a2822a73b4">quicr_full_track_name_t</a> *full_track_name, const <a class="el" href="quicr_8h.html#ab47eda033ef0c22d618ffe0d402f5451">quicr_standalone_fetch_attributes_t</a> *attributes, <a class="el" href="quicr_8h.html#ac6265038d97031d0adca187c976611fb">quicr_reply_t</a> *reply, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td>
         </tr>
       </table>
 </div><div class="memdoc">
@@ -425,7 +425,7 @@ Public Attributes</h2></td></tr>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">session</td><td>Borrowed session handle. </td></tr>
-    <tr><td class="paramname">request_id</td><td>Inbound fetch request identifier. </td></tr>
+    <tr><td class="paramname">request</td><td>Inbound request identity. </td></tr>
     <tr><td class="paramname">full_track_name</td><td>Borrowed requested full track name. </td></tr>
     <tr><td class="paramname">attributes</td><td>Borrowed standalone-fetch attributes. </td></tr>
     <tr><td class="paramname">reply</td><td>Borrowed responder that must be completed before return. </td></tr>
@@ -486,14 +486,14 @@ Public Attributes</h2></td></tr>
 
 </div>
 </div>
-<a id="a857819d3cc43f0bcba2c73da99809719"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a857819d3cc43f0bcba2c73da99809719">&#9670;&nbsp;</a></span>subscribe_received</h2>
+<a id="a9610a340215fb9d88157c4e738f882d3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9610a340215fb9d88157c4e738f882d3">&#9670;&nbsp;</a></span>subscribe_received</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">void(* quicr_session_server_callbacks::subscribe_received) (<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, uint64_t request_id, const <a class="el" href="quicr_8h.html#a1dc8e31539781d7e466db5a2822a73b4">quicr_full_track_name_t</a> *full_track_name, const <a class="el" href="quicr_8h.html#a7f179238e2c18c9d2d1da317c18c6999">quicr_subscribe_attributes_t</a> *attributes, <a class="el" href="quicr_8h.html#ac6265038d97031d0adca187c976611fb">quicr_reply_t</a> *reply, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td>
+          <td class="memname">void(* quicr_session_server_callbacks::subscribe_received) (<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, <a class="el" href="quicr_8h.html#af6e01d7e6d6d98ae6a0c51db687df0ef">quicr_request_info_t</a> request, const <a class="el" href="quicr_8h.html#a1dc8e31539781d7e466db5a2822a73b4">quicr_full_track_name_t</a> *full_track_name, const <a class="el" href="quicr_8h.html#a7f179238e2c18c9d2d1da317c18c6999">quicr_subscribe_attributes_t</a> *attributes, <a class="el" href="quicr_8h.html#ac6265038d97031d0adca187c976611fb">quicr_reply_t</a> *reply, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td>
         </tr>
       </table>
 </div><div class="memdoc">
@@ -502,7 +502,7 @@ Public Attributes</h2></td></tr>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">session</td><td>Borrowed session handle. </td></tr>
-    <tr><td class="paramname">request_id</td><td>Inbound subscribe request identifier. </td></tr>
+    <tr><td class="paramname">request</td><td>Inbound request identity. </td></tr>
     <tr><td class="paramname">full_track_name</td><td>Borrowed requested full track name. </td></tr>
     <tr><td class="paramname">attributes</td><td>Borrowed subscribe attributes. </td></tr>
     <tr><td class="paramname">reply</td><td>Borrowed responder that must be completed before return. </td></tr>
@@ -588,14 +588,14 @@ Public Attributes</h2></td></tr>
 
 </div>
 </div>
-<a id="a3b0c241264b539fa996205609d645330"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a3b0c241264b539fa996205609d645330">&#9670;&nbsp;</a></span>unsubscribe_received</h2>
+<a id="a09979c2f9a65a3adb4c7e80b902a6a9b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a09979c2f9a65a3adb4c7e80b902a6a9b">&#9670;&nbsp;</a></span>unsubscribe_received</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">void(* quicr_session_server_callbacks::unsubscribe_received) (<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, uint64_t request_id, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td>
+          <td class="memname">void(* quicr_session_server_callbacks::unsubscribe_received) (<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, <a class="el" href="quicr_8h.html#af6e01d7e6d6d98ae6a0c51db687df0ef">quicr_request_info_t</a> request, void *<a class="el" href="structquicr__session__server__callbacks.html#a6ec6647af4ca1fd019968f1c7e7ef9c6">user_data</a>)</td>
         </tr>
       </table>
 </div><div class="memdoc">
@@ -604,7 +604,7 @@ Public Attributes</h2></td></tr>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">session</td><td>Borrowed session handle. </td></tr>
-    <tr><td class="paramname">request_id</td><td>Cancelled SUBSCRIBE request identifier. </td></tr>
+    <tr><td class="paramname">request</td><td>Cancelled SUBSCRIBE request identity. </td></tr>
     <tr><td class="paramname">user_data</td><td>Callback table's opaque user data. </td></tr>
   </table>
   </dd>

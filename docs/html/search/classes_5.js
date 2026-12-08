@@ -1,6 +1,6 @@
 var searchData=
 [
-  ['hash_3c_20quicr_3a_3afulltrackname_20_3e_1506',['hash&lt; quicr::FullTrackName &gt;',['../structstd_1_1hash_3_01quicr_1_1FullTrackName_01_4.html',1,'std']]],
-  ['hash_3c_20quicr_3a_3atracknamespace_20_3e_1507',['hash&lt; quicr::TrackNamespace &gt;',['../structstd_1_1hash_3_01quicr_1_1TrackNamespace_01_4.html',1,'std']]],
-  ['hash_3c_20std_3a_3aspan_3c_20const_20std_3a_3auint8_5ft_20_3e_20_3e_1508',['hash&lt; std::span&lt; const std::uint8_t &gt; &gt;',['../structstd_1_1hash_3_01std_1_1span_3_01const_01std_1_1uint8__t_01_4_01_4.html',1,'std']]]
+  ['joiningfetch_1507',['JoiningFetch',['../structquicr_1_1SubscribeTrackHandler_1_1JoiningFetch.html',1,'quicr::SubscribeTrackHandler']]],
+  ['joiningfetchattributes_1508',['JoiningFetchAttributes',['../structquicr_1_1JoiningFetchAttributes.html',1,'quicr']]],
+  ['joiningfetchhandler_1509',['JoiningFetchHandler',['../classquicr_1_1JoiningFetchHandler.html',1,'quicr']]]
 ];

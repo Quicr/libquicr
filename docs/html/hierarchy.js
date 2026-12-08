@@ -1,6 +1,5 @@
 var hierarchy =
 [
-    [ "quicr::TrackHandler::Binding", "structquicr_1_1TrackHandler_1_1Binding.html", null ],
     [ "quicr::Cache< K, T >", "classquicr_1_1Cache.html", null ],
     [ "quicr::Session::Callbacks", "structquicr_1_1Session_1_1Callbacks.html", [
       [ "quicr::Session::ClientCallbacks", "structquicr_1_1Session_1_1ClientCallbacks.html", null ],
@@ -114,6 +113,7 @@ var hierarchy =
     [ "quicr_quic_connection_metrics", "structquicr__quic__connection__metrics.html", null ],
     [ "quicr_redirect", "structquicr__redirect.html", null ],
     [ "quicr_request_error", "structquicr__request__error.html", null ],
+    [ "quicr_request_info", "structquicr__request__info.html", null ],
     [ "quicr_server_config", "structquicr__server__config.html", null ],
     [ "quicr_session_client_callbacks", "structquicr__session__client__callbacks.html", null ],
     [ "quicr_session_manager_callbacks", "structquicr__session__manager__callbacks.html", null ],
@@ -135,6 +135,7 @@ var hierarchy =
     [ "quicr::QuicStreamTxMetrics", "structquicr_1_1QuicStreamTxMetrics.html", null ],
     [ "quicr::Redirect", "structquicr_1_1Redirect.html", null ],
     [ "quicr::Reply< T, E >", "classquicr_1_1Reply.html", null ],
+    [ "quicr::RequestInfo", "structquicr_1_1RequestInfo.html", null ],
     [ "quicr::messages::ResolvedFetchObject", "structquicr_1_1messages_1_1ResolvedFetchObject.html", null ],
     [ "quicr::SafeQueue< T >", "classquicr_1_1SafeQueue.html", null ],
     [ "quicr::ScopeGuard< F >", "classquicr_1_1ScopeGuard.html", null ],
@@ -148,7 +149,6 @@ var hierarchy =
     [ "quicr::PublishTrackHandler::StreamInfo", "structquicr_1_1PublishTrackHandler_1_1StreamInfo.html", null ],
     [ "quicr::messages::StreamSubGroupObject", "structquicr_1_1messages_1_1StreamSubGroupObject.html", null ],
     [ "quicr::SubscribeAttributes", "structquicr_1_1SubscribeAttributes.html", null ],
-    [ "quicr::Session::SubscribeContext", "structquicr_1_1Session_1_1SubscribeContext.html", null ],
     [ "quicr::SubscribeNamespaceAttributes", "structquicr_1_1SubscribeNamespaceAttributes.html", null ],
     [ "quicr::SubscribeTrackMetrics", "structquicr_1_1SubscribeTrackMetrics.html", null ],
     [ "quicr::messages::SubscriptionFilter", "structquicr_1_1messages_1_1SubscriptionFilter.html", null ],

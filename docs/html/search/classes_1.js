@@ -1,14 +1,7 @@
 var searchData=
 [
-  ['cache_1478',['Cache',['../classquicr_1_1Cache.html',1,'quicr']]],
-  ['callbacks_1479',['Callbacks',['../structquicr_1_1Session_1_1Callbacks.html',1,'quicr::Session::Callbacks'],['../structquicr_1_1SessionManager_1_1Callbacks.html',1,'quicr::SessionManager::Callbacks']]],
-  ['cityhash64_1480',['CityHash64',['../classquicr_1_1detail_1_1CityHash64.html',1,'quicr::detail']]],
-  ['clientcallbacks_1481',['ClientCallbacks',['../structquicr_1_1Session_1_1ClientCallbacks.html',1,'quicr::Session']]],
-  ['clientconfig_1482',['ClientConfig',['../structquicr_1_1ClientConfig.html',1,'quicr']]],
-  ['clock_1483',['Clock',['../classquicr_1_1Clock.html',1,'quicr']]],
-  ['config_1484',['Config',['../structquicr_1_1Config.html',1,'quicr']]],
-  ['conndata_1485',['ConnData',['../structquicr_1_1ConnData.html',1,'quicr']]],
-  ['connection_1486',['Connection',['../classquicr_1_1Connection.html',1,'quicr']]],
-  ['connectionmetrics_1487',['ConnectionMetrics',['../structquicr_1_1ConnectionMetrics.html',1,'quicr']]],
-  ['connectionremoteinfo_1488',['ConnectionRemoteInfo',['../structquicr_1_1Session_1_1ConnectionRemoteInfo.html',1,'quicr::Session']]]
+  ['datagramheaderproperties_1487',['DatagramHeaderProperties',['../structquicr_1_1messages_1_1DatagramHeaderProperties.html',1,'quicr::messages']]],
+  ['datastorage_1488',['DataStorage',['../classquicr_1_1DataStorage.html',1,'quicr']]],
+  ['datastoragedynview_1489',['DataStorageDynView',['../classquicr_1_1DataStorageDynView.html',1,'quicr']]],
+  ['delegate_1490',['Delegate',['../classquicr_1_1Connection_1_1Delegate.html',1,'quicr::Connection']]]
 ];

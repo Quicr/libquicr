@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=9"/>
 <meta name="generator" content="Doxygen 1.9.1"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>LibQuicR: quicr::TrackHandler::Binding Struct Reference</title>
+<title>LibQuicR: quicr_request_info Struct Reference</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -63,7 +63,7 @@ $(function() {
 </div>
 <script type="text/javascript">
 /* @license magnet:?xt=urn:btih:cf05388f2679ee054f2beb29a391d25f4e673ac3&amp;dn=gpl-2.0.txt GPL-v2 */
-$(document).ready(function(){initNavTree('structquicr_1_1TrackHandler_1_1Binding.html',''); initResizable(); });
+$(document).ready(function(){initNavTree('structquicr__request__info.html',''); initResizable(); });
 /* @license-end */
 </script>
 <div id="doc-content">
@@ -84,75 +84,70 @@ $(document).ready(function(){initNavTree('structquicr_1_1TrackHandler_1_1Binding
 <div class="header">
   <div class="summary">
 <a href="#pub-attribs">Public Attributes</a> &#124;
-<a href="structquicr_1_1TrackHandler_1_1Binding-members.html">List of all members</a>  </div>
+<a href="structquicr__request__info-members.html">List of all members</a>  </div>
   <div class="headertitle">
-<div class="title">quicr::TrackHandler::Binding Struct Reference</div>  </div>
+<div class="title">quicr_request_info Struct Reference</div>  </div>
 </div><!--header-->
 <div class="contents">
 
-<p><code>#include &lt;<a class="el" href="track__handler_8h_source.html">track_handler.h</a>&gt;</code></p>
+<p>Identity of a request received on a connection.  
+ <a href="structquicr__request__info.html#details">More...</a></p>
+
+<p><code>#include &lt;<a class="el" href="quicr_8h_source.html">quicr.h</a>&gt;</code></p>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a name="pub-attribs"></a>
 Public Attributes</h2></td></tr>
-<tr class="memitem:a9345e57bd9448d4c9bb458626408c7ef"><td class="memItemLeft" align="right" valign="top">std::uint64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1TrackHandler_1_1Binding.html#a9345e57bd9448d4c9bb458626408c7ef">connection_id</a> { 0 }</td></tr>
-<tr class="separator:a9345e57bd9448d4c9bb458626408c7ef"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ae95d23e1dd56602979263cba7b97a33f"><td class="memItemLeft" align="right" valign="top">std::optional&lt; std::uint64_t &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1TrackHandler_1_1Binding.html#ae95d23e1dd56602979263cba7b97a33f">request_id</a></td></tr>
-<tr class="separator:ae95d23e1dd56602979263cba7b97a33f"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ac35dad5a34fc270ab2ad9d45da98cada"><td class="memItemLeft" align="right" valign="top">std::shared_ptr&lt; Stream &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1TrackHandler_1_1Binding.html#ac35dad5a34fc270ab2ad9d45da98cada">request_stream</a></td></tr>
-<tr class="separator:ac35dad5a34fc270ab2ad9d45da98cada"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ac12e708574a1c81016301f04216ad9b2"><td class="memItemLeft" align="right" valign="top">uint64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__request__info.html#ac12e708574a1c81016301f04216ad9b2">connection_id</a></td></tr>
+<tr class="memdesc:ac12e708574a1c81016301f04216ad9b2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Connection on which the request was received.  <a href="structquicr__request__info.html#ac12e708574a1c81016301f04216ad9b2">More...</a><br /></td></tr>
+<tr class="separator:ac12e708574a1c81016301f04216ad9b2"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:afa93f0e44b13e64e88d7ac8637a56b9b"><td class="memItemLeft" align="right" valign="top">uint64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__request__info.html#afa93f0e44b13e64e88d7ac8637a56b9b">request_id</a></td></tr>
+<tr class="memdesc:afa93f0e44b13e64e88d7ac8637a56b9b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Peer request identifier.  <a href="structquicr__request__info.html#afa93f0e44b13e64e88d7ac8637a56b9b">More...</a><br /></td></tr>
+<tr class="separator:afa93f0e44b13e64e88d7ac8637a56b9b"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
-<h2 class="groupheader">Member Data Documentation</h2>
-<a id="a9345e57bd9448d4c9bb458626408c7ef"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a9345e57bd9448d4c9bb458626408c7ef">&#9670;&nbsp;</a></span>connection_id</h2>
+<a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
+<div class="textblock"><p>Identity of a request received on a connection. </p>
+</div><h2 class="groupheader">Member Data Documentation</h2>
+<a id="ac12e708574a1c81016301f04216ad9b2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac12e708574a1c81016301f04216ad9b2">&#9670;&nbsp;</a></span>connection_id</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">std::uint64_t quicr::TrackHandler::Binding::connection_id { 0 }</td>
+          <td class="memname">uint64_t quicr_request_info::connection_id</td>
         </tr>
       </table>
 </div><div class="memdoc">
 
+<p>Connection on which the request was received. </p>
+
 </div>
 </div>
-<a id="ae95d23e1dd56602979263cba7b97a33f"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ae95d23e1dd56602979263cba7b97a33f">&#9670;&nbsp;</a></span>request_id</h2>
+<a id="afa93f0e44b13e64e88d7ac8637a56b9b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afa93f0e44b13e64e88d7ac8637a56b9b">&#9670;&nbsp;</a></span>request_id</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">std::optional&lt;std::uint64_t&gt; quicr::TrackHandler::Binding::request_id</td>
+          <td class="memname">uint64_t quicr_request_info::request_id</td>
         </tr>
       </table>
 </div><div class="memdoc">
 
-</div>
-</div>
-<a id="ac35dad5a34fc270ab2ad9d45da98cada"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ac35dad5a34fc270ab2ad9d45da98cada">&#9670;&nbsp;</a></span>request_stream</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">std::shared_ptr&lt;Stream&gt; quicr::TrackHandler::Binding::request_stream</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
+<p>Peer request identifier. </p>
 
 </div>
 </div>
 <hr/>The documentation for this struct was generated from the following file:<ul>
-<li>include/quicr/handlers/<a class="el" href="track__handler_8h_source.html">track_handler.h</a></li>
+<li>include/quicr/<a class="el" href="quicr_8h_source.html">quicr.h</a></li>
 </ul>
 </div><!-- contents -->
 </div><!-- doc-content -->
 <!-- start footer part -->
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
-    <li class="navelem"><a class="el" href="namespacequicr.html">quicr</a></li><li class="navelem"><a class="el" href="classquicr_1_1TrackHandler.html">TrackHandler</a></li><li class="navelem"><a class="el" href="structquicr_1_1TrackHandler_1_1Binding.html">Binding</a></li>
+    <li class="navelem"><a class="el" href="structquicr__request__info.html">quicr_request_info</a></li>
     <li class="footer">Generated by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.9.1 </li>
   </ul>
 </div>

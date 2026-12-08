@@ -1,5 +1,6 @@
 var searchData=
 [
-  ['keyvaluepair_1512',['KeyValuePair',['../structquicr_1_1messages_1_1KeyValuePair.html',1,'quicr::messages']]],
-  ['keyvaluepairs_1513',['KeyValuePairs',['../classquicr_1_1messages_1_1KeyValuePairs.html',1,'quicr::messages']]]
+  ['level_1512',['Level',['../classquicr_1_1Logger_1_1Level.html',1,'quicr::Logger']]],
+  ['location_1513',['Location',['../structquicr_1_1messages_1_1Location.html',1,'quicr::messages']]],
+  ['logger_1514',['Logger',['../classquicr_1_1Logger.html',1,'quicr']]]
 ];

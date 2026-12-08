@@ -27,8 +27,7 @@ var dir_7a86dee6639ebb6df0ec973a571f94b9 =
       [ "JoiningFetch", "structquicr_1_1SubscribeTrackHandler_1_1JoiningFetch.html", "structquicr_1_1SubscribeTrackHandler_1_1JoiningFetch" ]
     ] ],
     [ "track_handler.h", "track__handler_8h.html", [
-      [ "TrackHandler", "classquicr_1_1TrackHandler.html", "classquicr_1_1TrackHandler" ],
-      [ "Binding", "structquicr_1_1TrackHandler_1_1Binding.html", "structquicr_1_1TrackHandler_1_1Binding" ]
+      [ "TrackHandler", "classquicr_1_1TrackHandler.html", "classquicr_1_1TrackHandler" ]
     ] ],
     [ "track_status_handler.h", "track__status__handler_8h.html", [
       [ "TrackStatusHandler", "classquicr_1_1TrackStatusHandler.html", "classquicr_1_1TrackStatusHandler" ]

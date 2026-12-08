@@ -126,6 +126,9 @@ Classes</h2></td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__fetch__response.html">quicr_fetch_response</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Successful fetch response.  <a href="structquicr__fetch__response.html#details">More...</a><br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__request__info.html">quicr_request_info</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Identity of a request received on a connection.  <a href="structquicr__request__info.html#details">More...</a><br /></td></tr>
+<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__track__namespace__list.html">quicr_track_namespace_list</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Borrowed list returned from a callback.  <a href="structquicr__track__namespace__list.html#details">More...</a><br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -282,6 +285,9 @@ Typedefs</h2></td></tr>
 <tr class="memitem:a77ac2e5999a00b9ba17676c2e34469df"><td class="memItemLeft" align="right" valign="top">typedef struct <a class="el" href="structquicr__fetch__response.html">quicr_fetch_response</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="quicr_8h.html#a77ac2e5999a00b9ba17676c2e34469df">quicr_fetch_response_t</a></td></tr>
 <tr class="memdesc:a77ac2e5999a00b9ba17676c2e34469df"><td class="mdescLeft">&#160;</td><td class="mdescRight">Successful fetch response.  <a href="quicr_8h.html#a77ac2e5999a00b9ba17676c2e34469df">More...</a><br /></td></tr>
 <tr class="separator:a77ac2e5999a00b9ba17676c2e34469df"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:af6e01d7e6d6d98ae6a0c51db687df0ef"><td class="memItemLeft" align="right" valign="top">typedef struct <a class="el" href="structquicr__request__info.html">quicr_request_info</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="quicr_8h.html#af6e01d7e6d6d98ae6a0c51db687df0ef">quicr_request_info_t</a></td></tr>
+<tr class="memdesc:af6e01d7e6d6d98ae6a0c51db687df0ef"><td class="mdescLeft">&#160;</td><td class="mdescRight">Identity of a request received on a connection.  <a href="quicr_8h.html#af6e01d7e6d6d98ae6a0c51db687df0ef">More...</a><br /></td></tr>
+<tr class="separator:af6e01d7e6d6d98ae6a0c51db687df0ef"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ac4c28bc35d33c93af429d87d0a584377"><td class="memItemLeft" align="right" valign="top">typedef struct <a class="el" href="structquicr__setup__attributes.html">quicr_setup_attributes</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="quicr_8h.html#ac4c28bc35d33c93af429d87d0a584377">quicr_setup_attributes_t</a></td></tr>
 <tr class="memdesc:ac4c28bc35d33c93af429d87d0a584377"><td class="mdescLeft">&#160;</td><td class="mdescRight">Callback-scoped peer setup attributes.  <a href="quicr_8h.html#ac4c28bc35d33c93af429d87d0a584377">More...</a><br /></td></tr>
 <tr class="separator:ac4c28bc35d33c93af429d87d0a584377"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -564,9 +570,9 @@ Functions</h2></td></tr>
 <tr class="memitem:a421f3da952ccdd1dc7de8fc456285de6"><td class="memItemLeft" align="right" valign="top">QUICR_C_API <a class="el" href="quicr_8h.html#ae4955ef5a4d15bee2bc3feef0b705f9a">quicr_status_t</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="quicr_8h.html#a421f3da952ccdd1dc7de8fc456285de6">quicr_session_unbind_publish_track_handler</a> (<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, uint64_t src_id, <a class="el" href="quicr_8h.html#a8c70a1ea3e14d053beaddac5699aba2f">quicr_publish_track_handler_t</a> *handler, bool send_publish_done)</td></tr>
 <tr class="memdesc:a421f3da952ccdd1dc7de8fc456285de6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Unbind a server-side publisher and disable its callbacks.  <a href="quicr_8h.html#a421f3da952ccdd1dc7de8fc456285de6">More...</a><br /></td></tr>
 <tr class="separator:a421f3da952ccdd1dc7de8fc456285de6"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a79aab809bbdcee9e6d16ff5519517a2d"><td class="memItemLeft" align="right" valign="top">QUICR_C_API <a class="el" href="quicr_8h.html#ae4955ef5a4d15bee2bc3feef0b705f9a">quicr_status_t</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="quicr_8h.html#a79aab809bbdcee9e6d16ff5519517a2d">quicr_publish_fetch_handler_create</a> (const <a class="el" href="quicr_8h.html#a6badc0c2879fe4260a31fbeea982ea09">quicr_publish_fetch_handler_callbacks_t</a> *callbacks, const <a class="el" href="quicr_8h.html#a1dc8e31539781d7e466db5a2822a73b4">quicr_full_track_name_t</a> *ftn, uint8_t priority, uint64_t request_id, <a class="el" href="quicr_8h.html#aa200e0079de4e6354b788aa1f942b6d4">quicr_group_order_t</a> group_order, uint32_t default_ttl, <a class="el" href="quicr_8h.html#af0efaa1df4fc320f494e3ff0963b3eae">quicr_publish_fetch_handler_t</a> **handler)</td></tr>
-<tr class="memdesc:a79aab809bbdcee9e6d16ff5519517a2d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Create a detached server-side FETCH publisher.  <a href="quicr_8h.html#a79aab809bbdcee9e6d16ff5519517a2d">More...</a><br /></td></tr>
-<tr class="separator:a79aab809bbdcee9e6d16ff5519517a2d"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ad7fb5beeaedde8cd8aaa7767f200706a"><td class="memItemLeft" align="right" valign="top">QUICR_C_API <a class="el" href="quicr_8h.html#ae4955ef5a4d15bee2bc3feef0b705f9a">quicr_status_t</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="quicr_8h.html#ad7fb5beeaedde8cd8aaa7767f200706a">quicr_publish_fetch_handler_create</a> (const <a class="el" href="quicr_8h.html#a6badc0c2879fe4260a31fbeea982ea09">quicr_publish_fetch_handler_callbacks_t</a> *callbacks, const <a class="el" href="quicr_8h.html#a1dc8e31539781d7e466db5a2822a73b4">quicr_full_track_name_t</a> *ftn, uint8_t priority, <a class="el" href="quicr_8h.html#aa200e0079de4e6354b788aa1f942b6d4">quicr_group_order_t</a> group_order, uint32_t default_ttl, <a class="el" href="quicr_8h.html#af0efaa1df4fc320f494e3ff0963b3eae">quicr_publish_fetch_handler_t</a> **handler)</td></tr>
+<tr class="memdesc:ad7fb5beeaedde8cd8aaa7767f200706a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Create a detached server-side FETCH publisher.  <a href="quicr_8h.html#ad7fb5beeaedde8cd8aaa7767f200706a">More...</a><br /></td></tr>
+<tr class="separator:ad7fb5beeaedde8cd8aaa7767f200706a"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aa6213e24dbc08b77d03f15effa21e2cd"><td class="memItemLeft" align="right" valign="top">QUICR_C_API void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="quicr_8h.html#aa6213e24dbc08b77d03f15effa21e2cd">quicr_publish_fetch_handler_destroy</a> (<a class="el" href="quicr_8h.html#af0efaa1df4fc320f494e3ff0963b3eae">quicr_publish_fetch_handler_t</a> *handler)</td></tr>
 <tr class="memdesc:aa6213e24dbc08b77d03f15effa21e2cd"><td class="mdescLeft">&#160;</td><td class="mdescRight">Synchronously unbind and destroy a publish-fetch handler.  <a href="quicr_8h.html#aa6213e24dbc08b77d03f15effa21e2cd">More...</a><br /></td></tr>
 <tr class="separator:aa6213e24dbc08b77d03f15effa21e2cd"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -579,9 +585,9 @@ Functions</h2></td></tr>
 <tr class="memitem:ae09e6abcd59062e285738ce3ae096e6e"><td class="memItemLeft" align="right" valign="top">QUICR_C_API <a class="el" href="quicr_8h.html#ae4955ef5a4d15bee2bc3feef0b705f9a">quicr_status_t</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="quicr_8h.html#ae09e6abcd59062e285738ce3ae096e6e">quicr_publish_fetch_handler_publish_object</a> (<a class="el" href="quicr_8h.html#af0efaa1df4fc320f494e3ff0963b3eae">quicr_publish_fetch_handler_t</a> *handler, const <a class="el" href="quicr_8h.html#aad270d9ae649947b8418f196ecc44122">quicr_object_headers_t</a> *headers, <a class="el" href="quicr_8h.html#a823a82900ef862fa9668a0ac526e8209">quicr_byte_span_t</a> data, <a class="el" href="quicr_8h.html#ad39a5dcefde06afd03f35c3245fc1501">quicr_publish_object_status_t</a> *status)</td></tr>
 <tr class="memdesc:ae09e6abcd59062e285738ce3ae096e6e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Publish one complete object on the FETCH response stream.  <a href="quicr_8h.html#ae09e6abcd59062e285738ce3ae096e6e">More...</a><br /></td></tr>
 <tr class="separator:ae09e6abcd59062e285738ce3ae096e6e"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a1bccc0c38f6ce6c0b1262b915e749650"><td class="memItemLeft" align="right" valign="top">QUICR_C_API <a class="el" href="quicr_8h.html#ae4955ef5a4d15bee2bc3feef0b705f9a">quicr_status_t</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="quicr_8h.html#a1bccc0c38f6ce6c0b1262b915e749650">quicr_session_bind_publish_fetch_handler</a> (<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, <a class="el" href="quicr_8h.html#af0efaa1df4fc320f494e3ff0963b3eae">quicr_publish_fetch_handler_t</a> *handler)</td></tr>
-<tr class="memdesc:a1bccc0c38f6ce6c0b1262b915e749650"><td class="mdescLeft">&#160;</td><td class="mdescRight">Bind a detached publisher to the session that received its FETCH request.  <a href="quicr_8h.html#a1bccc0c38f6ce6c0b1262b915e749650">More...</a><br /></td></tr>
-<tr class="separator:a1bccc0c38f6ce6c0b1262b915e749650"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a0bbb01f5c797fdf479fd17dc915f9133"><td class="memItemLeft" align="right" valign="top">QUICR_C_API <a class="el" href="quicr_8h.html#ae4955ef5a4d15bee2bc3feef0b705f9a">quicr_status_t</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="quicr_8h.html#a0bbb01f5c797fdf479fd17dc915f9133">quicr_session_bind_publish_fetch_handler</a> (<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, <a class="el" href="quicr_8h.html#af6e01d7e6d6d98ae6a0c51db687df0ef">quicr_request_info_t</a> request, const <a class="el" href="quicr_8h.html#af0efaa1df4fc320f494e3ff0963b3eae">quicr_publish_fetch_handler_t</a> *handler)</td></tr>
+<tr class="memdesc:a0bbb01f5c797fdf479fd17dc915f9133"><td class="mdescLeft">&#160;</td><td class="mdescRight">Bind a detached publisher to the session that received its FETCH request.  <a href="quicr_8h.html#a0bbb01f5c797fdf479fd17dc915f9133">More...</a><br /></td></tr>
+<tr class="separator:a0bbb01f5c797fdf479fd17dc915f9133"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:af74d8d8b56d5eff76891bfadf2f51af5"><td class="memItemLeft" align="right" valign="top">QUICR_C_API <a class="el" href="quicr_8h.html#ae4955ef5a4d15bee2bc3feef0b705f9a">quicr_status_t</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="quicr_8h.html#af74d8d8b56d5eff76891bfadf2f51af5">quicr_session_unbind_publish_fetch_handler</a> (<a class="el" href="quicr_8h.html#aa0c1e4a1fc618777b4edc0d6ac0121bd">quicr_session_t</a> *session, <a class="el" href="quicr_8h.html#af0efaa1df4fc320f494e3ff0963b3eae">quicr_publish_fetch_handler_t</a> *handler)</td></tr>
 <tr class="memdesc:af74d8d8b56d5eff76891bfadf2f51af5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Unbind a publish-fetch handler, drain queued objects, and finish its response stream.  <a href="quicr_8h.html#af74d8d8b56d5eff76891bfadf2f51af5">More...</a><br /></td></tr>
 <tr class="separator:af74d8d8b56d5eff76891bfadf2f51af5"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -2036,6 +2042,22 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>General request rejection. </p>
+
+</div>
+</div>
+<a id="af6e01d7e6d6d98ae6a0c51db687df0ef"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af6e01d7e6d6d98ae6a0c51db687df0ef">&#9670;&nbsp;</a></span>quicr_request_info_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">typedef struct <a class="el" href="structquicr__request__info.html">quicr_request_info</a> <a class="el" href="quicr_8h.html#af6e01d7e6d6d98ae6a0c51db687df0ef">quicr_request_info_t</a></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Identity of a request received on a connection. </p>
 
 </div>
 </div>
@@ -4449,8 +4471,8 @@ Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="a79aab809bbdcee9e6d16ff5519517a2d"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a79aab809bbdcee9e6d16ff5519517a2d">&#9670;&nbsp;</a></span>quicr_publish_fetch_handler_create()</h2>
+<a id="ad7fb5beeaedde8cd8aaa7767f200706a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad7fb5beeaedde8cd8aaa7767f200706a">&#9670;&nbsp;</a></span>quicr_publish_fetch_handler_create()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -4472,12 +4494,6 @@ Functions</h2></td></tr>
           <td></td>
           <td class="paramtype">uint8_t&#160;</td>
           <td class="paramname"><em>priority</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">uint64_t&#160;</td>
-          <td class="paramname"><em>request_id</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
@@ -4511,7 +4527,6 @@ Functions</h2></td></tr>
     <tr><td class="paramname">callbacks</td><td>Optional callback table. </td></tr>
     <tr><td class="paramname">ftn</td><td>Full track name to copy. </td></tr>
     <tr><td class="paramname">priority</td><td>Publisher and transport scheduling priority. </td></tr>
-    <tr><td class="paramname">request_id</td><td>Identifier from standalone_fetch_received or joining_fetch_received. </td></tr>
     <tr><td class="paramname">group_order</td><td>Required ascending or descending object order. </td></tr>
     <tr><td class="paramname">default_ttl</td><td>Default object queue lifetime in milliseconds. </td></tr>
     <tr><td class="paramname">handler</td><td>Receives the owned handler and is set NULL on failure.</td></tr>
@@ -6012,8 +6027,8 @@ Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="a1bccc0c38f6ce6c0b1262b915e749650"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a1bccc0c38f6ce6c0b1262b915e749650">&#9670;&nbsp;</a></span>quicr_session_bind_publish_fetch_handler()</h2>
+<a id="a0bbb01f5c797fdf479fd17dc915f9133"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0bbb01f5c797fdf479fd17dc915f9133">&#9670;&nbsp;</a></span>quicr_session_bind_publish_fetch_handler()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -6027,7 +6042,13 @@ Functions</h2></td></tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype"><a class="el" href="quicr_8h.html#af0efaa1df4fc320f494e3ff0963b3eae">quicr_publish_fetch_handler_t</a> *&#160;</td>
+          <td class="paramtype"><a class="el" href="quicr_8h.html#af6e01d7e6d6d98ae6a0c51db687df0ef">quicr_request_info_t</a>&#160;</td>
+          <td class="paramname"><em>request</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="quicr_8h.html#af0efaa1df4fc320f494e3ff0963b3eae">quicr_publish_fetch_handler_t</a> *&#160;</td>
           <td class="paramname"><em>handler</em>&#160;</td>
         </tr>
         <tr>
@@ -6042,7 +6063,8 @@ Functions</h2></td></tr>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">session</td><td>Borrowed live session handle. </td></tr>
-    <tr><td class="paramname">handler</td><td>Detached publish-fetch handler whose request ID belongs to session.</td></tr>
+    <tr><td class="paramname">request</td><td>Identity from standalone_fetch_received or joining_fetch_received. </td></tr>
+    <tr><td class="paramname">handler</td><td>Detached publish-fetch handler.</td></tr>
   </table>
   </dd>
 </dl>

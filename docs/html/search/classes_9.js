@@ -1,5 +1,6 @@
 var searchData=
 [
-  ['message_1517',['Message',['../classquicr_1_1messages_1_1Message.html',1,'quicr::messages']]],
-  ['minmaxavg_1518',['MinMaxAvg',['../structquicr_1_1MinMaxAvg.html',1,'quicr']]]
+  ['objectdatagram_1517',['ObjectDatagram',['../structquicr_1_1messages_1_1ObjectDatagram.html',1,'quicr::messages']]],
+  ['objectdatagramstatus_1518',['ObjectDatagramStatus',['../structquicr_1_1messages_1_1ObjectDatagramStatus.html',1,'quicr::messages']]],
+  ['objectheaders_1519',['ObjectHeaders',['../structquicr_1_1ObjectHeaders.html',1,'quicr']]]
 ];

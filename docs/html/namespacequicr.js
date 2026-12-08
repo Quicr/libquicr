@@ -12,6 +12,7 @@ var namespacequicr =
     [ "JoiningFetchAttributes", "structquicr_1_1JoiningFetchAttributes.html", "structquicr_1_1JoiningFetchAttributes" ],
     [ "SubscribeNamespaceAttributes", "structquicr_1_1SubscribeNamespaceAttributes.html", "structquicr_1_1SubscribeNamespaceAttributes" ],
     [ "Redirect", "structquicr_1_1Redirect.html", "structquicr_1_1Redirect" ],
+    [ "RequestInfo", "structquicr_1_1RequestInfo.html", "structquicr_1_1RequestInfo" ],
     [ "Clock", "classquicr_1_1Clock.html", "classquicr_1_1Clock" ],
     [ "TransportConfig", "structquicr_1_1TransportConfig.html", "structquicr_1_1TransportConfig" ],
     [ "Config", "structquicr_1_1Config.html", "structquicr_1_1Config" ],

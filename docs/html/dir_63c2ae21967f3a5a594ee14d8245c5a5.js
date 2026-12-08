@@ -14,7 +14,8 @@ var dir_63c2ae21967f3a5a594ee14d8245c5a5 =
       [ "StandaloneFetchAttributes", "structquicr_1_1StandaloneFetchAttributes.html", "structquicr_1_1StandaloneFetchAttributes" ],
       [ "JoiningFetchAttributes", "structquicr_1_1JoiningFetchAttributes.html", "structquicr_1_1JoiningFetchAttributes" ],
       [ "SubscribeNamespaceAttributes", "structquicr_1_1SubscribeNamespaceAttributes.html", "structquicr_1_1SubscribeNamespaceAttributes" ],
-      [ "Redirect", "structquicr_1_1Redirect.html", "structquicr_1_1Redirect" ]
+      [ "Redirect", "structquicr_1_1Redirect.html", "structquicr_1_1Redirect" ],
+      [ "RequestInfo", "structquicr_1_1RequestInfo.html", "structquicr_1_1RequestInfo" ]
     ] ],
     [ "clock.h", "clock_8h.html", [
       [ "Clock", "classquicr_1_1Clock.html", "classquicr_1_1Clock" ]
@@ -32,8 +33,7 @@ var dir_63c2ae21967f3a5a594ee14d8245c5a5 =
       [ "SubscribeResponse", "structquicr_1_1SubscribeResponse.html", "structquicr_1_1SubscribeResponse" ],
       [ "FetchResponse", "structquicr_1_1FetchResponse.html", "structquicr_1_1FetchResponse" ],
       [ "Session", "classquicr_1_1Session.html", "classquicr_1_1Session" ],
-      [ "ConnectionRemoteInfo", "structquicr_1_1Session_1_1ConnectionRemoteInfo.html", "structquicr_1_1Session_1_1ConnectionRemoteInfo" ],
-      [ "SubscribeContext", "structquicr_1_1Session_1_1SubscribeContext.html", "structquicr_1_1Session_1_1SubscribeContext" ]
+      [ "ConnectionRemoteInfo", "structquicr_1_1Session_1_1ConnectionRemoteInfo.html", "structquicr_1_1Session_1_1ConnectionRemoteInfo" ]
     ] ],
     [ "session_callbacks.h", "session__callbacks_8h.html", "session__callbacks_8h" ],
     [ "session_manager.h", "session__manager_8h.html", [

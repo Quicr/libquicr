@@ -102,32 +102,36 @@ $(document).ready(function(){initNavTree('thread__safety_8h_source.html',''); in
 <div class="line"><a name="l00026"></a><span class="lineno">   26</span>&#160; </div>
 <div class="line"><a name="l00028"></a><span class="lineno">   28</span>&#160;<span class="preprocessor">#define QUICR_EXCLUDES(...) __attribute__((locks_excluded(__VA_ARGS__)))</span></div>
 <div class="line"><a name="l00029"></a><span class="lineno">   29</span>&#160; </div>
-<div class="line"><a name="l00031"></a><span class="lineno">   31</span>&#160;<span class="preprocessor">#define QUICR_NO_THREAD_SAFETY_ANALYSIS __attribute__((no_thread_safety_analysis))</span></div>
+<div class="line"><a name="l00031"></a><span class="lineno">   31</span>&#160;<span class="preprocessor">#define QUICR_ASSERT_CAPABILITY(...) __attribute__((assert_capability(__VA_ARGS__)))</span></div>
 <div class="line"><a name="l00032"></a><span class="lineno">   32</span>&#160; </div>
-<div class="line"><a name="l00034"></a><span class="lineno">   34</span>&#160;<span class="preprocessor">#define QUICR_TRY_ACQUIRE(...) __attribute__((try_acquire_capability(__VA_ARGS__)))</span></div>
+<div class="line"><a name="l00034"></a><span class="lineno">   34</span>&#160;<span class="preprocessor">#define QUICR_NO_THREAD_SAFETY_ANALYSIS __attribute__((no_thread_safety_analysis))</span></div>
 <div class="line"><a name="l00035"></a><span class="lineno">   35</span>&#160; </div>
-<div class="line"><a name="l00037"></a><span class="lineno">   37</span>&#160;<span class="preprocessor">#define QUICR_GUARDED_BY(...) __attribute__((guarded_by(__VA_ARGS__)))</span></div>
+<div class="line"><a name="l00037"></a><span class="lineno">   37</span>&#160;<span class="preprocessor">#define QUICR_TRY_ACQUIRE(...) __attribute__((try_acquire_capability(__VA_ARGS__)))</span></div>
 <div class="line"><a name="l00038"></a><span class="lineno">   38</span>&#160; </div>
-<div class="line"><a name="l00040"></a><span class="lineno">   40</span>&#160;<span class="preprocessor">#define QUICR_PT_GUARDED_BY(...) __attribute__((pt_guarded_by(__VA_ARGS__)))</span></div>
-<div class="line"><a name="l00041"></a><span class="lineno">   41</span>&#160;<span class="preprocessor">#else</span></div>
-<div class="line"><a name="l00043"></a><span class="lineno"><a class="line" href="thread__safety_8h.html#a474c0ee2658ed4f2b5a204d041d0d28e">   43</a></span>&#160;<span class="preprocessor">#define QUICR_CAPABILITY(name)</span></div>
-<div class="line"><a name="l00044"></a><span class="lineno">   44</span>&#160; </div>
-<div class="line"><a name="l00046"></a><span class="lineno"><a class="line" href="thread__safety_8h.html#a6f3d0cdaa3d083554c6699b98cf634b3">   46</a></span>&#160;<span class="preprocessor">#define QUICR_ACQUIRE(...)</span></div>
+<div class="line"><a name="l00040"></a><span class="lineno">   40</span>&#160;<span class="preprocessor">#define QUICR_GUARDED_BY(...) __attribute__((guarded_by(__VA_ARGS__)))</span></div>
+<div class="line"><a name="l00041"></a><span class="lineno">   41</span>&#160; </div>
+<div class="line"><a name="l00043"></a><span class="lineno">   43</span>&#160;<span class="preprocessor">#define QUICR_PT_GUARDED_BY(...) __attribute__((pt_guarded_by(__VA_ARGS__)))</span></div>
+<div class="line"><a name="l00044"></a><span class="lineno">   44</span>&#160;<span class="preprocessor">#else</span></div>
+<div class="line"><a name="l00046"></a><span class="lineno"><a class="line" href="thread__safety_8h.html#a474c0ee2658ed4f2b5a204d041d0d28e">   46</a></span>&#160;<span class="preprocessor">#define QUICR_CAPABILITY(name)</span></div>
 <div class="line"><a name="l00047"></a><span class="lineno">   47</span>&#160; </div>
-<div class="line"><a name="l00049"></a><span class="lineno"><a class="line" href="thread__safety_8h.html#adb67975e95c66550a7d265f34eba8e0b">   49</a></span>&#160;<span class="preprocessor">#define QUICR_RELEASE(...)</span></div>
+<div class="line"><a name="l00049"></a><span class="lineno"><a class="line" href="thread__safety_8h.html#a6f3d0cdaa3d083554c6699b98cf634b3">   49</a></span>&#160;<span class="preprocessor">#define QUICR_ACQUIRE(...)</span></div>
 <div class="line"><a name="l00050"></a><span class="lineno">   50</span>&#160; </div>
-<div class="line"><a name="l00052"></a><span class="lineno"><a class="line" href="thread__safety_8h.html#abdf9033dcf6b4ec8c30d2c001e8cce34">   52</a></span>&#160;<span class="preprocessor">#define QUICR_REQUIRES(...)</span></div>
+<div class="line"><a name="l00052"></a><span class="lineno"><a class="line" href="thread__safety_8h.html#adb67975e95c66550a7d265f34eba8e0b">   52</a></span>&#160;<span class="preprocessor">#define QUICR_RELEASE(...)</span></div>
 <div class="line"><a name="l00053"></a><span class="lineno">   53</span>&#160; </div>
-<div class="line"><a name="l00055"></a><span class="lineno"><a class="line" href="thread__safety_8h.html#a0aea660b82b7ff7e52afff3ee886187b">   55</a></span>&#160;<span class="preprocessor">#define QUICR_EXCLUDES(...)</span></div>
+<div class="line"><a name="l00055"></a><span class="lineno"><a class="line" href="thread__safety_8h.html#abdf9033dcf6b4ec8c30d2c001e8cce34">   55</a></span>&#160;<span class="preprocessor">#define QUICR_REQUIRES(...)</span></div>
 <div class="line"><a name="l00056"></a><span class="lineno">   56</span>&#160; </div>
-<div class="line"><a name="l00058"></a><span class="lineno"><a class="line" href="thread__safety_8h.html#ad7beff96dc1ecf72a29f66a658391464">   58</a></span>&#160;<span class="preprocessor">#define QUICR_NO_THREAD_SAFETY_ANALYSIS</span></div>
+<div class="line"><a name="l00058"></a><span class="lineno"><a class="line" href="thread__safety_8h.html#a0aea660b82b7ff7e52afff3ee886187b">   58</a></span>&#160;<span class="preprocessor">#define QUICR_EXCLUDES(...)</span></div>
 <div class="line"><a name="l00059"></a><span class="lineno">   59</span>&#160; </div>
-<div class="line"><a name="l00061"></a><span class="lineno"><a class="line" href="thread__safety_8h.html#a8a997248cf917720f40d81f46e03b792">   61</a></span>&#160;<span class="preprocessor">#define QUICR_TRY_ACQUIRE(...)</span></div>
+<div class="line"><a name="l00061"></a><span class="lineno"><a class="line" href="thread__safety_8h.html#ab5fe0e5245f0771f7100087f723c5293">   61</a></span>&#160;<span class="preprocessor">#define QUICR_ASSERT_CAPABILITY(...)</span></div>
 <div class="line"><a name="l00062"></a><span class="lineno">   62</span>&#160; </div>
-<div class="line"><a name="l00064"></a><span class="lineno"><a class="line" href="thread__safety_8h.html#ae926701de596fa920f40e86b21393a90">   64</a></span>&#160;<span class="preprocessor">#define QUICR_GUARDED_BY(...)</span></div>
+<div class="line"><a name="l00064"></a><span class="lineno"><a class="line" href="thread__safety_8h.html#ad7beff96dc1ecf72a29f66a658391464">   64</a></span>&#160;<span class="preprocessor">#define QUICR_NO_THREAD_SAFETY_ANALYSIS</span></div>
 <div class="line"><a name="l00065"></a><span class="lineno">   65</span>&#160; </div>
-<div class="line"><a name="l00067"></a><span class="lineno"><a class="line" href="thread__safety_8h.html#a37ca0c7ca9ab03feb0a6ec1fe7137de2">   67</a></span>&#160;<span class="preprocessor">#define QUICR_PT_GUARDED_BY(...)</span></div>
-<div class="line"><a name="l00068"></a><span class="lineno">   68</span>&#160;<span class="preprocessor">#endif</span></div>
+<div class="line"><a name="l00067"></a><span class="lineno"><a class="line" href="thread__safety_8h.html#a8a997248cf917720f40d81f46e03b792">   67</a></span>&#160;<span class="preprocessor">#define QUICR_TRY_ACQUIRE(...)</span></div>
+<div class="line"><a name="l00068"></a><span class="lineno">   68</span>&#160; </div>
+<div class="line"><a name="l00070"></a><span class="lineno"><a class="line" href="thread__safety_8h.html#ae926701de596fa920f40e86b21393a90">   70</a></span>&#160;<span class="preprocessor">#define QUICR_GUARDED_BY(...)</span></div>
+<div class="line"><a name="l00071"></a><span class="lineno">   71</span>&#160; </div>
+<div class="line"><a name="l00073"></a><span class="lineno"><a class="line" href="thread__safety_8h.html#a37ca0c7ca9ab03feb0a6ec1fe7137de2">   73</a></span>&#160;<span class="preprocessor">#define QUICR_PT_GUARDED_BY(...)</span></div>
+<div class="line"><a name="l00074"></a><span class="lineno">   74</span>&#160;<span class="preprocessor">#endif</span></div>
 </div><!-- fragment --></div><!-- contents -->
 </div><!-- doc-content -->
 <!-- start footer part -->

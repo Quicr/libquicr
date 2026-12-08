@@ -1,6 +1,7 @@
 var thread__safety_8h =
 [
     [ "QUICR_ACQUIRE", "thread__safety_8h.html#a6f3d0cdaa3d083554c6699b98cf634b3", null ],
+    [ "QUICR_ASSERT_CAPABILITY", "thread__safety_8h.html#ab5fe0e5245f0771f7100087f723c5293", null ],
     [ "QUICR_CAPABILITY", "thread__safety_8h.html#a474c0ee2658ed4f2b5a204d041d0d28e", null ],
     [ "QUICR_EXCLUDES", "thread__safety_8h.html#a0aea660b82b7ff7e52afff3ee886187b", null ],
     [ "QUICR_GUARDED_BY", "thread__safety_8h.html#ae926701de596fa920f40e86b21393a90", null ],

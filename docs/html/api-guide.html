@@ -356,7 +356,7 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 <span id="cb8-7"><a href="#cb8-7" aria-hidden="true"></a>session-&gt;FetchTrack(fetch);</span></code></pre></div>
 <p>Received fetch objects use the subscribe handler callbacks inherited by <code>FetchTrackHandler</code>. Use <code>CancelFetchTrack(fetch)</code> to cancel local fetch state.</p>
 <p>A joining fetch is configured on a custom <code>SubscribeTrackHandler</code> and combines a historical fetch range with the live subscription.</p>
-<p>Applications serving fetches answer <code>StandaloneFetchReceived()</code> or <code>JoiningFetchReceived()</code>, create a <code>PublishFetchHandler</code> using the incoming request ID, and bind it with <code>BindFetchTrack()</code>. After publishing the requested range, call <code>UnbindFetchTrack()</code> to drain and finish the fetch stream.</p>
+<p>Applications serving fetches answer <code>StandaloneFetchReceived()</code> or <code>JoiningFetchReceived()</code>, create a <code>PublishFetchHandler</code>, and bind it with <code>BindFetchTrack(request, handler)</code>, passing the callback’s <code>RequestInfo</code>. After publishing the requested range, call <code>UnbindFetchTrack()</code> to drain and finish the fetch stream.</p>
 <p><code>FetchCancelReceived()</code> exists in the callback interface, but FETCH_CANCEL send and receive handling is not currently wired. <code>CancelFetchTrack()</code> only removes local fetch state.</p>
 <h2 id="namespace-operations">Namespace operations</h2>
 <p>Namespace publication and track publication are separate operations.</p>
@@ -408,7 +408,7 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 <ul>
 <li>accept a subscriber’s <code>SubscribeReceived()</code> request;</li>
 <li>create a <code>PublishTrackHandler</code> for that subscriber;</li>
-<li>call <code>BindPublisherTrack(source_id, request_id, handler)</code>;</li>
+<li>call <code>BindPublisherTrack(request, handler)</code>, passing the callback’s <code>RequestInfo</code>;</li>
 <li>receive publisher objects through a <code>SubscribeTrackHandler</code>;</li>
 <li>publish or forward those objects to the bound subscriber handlers.</li>
 </ul>

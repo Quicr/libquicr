@@ -1,7 +1,12 @@
 var searchData=
 [
-  ['enqueueflags_1493',['EnqueueFlags',['../structquicr_1_1Transport_1_1EnqueueFlags.html',1,'quicr::Transport']]],
-  ['error_1494',['Error',['../structquicr_1_1Error.html',1,'quicr']]],
-  ['expected_1495',['Expected',['../classquicr_1_1Expected.html',1,'quicr']]],
-  ['expected_3c_20void_2c_20e_20_3e_1496',['Expected&lt; void, E &gt;',['../classquicr_1_1Expected_3_01void_00_01E_01_4.html',1,'quicr']]]
+  ['fetchendlocation_1495',['FetchEndLocation',['../structquicr_1_1messages_1_1FetchEndLocation.html',1,'quicr::messages']]],
+  ['fetchheader_1496',['FetchHeader',['../structquicr_1_1messages_1_1FetchHeader.html',1,'quicr::messages']]],
+  ['fetchobject_1497',['FetchObject',['../structquicr_1_1messages_1_1FetchObject.html',1,'quicr::messages']]],
+  ['fetchobjectserializationstate_1498',['FetchObjectSerializationState',['../classquicr_1_1messages_1_1FetchObjectSerializationState.html',1,'quicr::messages']]],
+  ['fetchresponse_1499',['FetchResponse',['../structquicr_1_1FetchResponse.html',1,'quicr']]],
+  ['fetchserializationproperties_1500',['FetchSerializationProperties',['../structquicr_1_1messages_1_1FetchSerializationProperties.html',1,'quicr::messages']]],
+  ['fetchtrackhandler_1501',['FetchTrackHandler',['../classquicr_1_1FetchTrackHandler.html',1,'quicr']]],
+  ['forwardingsubscribetrackhandler_1502',['ForwardingSubscribeTrackHandler',['../classquicr_1_1ForwardingSubscribeTrackHandler.html',1,'quicr']]],
+  ['fulltrackname_1503',['FullTrackName',['../structquicr_1_1FullTrackName.html',1,'quicr']]]
 ];
