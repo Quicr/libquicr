@@ -315,6 +315,7 @@ class TestSubscribeNamespaceHandler : public SubscribeNamespaceHandler
     }
 
     std::future<TrackNamespace> NamespaceFuture() { return namespace_received_.get_future(); }
+    std::future<TrackNamespace> NamespaceDoneFuture() { return namespace_done_received_.get_future(); }
 
   private:
     explicit TestSubscribeNamespaceHandler(const TrackNamespace& prefix)
@@ -327,7 +328,13 @@ class TestSubscribeNamespaceHandler : public SubscribeNamespaceHandler
         namespace_received_.set_value(ExpandSuffix(suffix));
     }
 
+    void NamespaceDoneReceived(const TrackNamespace& suffix) override
+    {
+        namespace_done_received_.set_value(ExpandSuffix(suffix));
+    }
+
     std::promise<TrackNamespace> namespace_received_;
+    std::promise<TrackNamespace> namespace_done_received_;
 };
 
 static std::shared_ptr<TestServer>
@@ -399,6 +406,19 @@ MakeTestClient(quicr::SessionManager& session_mgr,
     }
 
     return std::make_pair(session, callbacks);
+}
+
+static std::set<std::uint64_t>
+GetOpenRequestStreamIds(const std::shared_ptr<Session>& session)
+{
+    const auto connection = std::static_pointer_cast<PicoQuicConnection>(session->GetDefaultConnection());
+    std::set<std::uint64_t> stream_ids;
+    for (const auto& stream : connection->GetStreams()) {
+        if (stream->IsBidirectional() && stream->IsOpen()) {
+            stream_ids.insert(stream->GetStreamId());
+        }
+    }
+    return stream_ids;
 }
 
 // Check the request stream (assuming the first bidir stream) gets closed and cleaned, returning its ID.
@@ -1137,7 +1157,8 @@ TEST_CASE("Integration - GOAWAY migration")
           WaitFor([&original_handler] { return original_handler->GetStatus() == SubscribeTrackHandler::Status::kOk; }));
         const auto old_connection = original_handler->GetConnection();
         REQUIRE(old_connection != nullptr);
-        CHECK_EQ(original_handler->GetConnectionId(), old_connection->GetID());
+        const auto original_request_id = original_handler->GetRequestId();
+        REQUIRE(original_request_id.has_value());
 
         const FullTrackName publish_name{ TrackNamespace(std::vector<std::string>{ "goaway", "published" }),
                                           { 4, 5, 6 } };
@@ -1168,15 +1189,17 @@ TEST_CASE("Integration - GOAWAY migration")
         // new current connection.
         REQUIRE(WaitFor([&original_handler, &old_connection] {
             const auto connection = original_handler->GetConnection();
-            return connection != nullptr && connection->GetID() != old_connection->GetID() &&
+            return connection != nullptr && connection != old_connection &&
                    original_handler->GetStatus() == SubscribeTrackHandler::Status::kOk;
         }));
 
         const auto new_connection = original_handler->GetConnection();
         REQUIRE(new_connection != nullptr);
         CHECK_NE(new_connection, old_connection);
-        REQUIRE(WaitFor([&publish_handler, &new_connection] {
-            return publish_handler->GetConnection() == new_connection && publish_handler->CanPublish();
+        CHECK_EQ(original_handler->GetRequestId(), original_request_id);
+        REQUIRE(WaitFor([&original_session, &publish_handler, &new_connection] {
+            return publish_handler->GetConnection() == new_connection && publish_handler->CanPublish() &&
+                   original_session->GetDefaultConnection() == new_connection;
         }));
         CHECK_EQ(original_session->GetDefaultConnection(), new_connection);
 
@@ -1189,6 +1212,9 @@ TEST_CASE("Integration - GOAWAY migration")
 
         // Relay A is released only after the handler has cut over.
         CHECK(WaitFor([&old_connection] { return old_connection->GetStatus() != Connection::Status::kReady; }));
+        CHECK_EQ(original_handler->GetConnection(), new_connection);
+        CHECK_EQ(original_handler->GetRequestId(), original_request_id);
+        CHECK_EQ(original_handler->GetStatus(), SubscribeTrackHandler::Status::kOk);
     };
 
     SUBCASE("Raw QUIC")
@@ -1258,7 +1284,7 @@ TEST_CASE("Integration - request GOAWAY migrates part of a session")
         const auto new_relay_port = static_cast<std::uint16_t>(old_relay_port + 1);
         auto old_relay =
           MakeTestServer(session_mgr, false, std::nullopt, std::nullopt, std::nullopt, std::nullopt, old_relay_port);
-        [[maybe_unused]] auto new_relay =
+        auto new_relay =
           MakeTestServer(session_mgr, false, std::nullopt, std::nullopt, std::nullopt, std::nullopt, new_relay_port);
 
         std::promise<std::shared_ptr<Session>> old_server_session_promise;
@@ -1294,13 +1320,21 @@ TEST_CASE("Integration - request GOAWAY migrates part of a session")
         }));
         REQUIRE_EQ(migrating_handler->GetConnection(), old_connection);
         REQUIRE_EQ(staying_handler->GetConnection(), old_connection);
+        const auto migrating_request_id = migrating_handler->GetRequestId();
+        REQUIRE(migrating_request_id.has_value());
 
         const auto server_handler =
           old_relay->GetSubscriberPublishHandler(TrackHash(migrating_name).track_fullname_hash);
         REQUIRE(server_handler != nullptr);
 
+        std::promise<TestServer::SubscribeDetails> new_subscribe_promise;
+        auto new_subscribe_future = new_subscribe_promise.get_future();
+        new_relay->SetSubscribePromise(std::move(new_subscribe_promise));
+
         const auto redirect_uri = quicr::format("{}://{}:{}/relay", protocol_scheme, kIp, new_relay_port);
         old_server_session->GoAway(redirect_uri, std::chrono::seconds{ 5 }, server_handler);
+        REQUIRE(new_subscribe_future.wait_for(kDefaultTimeout) == std::future_status::ready);
+        CHECK_EQ(new_subscribe_future.get().request_id, *migrating_request_id);
         REQUIRE(WaitFor([&migrating_handler, &old_connection] {
             const auto connection = migrating_handler->GetConnection();
             return connection != nullptr && connection != old_connection &&
@@ -1308,6 +1342,7 @@ TEST_CASE("Integration - request GOAWAY migrates part of a session")
         }));
 
         CHECK_EQ(staying_handler->GetConnection(), old_connection);
+        CHECK_EQ(migrating_handler->GetRequestId(), migrating_request_id);
         CHECK_EQ(staying_handler->GetStatus(), SubscribeTrackHandler::Status::kOk);
         CHECK_EQ(old_connection->GetStatus(), Connection::Status::kReady);
         CHECK_EQ(session->GetDefaultConnection(), old_connection);
@@ -1404,9 +1439,10 @@ TEST_CASE("Integration - REQUEST_ERROR redirect migration")
     CHECK_EQ(handler->GetFullTrackName().name, ftn.name);
     REQUIRE(WaitFor([&handler, &old_connection] {
         const auto connection = handler->GetConnection();
-        return connection != nullptr && connection->GetID() != old_connection->GetID() &&
+        return connection != nullptr && connection != old_connection &&
                handler->GetStatus() == SubscribeTrackHandler::Status::kOk;
     }));
+    CHECK_EQ(session->GetDefaultConnection(), old_connection);
 }
 
 TEST_CASE("Integration - Datagram object roundtrip")
@@ -1768,7 +1804,8 @@ TEST_CASE("Integration - Queued objects that expire are counted as expired")
 TEST_CASE("Integration - Objects still queued when a subgroup is reset are counted as discarded")
 {
     auto session_mgr = MakeTestSessionManager();
-    auto server = MakeTestServer(session_mgr);
+    // Keep the sender flow-control blocked so the reset deterministically finds objects in its application queue.
+    auto server = MakeTestServer(session_mgr, false, std::nullopt, std::nullopt, 1024);
     auto [publisher, _] = MakeTestClient(session_mgr, true, std::nullopt, "moq", kMetricsTestIntervalMs);
 
     const FullTrackName ftn{ TrackNamespace(std::vector<std::string>{ "metrics", "discarded" }), { 1 } };
@@ -1886,17 +1923,18 @@ TEST_CASE("Integration - Unsubscribe resets the subscribe request stream")
         std::future<TestServer::SubscribeDetails> sub_future = sub_promise.get_future();
         server->SetSubscribePromise(std::move(sub_promise));
 
-        std::promise<uint64_t> unsub_promise;
-        std::future<uint64_t> unsub_future = unsub_promise.get_future();
+        std::promise<void> unsub_promise;
+        std::future<void> unsub_future = unsub_promise.get_future();
         server->SetUnsubscribePromise(std::move(unsub_promise));
 
         // Subscribe and wait for the track to go live.
         CHECK_NOTHROW(session->SubscribeTrack(handler));
         REQUIRE(sub_future.wait_for(kDefaultTimeout) == std::future_status::ready);
-        const auto request_id = sub_future.get().request_id;
+        sub_future.get();
         REQUIRE(WaitFor([&handler]() { return handler->GetStatus() == SubscribeTrackHandler::Status::kOk; }));
-        REQUIRE(handler->GetRequestStreamId().has_value());
-        const auto request_stream_id = handler->GetRequestStreamId().value();
+        const auto request_stream_ids = GetOpenRequestStreamIds(session);
+        REQUIRE(request_stream_ids.size() == 1);
+        const auto request_stream_id = *request_stream_ids.begin();
 
         const auto connection = std::static_pointer_cast<PicoQuicConnection>(session->GetDefaultConnection());
         const auto request_stream = connection->GetStream(request_stream_id);
@@ -1947,7 +1985,7 @@ TEST_CASE("Integration - Unsubscribe resets the subscribe request stream")
 
         // Callback should fire.
         REQUIRE(unsub_future.wait_for(kDefaultTimeout) == std::future_status::ready);
-        CHECK_EQ(unsub_future.get(), request_id);
+        CHECK_NOTHROW(unsub_future.get());
     };
 
     SUBCASE("Raw QUIC")
@@ -1993,8 +2031,9 @@ TEST_CASE("Integration - CloseRequestHandler UnsubscribeReceived when client Uns
         REQUIRE(sub_future.wait_for(kDefaultTimeout) == std::future_status::ready);
         const auto request_id = sub_future.get().request_id;
         REQUIRE(WaitFor([&handler]() { return handler->GetStatus() == SubscribeTrackHandler::Status::kOk; }));
-        REQUIRE(handler->GetRequestStreamId().has_value());
-        const auto request_stream_id = handler->GetRequestStreamId().value();
+        const auto request_stream_ids = GetOpenRequestStreamIds(session);
+        REQUIRE(request_stream_ids.size() == 1);
+        const auto request_stream_id = *request_stream_ids.begin();
 
         CHECK_NOTHROW(session->UnsubscribeTrack(handler));
 
@@ -2205,11 +2244,12 @@ TEST_CASE("Integration - Publish namespace done resets the request stream")
         const auto handler = PublishNamespaceHandler::Create(ns);
         CHECK_NOTHROW(session->PublishNamespace(handler));
         REQUIRE(recv_future.wait_for(kDefaultTimeout) == std::future_status::ready);
+        const auto received = recv_future.get();
         REQUIRE(WaitFor([&handler]() { return handler->GetStatus() == PublishNamespaceHandler::Status::kOk; }));
-        REQUIRE(handler->GetRequestStreamId().has_value());
-        const auto request_stream_id = handler->GetRequestStreamId().value();
-        REQUIRE(handler->GetRequestId().has_value());
-        const auto request_id = handler->GetRequestId().value();
+        const auto request_stream_ids = GetOpenRequestStreamIds(session);
+        REQUIRE(request_stream_ids.size() == 1);
+        const auto request_stream_id = *request_stream_ids.begin();
+        const auto request_id = received.attributes.request_id;
 
         const auto connection = std::static_pointer_cast<PicoQuicConnection>(session->GetDefaultConnection());
         const auto request_stream = connection->GetStream(request_stream_id);
@@ -2242,6 +2282,54 @@ TEST_CASE("Integration - Publish namespace done resets the request stream")
         CAPTURE("WebTransport");
         test_publish_namespace_done("https");
     }
+}
+
+TEST_CASE("Integration - Publish namespace request stream FIN")
+{
+    auto session_mgr = MakeTestSessionManager();
+    auto server = MakeTestServer(session_mgr);
+
+    std::promise<std::shared_ptr<Session>> server_session_promise;
+    auto server_session_future = server_session_promise.get_future();
+    server->SetSessionEstablishedPromise(std::move(server_session_promise));
+
+    auto client = MakeTestClient(session_mgr);
+    auto session = client.first;
+    auto callbacks = client.second;
+    REQUIRE(server_session_future.wait_for(kDefaultTimeout) == std::future_status::ready);
+    const auto server_session = server_session_future.get();
+    REQUIRE(server_session != nullptr);
+
+    std::promise<TestServer::PublishNamespaceDetails> recv_promise;
+    auto recv_future = recv_promise.get_future();
+    server->SetPublishNamespacePromise(std::move(recv_promise));
+
+    std::promise<uint64_t> done_promise;
+    auto done_future = done_promise.get_future();
+    server->SetPublishNamespaceDonePromise(std::move(done_promise));
+
+    const auto handler = PublishNamespaceHandler::Create(TrackNamespace(std::vector<std::string>{ "ns", "fin" }));
+    session->PublishNamespace(handler);
+    REQUIRE(recv_future.wait_for(kDefaultTimeout) == std::future_status::ready);
+    const auto received = recv_future.get();
+    REQUIRE(WaitFor([&handler] { return handler->GetStatus() == PublishNamespaceHandler::Status::kOk; }));
+
+    const auto request_stream_ids = GetOpenRequestStreamIds(session);
+    REQUIRE(request_stream_ids.size() == 1);
+    const auto request_stream_id = *request_stream_ids.begin();
+    const auto server_connection = std::static_pointer_cast<PicoQuicConnection>(server_session->GetDefaultConnection());
+    REQUIRE(server_connection != nullptr);
+    const auto request_stream = server_connection->GetStream(request_stream_id);
+    REQUIRE(request_stream != nullptr);
+
+    server_connection->OnStreamClosed(request_stream, StreamClosedFlag::kFin);
+
+    REQUIRE(done_future.wait_for(kDefaultTimeout) == std::future_status::ready);
+    CHECK_EQ(done_future.get(), received.attributes.request_id);
+    REQUIRE(WaitFor([&] { return server->WasStreamReset(request_stream_id).has_value(); }));
+    CHECK(server->WasStreamReset(request_stream_id) == false);
+    REQUIRE(WaitFor([&] { return callbacks->CheckStreamState(request_stream_id).has_value(); }));
+    CHECK(callbacks->CheckStreamState(request_stream_id)->contains(StreamClosedFlag::kFin));
 }
 
 TEST_CASE("Integration - Rejected Fetch closes both request stream directions")
@@ -2582,7 +2670,7 @@ TEST_CASE("Integration - Raw Subscribe Tracks")
     }
 }
 
-TEST_CASE("Integration - Subscribe Namespace notifications")
+TEST_CASE("Integration - Subscribe Namespace notifications and fanout")
 {
     const auto check_notification = [](const std::string& protocol_scheme,
                                        const TrackNamespace& prefix,
@@ -2630,6 +2718,124 @@ TEST_CASE("Integration - Subscribe Namespace notifications")
           protocol_scheme, TrackNamespace(std::vector<std::string>{}), TrackNamespace({ "foo", "bar", "baz" }), true);
         check_notification(protocol_scheme, prefix, TrackNamespace({ "other" }), false);
     }
+
+    auto session_mgr = MakeTestSessionManager();
+    auto server = MakeTestServer(session_mgr);
+    std::promise<std::shared_ptr<Session>> server_session_promise;
+    auto server_session_future = server_session_promise.get_future();
+    server->SetSessionEstablishedPromise(std::move(server_session_promise));
+    auto [client_session, _] = MakeTestClient(session_mgr);
+    REQUIRE(server_session_future.wait_for(kDefaultTimeout) == std::future_status::ready);
+    const auto server_session = server_session_future.get();
+
+    const TrackNamespace matching_prefix({ "fanout" });
+    const TrackNamespace other_prefix({ "other" });
+    const TrackNamespace published(std::vector<std::string>{ "fanout", "child" });
+    const auto matching = TestSubscribeNamespaceHandler::Create(matching_prefix);
+    const auto other = TestSubscribeNamespaceHandler::Create(other_prefix);
+    auto namespace_future = matching->NamespaceFuture();
+    auto namespace_done_future = matching->NamespaceDoneFuture();
+    auto other_future = other->NamespaceFuture();
+
+    client_session->SubscribeNamespace(matching);
+    client_session->SubscribeNamespace(other);
+    REQUIRE(WaitFor([&] { return matching->GetStatus() == SubscribeNamespaceHandler::Status::kOk; }));
+    REQUIRE(WaitFor([&] { return other->GetStatus() == SubscribeNamespaceHandler::Status::kOk; }));
+
+    server_session->SendNamespace(published);
+    REQUIRE(namespace_future.wait_for(kDefaultTimeout) == std::future_status::ready);
+    CHECK(namespace_future.get() == published);
+    CHECK(other_future.wait_for(kNegativeTimeout) == std::future_status::timeout);
+
+    server_session->SendNamespaceDone(published);
+    REQUIRE(namespace_done_future.wait_for(kDefaultTimeout) == std::future_status::ready);
+    CHECK(namespace_done_future.get() == published);
+}
+
+TEST_CASE("Integration - Rejected Subscribe Namespace is removed before later notifications")
+{
+    auto session_mgr = MakeTestSessionManager();
+    auto server = MakeTestServer(session_mgr);
+    server->DeferSubscribeNamespaceReply();
+    std::promise<std::shared_ptr<Session>> server_session_promise;
+    auto server_session_future = server_session_promise.get_future();
+    server->SetSessionEstablishedPromise(std::move(server_session_promise));
+    auto [client_session, _] = MakeTestClient(session_mgr);
+    REQUIRE(server_session_future.wait_for(kDefaultTimeout) == std::future_status::ready);
+    const auto server_session = server_session_future.get();
+
+    const TrackNamespace prefix({ "rejected" });
+    const auto handler = TestSubscribeNamespaceHandler::Create(prefix);
+    auto namespace_future = handler->NamespaceFuture();
+    client_session->SubscribeNamespace(handler);
+    REQUIRE(WaitFor([&] { return server->HasDeferredSubscribeNamespaceReply(); }));
+
+    server->RejectDeferredSubscribeNamespace(RequestErrorCode::kInternalError, "Rejected");
+    REQUIRE(WaitFor([&] { return handler->GetStatus() == SubscribeNamespaceHandler::Status::kError; }));
+
+    server_session->SendNamespace(TrackNamespace(std::vector<std::string>{ "rejected", "late" }));
+    CHECK(namespace_future.wait_for(kNegativeTimeout) == std::future_status::timeout);
+}
+
+TEST_CASE("Integration - Unsubscribe Namespace removes notification fanout")
+{
+    auto session_mgr = MakeTestSessionManager();
+    auto server = MakeTestServer(session_mgr);
+    std::promise<std::shared_ptr<Session>> server_session_promise;
+    auto server_session_future = server_session_promise.get_future();
+    server->SetSessionEstablishedPromise(std::move(server_session_promise));
+    auto [client_session, _] = MakeTestClient(session_mgr);
+    REQUIRE(server_session_future.wait_for(kDefaultTimeout) == std::future_status::ready);
+    const auto server_session = server_session_future.get();
+
+    const TrackNamespace prefix({ "unsubscribe" });
+    const auto handler = TestSubscribeNamespaceHandler::Create(prefix);
+    auto namespace_future = handler->NamespaceFuture();
+    client_session->SubscribeNamespace(handler);
+    REQUIRE(WaitFor([&] { return handler->GetStatus() == SubscribeNamespaceHandler::Status::kOk; }));
+
+    std::promise<TrackNamespace> unsubscribe_promise;
+    auto unsubscribe_future = unsubscribe_promise.get_future();
+    server->SetUnsubscribeNamespacePromise(std::move(unsubscribe_promise));
+    client_session->UnsubscribeNamespace(handler);
+    REQUIRE(unsubscribe_future.wait_for(kDefaultTimeout) == std::future_status::ready);
+    CHECK(unsubscribe_future.get() == prefix);
+
+    server_session->SendNamespace(TrackNamespace(std::vector<std::string>{ "unsubscribe", "late" }));
+    CHECK(namespace_future.wait_for(kNegativeTimeout) == std::future_status::timeout);
+}
+
+TEST_CASE("Integration - Subscribe Namespace request closure removes notification fanout")
+{
+    auto session_mgr = MakeTestSessionManager();
+    auto server = MakeTestServer(session_mgr);
+    std::promise<std::shared_ptr<Session>> server_session_promise;
+    auto server_session_future = server_session_promise.get_future();
+    server->SetSessionEstablishedPromise(std::move(server_session_promise));
+    auto [client_session, _] = MakeTestClient(session_mgr);
+    REQUIRE(server_session_future.wait_for(kDefaultTimeout) == std::future_status::ready);
+    const auto server_session = server_session_future.get();
+
+    const TrackNamespace prefix({ "closed" });
+    const auto handler = TestSubscribeNamespaceHandler::Create(prefix);
+    auto namespace_future = handler->NamespaceFuture();
+    client_session->SubscribeNamespace(handler);
+    REQUIRE(WaitFor([&] { return handler->GetStatus() == SubscribeNamespaceHandler::Status::kOk; }));
+
+    std::promise<TrackNamespace> unsubscribe_promise;
+    auto unsubscribe_future = unsubscribe_promise.get_future();
+    server->SetUnsubscribeNamespacePromise(std::move(unsubscribe_promise));
+    const auto request_stream_ids = GetOpenRequestStreamIds(server_session);
+    REQUIRE(request_stream_ids.size() == 1);
+    const auto connection = std::static_pointer_cast<PicoQuicConnection>(server_session->GetDefaultConnection());
+    const auto request_stream = connection->GetStream(*request_stream_ids.begin());
+    REQUIRE(request_stream != nullptr);
+    connection->OnStreamClosed(request_stream, StreamClosedFlag::kFin);
+    REQUIRE(unsubscribe_future.wait_for(kDefaultTimeout) == std::future_status::ready);
+    CHECK(unsubscribe_future.get() == prefix);
+
+    server_session->SendNamespace(TrackNamespace(std::vector<std::string>{ "closed", "late" }));
+    CHECK(namespace_future.wait_for(kNegativeTimeout) == std::future_status::timeout);
 }
 
 TEST_CASE("Integration - Subscribe Tracks with matching track")
@@ -2658,7 +2864,7 @@ TEST_CASE("Integration - Subscribe Tracks with matching track")
         callbacks->SetPublishReceivedPromise(std::move(publish_promise));
 
         // Set up promise to verify server gets accepted publish.
-        std::promise<TestServer::SubscribeDetails> publish_ok_promise;
+        std::promise<FullTrackName> publish_ok_promise;
         auto publish_ok_future = publish_ok_promise.get_future();
         server->SetPublishAcceptedPromise(std::move(publish_ok_promise));
 
@@ -2677,8 +2883,8 @@ TEST_CASE("Integration - Subscribe Tracks with matching track")
         auto publish_ok_status = publish_ok_future.wait_for(kDefaultTimeout);
         REQUIRE(publish_ok_status == std::future_status::ready);
         const auto& received_publish_ok = publish_ok_future.get();
-        CHECK_EQ(received_publish_ok.track_full_name.name_space, existing_track.name_space);
-        CHECK_EQ(received_publish_ok.track_full_name.name, existing_track.name);
+        CHECK_EQ(received_publish_ok.name_space, existing_track.name_space);
+        CHECK_EQ(received_publish_ok.name, existing_track.name);
     };
 
     SUBCASE("Raw QUIC")
@@ -2717,7 +2923,7 @@ TEST_CASE("Integration - Subscribe Tracks with ongoing match")
         callbacks->SetPublishReceivedPromise(std::move(publish_promise));
 
         // Set up promise to verify server gets accepted publish.
-        std::promise<TestServer::SubscribeDetails> publish_ok_promise;
+        std::promise<FullTrackName> publish_ok_promise;
         auto publish_ok_future = publish_ok_promise.get_future();
         server->SetPublishAcceptedPromise(std::move(publish_ok_promise));
 
@@ -2743,8 +2949,8 @@ TEST_CASE("Integration - Subscribe Tracks with ongoing match")
         auto publish_ok_status = publish_ok_future.wait_for(kDefaultTimeout);
         REQUIRE(publish_ok_status == std::future_status::ready);
         const auto& received_publish_ok = publish_ok_future.get();
-        CHECK_EQ(received_publish_ok.track_full_name.name_space, existing_track.name_space);
-        CHECK_EQ(received_publish_ok.track_full_name.name, existing_track.name);
+        CHECK_EQ(received_publish_ok.name_space, existing_track.name_space);
+        CHECK_EQ(received_publish_ok.name, existing_track.name);
     };
 
     SUBCASE("Raw QUIC")
@@ -2859,6 +3065,40 @@ TEST_CASE("Integration - Announce Flow")
         CAPTURE("WebTransport");
         test_announce("https");
     }
+}
+
+TEST_CASE("Integration - Client serves a subscribe from SubscribeReceived")
+{
+    auto session_mgr = MakeTestSessionManager();
+    auto server = MakeTestServer(session_mgr);
+
+    std::promise<std::shared_ptr<Session>> server_session_promise;
+    auto server_session_future = server_session_promise.get_future();
+    server->SetSessionEstablishedPromise(std::move(server_session_promise));
+
+    auto [session, callbacks] = MakeTestClient(session_mgr);
+    REQUIRE(server_session_future.wait_for(kDefaultTimeout) == std::future_status::ready);
+    const auto server_session = server_session_future.get();
+    REQUIRE(server_session != nullptr);
+
+    std::promise<std::shared_ptr<PublishTrackHandler>> subscribe_received_promise;
+    auto subscribe_received_future = subscribe_received_promise.get_future();
+    callbacks->SetSubscribeReceivedPromise(std::move(subscribe_received_promise));
+
+    // The client has no handler for the track until its callback binds one.
+    const FullTrackName ftn{ TrackNamespace(std::vector<std::string>{ "client", "on-demand" }), { 1 } };
+    const auto subscribe_handler = TestSubscribeHandler::Create(ftn, 3, std::nullopt);
+    server_session->SubscribeTrack(subscribe_handler);
+
+    REQUIRE(subscribe_received_future.wait_for(kDefaultTimeout) == std::future_status::ready);
+    const auto publish_handler = subscribe_received_future.get();
+    REQUIRE(WaitFor([&] { return subscribe_handler->GetStatus() == SubscribeTrackHandler::Status::kOk; }));
+
+    const Bytes payload{ 1, 2, 3 };
+    const ObjectHeaders headers{ .group_id = 0, .object_id = 0, .payload_length = payload.size() };
+    REQUIRE_EQ(publish_handler->PublishObject(headers, payload), PublishTrackHandler::PublishObjectStatus::kOk);
+    REQUIRE(WaitFor([&] { return subscribe_handler->GetReceivedCount() == 1; }));
+    CHECK_EQ(subscribe_handler->GetReceivedObjects().front().data, payload);
 }
 
 class TestFetchTrackHandler final : public FetchTrackHandler
@@ -3000,7 +3240,7 @@ TEST_CASE("Integration - Fetch object roundtrip")
         }
 
         session_mgr.RemoveHandler(session, fetch_handler);
-        CHECK_FALSE(fetch_handler->GetRequestId().has_value());
+        CHECK_FALSE(fetch_handler->IsRegistered());
     };
 
     SUBCASE("Raw QUIC")
@@ -3897,9 +4137,8 @@ TEST_CASE("Integration - Dedicated bidirectional request streams")
         REQUIRE(ns_ready);
 
         // Each request carries its control messages on a bidirectional stream of its own.
-        REQUIRE(ns_handler->GetRequestStreamId().has_value());
-
-        const auto ns_stream_id = ns_handler->GetRequestStreamId().value();
+        const auto ns_stream_ids = GetOpenRequestStreamIds(session);
+        REQUIRE(ns_stream_ids.size() == 1);
 
         FullTrackName ftn;
         ftn.name_space = prefix;
@@ -3911,16 +4150,16 @@ TEST_CASE("Integration - Dedicated bidirectional request streams")
         const bool sub_ready =
           WaitFor([&sub_handler]() { return sub_handler->GetStatus() == SubscribeTrackHandler::Status::kOk; });
         REQUIRE(sub_ready);
-        REQUIRE(sub_handler->GetRequestStreamId().has_value());
-        CHECK(sub_handler->GetRequestStreamId().value() != ns_stream_id);
+        const auto sub_stream_ids = GetOpenRequestStreamIds(session);
+        CHECK(sub_stream_ids.size() == ns_stream_ids.size() + 1);
 
         auto [publisher, _] = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
         const auto pub_handler = std::make_shared<CallbackPublishTrackHandler>(ftn, 1, 5000, [](const auto&) {});
         CHECK_NOTHROW(publisher->PublishTrack(pub_handler));
         const bool pub_ready = WaitFor([&pub_handler]() { return pub_handler->CanPublish(); });
         REQUIRE(pub_ready);
-        REQUIRE(pub_handler->GetRequestStreamId().has_value());
-        const auto pub_stream_id = pub_handler->GetRequestStreamId().value();
+        const auto pub_stream_ids = GetOpenRequestStreamIds(publisher);
+        REQUIRE(pub_stream_ids.size() == 1);
 
         TrackNamespace pub_ns(std::vector<std::string>{ "ctrl", "publish" });
         std::promise<TestServer::PublishNamespaceDetails> pub_ns_server_promise;
@@ -3935,9 +4174,8 @@ TEST_CASE("Integration - Dedicated bidirectional request streams")
         const bool pub_ns_ready =
           WaitFor([&pub_ns_handler]() { return pub_ns_handler->GetStatus() == PublishNamespaceHandler::Status::kOk; });
         REQUIRE(pub_ns_ready);
-        REQUIRE(pub_ns_handler->GetRequestStreamId().has_value());
         // Each request gets its own request stream, even on the same connection.
-        CHECK(pub_ns_handler->GetRequestStreamId().value() != pub_stream_id);
+        CHECK(GetOpenRequestStreamIds(publisher).size() == pub_stream_ids.size() + 1);
     };
 
     SUBCASE("Raw QUIC")
@@ -4057,7 +4295,8 @@ TEST_CASE("Integration - PUBLISH_DONE Stream Count")
     // The server unbinds the handler it bound for a subscribing client.
     const auto server_ends = [&](const std::string& protocol_scheme, const std::uint64_t nb_streams) {
         CAPTURE(nb_streams);
-        auto [subscriber, _] = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
+        const auto subscriber_client = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
+        const auto& subscriber = subscriber_client.first;
         const auto ftn = make_track("server");
         const auto track_alias = TrackHash(ftn).track_fullname_hash;
 
@@ -4075,6 +4314,7 @@ TEST_CASE("Integration - PUBLISH_DONE Stream Count")
 
         REQUIRE(WaitFor([&sub_handler] { return sub_handler->GetPublishDoneStreamCount().has_value(); }));
         CHECK_EQ(*sub_handler->GetPublishDoneStreamCount(), nb_streams);
+        CHECK(WaitFor([&subscriber] { return GetOpenRequestStreamIds(subscriber).empty(); }));
     };
 
     // The server only forwards a client's PUBLISH once someone subscribes to the track.
@@ -4146,10 +4386,11 @@ TEST_CASE("Integration - New group requests preserve server forwarding state")
     REQUIRE(pub_handler);
     const auto session = pub_handler->GetSession().lock();
     REQUIRE(session);
-    const auto connection = std::dynamic_pointer_cast<PicoQuicConnection>(pub_handler->GetConnection());
+    const auto connection = std::dynamic_pointer_cast<PicoQuicConnection>(session->GetDefaultConnection());
     REQUIRE(connection);
-    REQUIRE(pub_handler->GetRequestStreamId().has_value());
-    const auto stream = connection->GetStream(*pub_handler->GetRequestStreamId());
+    const auto request_stream_ids = GetOpenRequestStreamIds(session);
+    REQUIRE(request_stream_ids.size() == 1);
+    const auto stream = connection->GetStream(*request_stream_ids.begin());
     REQUIRE(stream);
 
     for (const auto forward :
@@ -4221,18 +4462,17 @@ TEST_CASE("Integration - Request updates reuse the handler's request stream")
         const bool sub_ready =
           WaitFor([&sub_handler]() { return sub_handler->GetStatus() == SubscribeTrackHandler::Status::kOk; });
         REQUIRE(sub_ready);
-        REQUIRE(sub_handler->GetRequestStreamId().has_value());
 
         // The update must go out on the handler's existing request stream rather than opening a new
         // one.
-        const auto stream_id_before = sub_handler->GetRequestStreamId().value();
+        const auto streams_before = GetOpenRequestStreamIds(subscriber);
+        REQUIRE(streams_before.size() == 1);
 
         REQUIRE(sub_handler->RequestNewGroup());
 
         const bool received = WaitFor([new_group_was_requested]() { return new_group_was_requested->load(); });
         CHECK(received);
-        REQUIRE(sub_handler->GetRequestStreamId().has_value());
-        CHECK(sub_handler->GetRequestStreamId().value() == stream_id_before);
+        CHECK(GetOpenRequestStreamIds(subscriber) == streams_before);
     };
 
     SUBCASE("Raw QUIC")

@@ -12,6 +12,7 @@
 #include <vector>
 
 namespace quicr {
+    class PublishTrackHandler;
     class Session;
     class SubscribeTrackHandler;
 }
@@ -60,9 +61,21 @@ namespace quicr_test {
 
         quicr::Reply<const quicr::PublishResponse, quicr::PublishErrorCode> PublishReceived(
           const std::shared_ptr<quicr::Session>& session,
-          uint64_t request_id,
+          const quicr::RequestInfo& request,
           const quicr::PublishAttributes& publish_attributes,
           std::weak_ptr<quicr::SubscribeNamespaceHandler> ns_handler) override;
+
+        // Subscribe received, fulfilled with the publish handler bound to serve it.
+        void SetSubscribeReceivedPromise(std::promise<std::shared_ptr<quicr::PublishTrackHandler>> promise)
+        {
+            subscribe_received_ = std::move(promise);
+        }
+
+        quicr::Reply<quicr::SubscribeResponse, quicr::RequestErrorCode> SubscribeReceived(
+          const std::shared_ptr<quicr::Session>& session,
+          const quicr::RequestInfo& request,
+          const quicr::FullTrackName& track_full_name,
+          const quicr::SubscribeAttributes& subscribe_attributes) override;
 
         /**
          * Check the state of a stream.
@@ -110,6 +123,7 @@ namespace quicr_test {
         std::optional<std::promise<quicr::SetupAttributes>> client_connected_;
         std::optional<std::promise<quicr::TrackNamespace>> publish_namespace_received_;
         std::optional<std::promise<quicr::FullTrackName>> publish_received_;
+        std::optional<std::promise<std::shared_ptr<quicr::PublishTrackHandler>>> subscribe_received_;
         std::optional<std::promise<std::uint64_t>> publish_namespace_status_changed_;
         std::shared_ptr<quicr::SubscribeTrackHandler> last_publish_received_sub_handler_;
     };

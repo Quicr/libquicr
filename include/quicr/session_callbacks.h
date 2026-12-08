@@ -61,9 +61,6 @@ namespace quicr {
     struct PublishResponse
     {
         const PublishOkAttributes attributes; ///< Attributes to return in PUBLISH_OK.
-
-        std::shared_ptr<SubscribeTrackHandler>
-          handler; ///< Handler that receives objects from the accepted publication.
     };
 
     /**
@@ -174,17 +171,18 @@ namespace quicr {
         /**
          * @brief Callback notification for new publish received
          *
-         * @details Return the publish response to accept. Defaults to rejecting with `kNotSupported`.
+         * @details To accept, bind a handler in this callback using `Session::BindSubscriberTrack`
+         *      and return a publish response. Defaults to rejecting with `kNotSupported`.
          *
-         * @param request_id Incoming publish request ID
          * @param session Session that received the request.
+         * @param request Request info received.
          * @param publish_attributes Attributes of the publish
          * @param sub_ns_handler Matching subscribe namespace handler, if any
          * @return Immediate or deferred acceptance response, or rejection reason.
          */
         virtual Reply<const PublishResponse, PublishErrorCode> PublishReceived(
           const std::shared_ptr<Session>& session,
-          std::uint64_t request_id,
+          const RequestInfo& request,
           const PublishAttributes& publish_attributes,
           std::weak_ptr<SubscribeNamespaceHandler> sub_ns_handler);
 
@@ -193,8 +191,8 @@ namespace quicr {
          *
          * @details Client mode only. Called when a PUBLISH_NAMESPACE is received for a subscribed prefix.
          *
-         * @param track_namespace Track namespace
          * @param session Session that received the request.
+         * @param track_namespace Track namespace
          * @param publish_namespace_attributes Publish announce attributes received
          * @return Immediate or deferred success, or rejection reason.
          */
@@ -208,15 +206,15 @@ namespace quicr {
          *
          * @details Defaults to rejecting with `kInternalError`, since fetch is not served unless implemented.
          *
-         * @param request_id Request ID received.
          * @param session Session that received the request.
+         * @param request Request info received.
          * @param track_full_name Track full name
          * @param attributes Fetch attributes received.
          * @return Immediate or deferred fetch response, or rejection reason.
          */
         virtual Reply<const FetchResponse, FetchErrorCode> StandaloneFetchReceived(
           const std::shared_ptr<Session>& session,
-          std::uint64_t request_id,
+          const RequestInfo& request,
           const FullTrackName& track_full_name,
           const StandaloneFetchAttributes& attributes);
 
@@ -225,33 +223,33 @@ namespace quicr {
          *
          * @details Defaults to rejecting with `kInternalError`, since fetch is not served unless implemented.
          *
-         * @param request_id Request ID received.
          * @param session Session that received the request.
+         * @param request Request info received.
          * @param track_full_name Track full name
          * @param attributes Fetch attributes received.
          * @return Immediate or deferred fetch response, or rejection reason.
          */
         virtual Reply<const FetchResponse, FetchErrorCode> JoiningFetchReceived(
           const std::shared_ptr<Session>& session,
-          std::uint64_t request_id,
+          const RequestInfo& request,
           const FullTrackName& track_full_name,
           const JoiningFetchAttributes& attributes);
 
         /**
          * @brief Callback notification that the peer cancelled a FETCH
          *
-         * @param request_id Request ID of the cancelled FETCH.
          * @param session Session that received the cancellation.
+         * @param request Request info received.
          */
-        virtual void FetchCancelReceived(const std::shared_ptr<Session>& session, std::uint64_t request_id);
+        virtual void FetchCancelReceived(const std::shared_ptr<Session>& session, const RequestInfo& request);
 
         /**
          * @brief Callback notification for track status message received
          *
          * @details Defaults to accepting with an empty `TrackStatusResponse`.
          *
-         * @param track_full_name Track full name
          * @param session Session that received the query.
+         * @param track_full_name Track full name
          * @return Immediate or deferred status response, or rejection reason.
          */
         virtual Reply<TrackStatusResponse, RequestErrorCode> TrackStatusReceived(
@@ -268,15 +266,15 @@ namespace quicr {
          *      does not fill in expires or track properties; put those on the response when they
          *      should be advertised. Defaults to accepting with an empty `SubscribeResponse`.
          *
-         * @param request_id Request ID received
          * @param session Session that received the request.
+         * @param request Request info received.
          * @param track_full_name Track full name
          * @param subscribe_attributes Subscribe attributes received
          * @return Immediate or deferred subscribe response, or rejection reason.
          */
         virtual Reply<SubscribeResponse, RequestErrorCode> SubscribeReceived(
           const std::shared_ptr<Session>& session,
-          std::uint64_t request_id,
+          const RequestInfo& request,
           const FullTrackName& track_full_name,
           const SubscribeAttributes& subscribe_attributes);
     };
@@ -313,8 +311,8 @@ namespace quicr {
          * @details Server mode only. For an accepted reply, the session sends REQUEST_OK followed by a
          *      NAMESPACE message for each returned matching namespace. Defaults to accepting with none.
          *
-         * @param prefix_namespace Track namespace prefix
          * @param session Session that received the request.
+         * @param prefix_namespace Track namespace prefix
          * @param attributes Attributes received
          * @return Immediate or deferred list of already-active matching namespaces, or rejection reason.
          */
@@ -329,8 +327,8 @@ namespace quicr {
          * @details Server mode only. The session sends REQUEST_OK for an accepted reply. Relay implementations
          *      are responsible for routing matching track publications. Defaults to accepting.
          *
-         * @param prefix_namespace Track namespace prefix
          * @param session Session that received the request.
+         * @param prefix_namespace Track namespace prefix
          * @param attributes Attributes received
          * @return Immediate or deferred acceptance value, or rejection reason.
          */
@@ -356,18 +354,18 @@ namespace quicr {
          *      The app is responsible for forwarding a copy of the publish namespace done message to the
          *      subscribe namespace connections whose prefix matches.
          *
-         * @param request_id Request ID for the namespace that is done
          * @param session Session that received the notification.
+         * @param request Request info received.
          */
-        virtual void PublishNamespaceDoneReceived(const std::shared_ptr<Session>& session, std::uint64_t request_id);
+        virtual void PublishNamespaceDoneReceived(const std::shared_ptr<Session>& session, const RequestInfo& request);
 
         /**
          * @brief Callback notification for unsubscribe namespace received
          *
          * @details Server mode only.
          *
-         * @param prefix_namespace Prefix namespace
          * @param session Session that received the request.
+         * @param prefix_namespace Prefix namespace
          */
         virtual void UnsubscribeNamespaceReceived(const std::shared_ptr<Session>& session,
                                                   const TrackNamespace& prefix_namespace);
@@ -377,19 +375,19 @@ namespace quicr {
          *
          * @details Server mode only.
          *
-         * @param request_id Request ID received
          * @param session Session that received the request.
+         * @param request Request info received.
          */
-        virtual void UnsubscribeReceived(const std::shared_ptr<Session>& session, std::uint64_t request_id);
+        virtual void UnsubscribeReceived(const std::shared_ptr<Session>& session, const RequestInfo& request);
 
         /**
          * @brief Callback notification on publish done received
          *
          * @details Server mode only.
          *
-         * @param request_id Request ID received
          * @param session Session that received the notification.
+         * @param request Request info received.
          */
-        virtual void PublishDoneReceived(const std::shared_ptr<Session>& session, std::uint64_t request_id);
+        virtual void PublishDoneReceived(const std::shared_ptr<Session>& session, const RequestInfo& request);
     };
 }

@@ -6,6 +6,7 @@
 #include "quicr/messages/message_serialisation.h"
 #include "quicr/messages/parameters.h"
 #include "quicr/session.h"
+#include "request.h"
 #include "stream.h"
 
 #include <utility>
@@ -130,9 +131,12 @@ namespace quicr {
         std::shared_ptr<Stream> stream;
         publish_track_metrics_.bytes_published += data->size();
 
-        if (!GetRequestId().has_value()) {
+        const auto& request = GetRequest();
+        const auto request_stream = request ? request->GetStream() : nullptr;
+        if (!request_stream) {
             return PublishTrackHandler::PublishObjectStatus::kNoSubscribers;
         }
+        const auto connection = request_stream->GetConnection();
 
         Transport::EnqueueFlags eflags;
 
@@ -168,7 +172,7 @@ namespace quicr {
             }
         }
 
-        auto result = session->Enqueue(GetConnection(), stream, data, GetPublishObjectPriority(), default_ttl_, eflags);
+        auto result = session->Enqueue(connection, stream, data, GetPublishObjectPriority(), default_ttl_, eflags);
 
         if (!result) {
             return PublishObjectStatus::kSubgroupClosed;
@@ -237,9 +241,12 @@ namespace quicr {
                 return PublishObjectStatus::kInternalError;
         }
 
-        if (!GetRequestId().has_value()) {
+        const auto& request = GetRequest();
+        const auto request_stream = request ? request->GetStream() : nullptr;
+        if (!request_stream) {
             return PublishTrackHandler::PublishObjectStatus::kNoSubscribers;
         }
+        const auto connection = request_stream->GetConnection();
 
         std::uint16_t ttl = object_headers.ttl.value_or(default_ttl_);
 
@@ -271,7 +278,8 @@ namespace quicr {
             if (subgroup_it == group_it->second.end()) {
                 const auto properties = stream_mode ? *stream_mode : GetStreamMode().value();
                 is_stream_header_needed = true;
-                stream = session->CreateStream(std::static_pointer_cast<PublishTrackHandler>(shared_from_this()));
+                stream =
+                  session->CreateStream(std::static_pointer_cast<PublishTrackHandler>(shared_from_this()), connection);
                 publish_track_metrics_.opened_streams++;
 
                 auto& subgroup_map = stream_info_by_group_[object_headers.group_id];
@@ -356,7 +364,7 @@ namespace quicr {
         }
 
         auto result =
-          session->Enqueue(GetConnection(),
+          session->Enqueue(connection,
                            stream,
                            std::make_shared<std::vector<uint8_t>>(object_msg_buffer_.begin(), object_msg_buffer_.end()),
                            GetPublishObjectPriority(),
@@ -401,8 +409,11 @@ namespace quicr {
             eflags.use_reliable = true;
             eflags.close_stream = true;
 
+            const auto& request = GetRequest();
+            const auto request_stream = request ? request->GetStream() : nullptr;
+            const auto connection = request_stream ? request_stream->GetConnection() : nullptr;
             session->Enqueue(
-              GetConnection(), subgroup_it->second.stream, {}, GetPublishObjectPriority(), default_ttl_, eflags);
+              connection, subgroup_it->second.stream, {}, GetPublishObjectPriority(), default_ttl_, eflags);
         } else {
             session->ResetSubgroup(subgroup_it->second.stream);
         }

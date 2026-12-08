@@ -478,7 +478,7 @@ quicr_c_test_handlers(void)
 
     quicr_publish_fetch_handler_t* publish_fetch = NULL;
     QUICR_C_TEST_CHECK(quicr_publish_fetch_handler_create(
-                         NULL, names.full_track_name, 1, 7, QUICR_GROUP_ORDER_ASCENDING, 1000, &publish_fetch) ==
+                         NULL, names.full_track_name, 1, QUICR_GROUP_ORDER_ASCENDING, 1000, &publish_fetch) ==
                        QUICR_STATUS_OK);
     quicr_publish_fetch_handler_status_t publish_fetch_status;
     QUICR_C_TEST_CHECK(quicr_publish_fetch_handler_get_status(publish_fetch, &publish_fetch_status) == QUICR_STATUS_OK);
@@ -606,7 +606,7 @@ quicr_c_test_generic_handlers(void)
                          NULL, names.full_track_name, QUICR_TRACK_MODE_STREAM, 1, 1, 1000, NULL, &publish) ==
                        QUICR_STATUS_OK);
     QUICR_C_TEST_CHECK(quicr_publish_fetch_handler_create(
-                         NULL, names.full_track_name, 1, 7, QUICR_GROUP_ORDER_ASCENDING, 1000, &publish_fetch) ==
+                         NULL, names.full_track_name, 1, QUICR_GROUP_ORDER_ASCENDING, 1000, &publish_fetch) ==
                        QUICR_STATUS_OK);
     QUICR_C_TEST_CHECK(quicr_subscribe_track_handler_create(
                          NULL, names.full_track_name, 1, QUICR_GROUP_ORDER_UNSPECIFIED, NULL, &subscribe) ==
@@ -663,7 +663,9 @@ quicr_c_test_generic_handlers(void)
                        QUICR_STATUS_INVALID_ARGUMENT);
     QUICR_C_TEST_CHECK(quicr_session_unbind_publish_track_handler(NULL, 1U, publish, false) ==
                        QUICR_STATUS_INVALID_ARGUMENT);
-    QUICR_C_TEST_CHECK(quicr_session_bind_publish_fetch_handler(NULL, publish_fetch) == QUICR_STATUS_INVALID_ARGUMENT);
+    QUICR_C_TEST_CHECK(quicr_session_bind_publish_fetch_handler(
+                         NULL, (quicr_request_info_t){ .connection_id = 1U, .request_id = 2U }, publish_fetch) ==
+                       QUICR_STATUS_INVALID_ARGUMENT);
     QUICR_C_TEST_CHECK(quicr_session_unbind_publish_fetch_handler(NULL, publish_fetch) ==
                        QUICR_STATUS_INVALID_ARGUMENT);
     QUICR_C_TEST_CHECK(quicr_session_send_namespace(NULL, names.track_namespace) == QUICR_STATUS_INVALID_ARGUMENT);
