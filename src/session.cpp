@@ -130,6 +130,8 @@ namespace quicr {
                 case RequestErrorCode::kRedirect:
                     return ErrorCode::kRedirect;
             }
+
+            return ErrorCode::kInternalError;
         }
 
         ErrorCode ToErrorCode(PublishNamespaceErrorCode error_code)
@@ -141,6 +143,8 @@ namespace quicr {
                 case PublishNamespaceErrorCode::kInternalError:
                     return ErrorCode::kInternalError;
             }
+
+            return ErrorCode::kInternalError;
         }
 
         std::shared_ptr<TrackHandler> GetRequestHandler(const std::shared_ptr<Request>& request)
@@ -4963,7 +4967,7 @@ namespace quicr {
                           if (!result) {
                               const auto& [code, reason, redirect] = result.error();
 
-                              ErrorCode error_code;
+                              ErrorCode error_code = ErrorCode::kInternalError;
                               switch (code) {
                                   case PublishErrorCode::kRejected:
                                       error_code = ErrorCode::kUninterested;

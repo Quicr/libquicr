@@ -501,7 +501,7 @@ namespace quicr::messages {
 
         // Unwrap group delta encoding.
         const bool first_object = !prior_group_id_.has_value();
-        std::uint64_t group_id;
+        std::uint64_t group_id = 0;
         if (object.group_id_delta.has_value()) {
             const std::uint64_t group_id_delta = *object.group_id_delta;
             if (first_object) {
