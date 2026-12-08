@@ -3631,6 +3631,7 @@ namespace quicr {
             }
 
             track_handler->RegisterSession(GetSharedPtr());
+            track_handler->publish_track_metrics_.opened_streams = 0;
             try {
                 BindHandlerToRequest(request, track_handler);
             } catch (...) {
