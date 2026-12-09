@@ -369,7 +369,7 @@ try {
     config.transport_config.tls_key_filename = "";
 
     quicr::SessionManager session_mgr(logger);
-    auto weak_session = session_mgr.AddTransport(config, CaptureClientCallbacks::Create());
+    auto weak_session = session_mgr.Connect(config, CaptureClientCallbacks::Create());
 
     auto session = weak_session.lock();
     if (!session) {
