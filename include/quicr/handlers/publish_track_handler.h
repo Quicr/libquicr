@@ -454,12 +454,12 @@ namespace quicr {
         bool support_new_group_request_{ true }; ///< Whether PUBLISH_OK may request dynamic groups.
 
       private:
-        void EndSubgroupInternal(uint64_t group_id, uint64_t subgroup_id, bool completed);
+        void EndSubgroupInternal(Session& session, uint64_t group_id, uint64_t subgroup_id, bool completed);
 
         /// Snapshot all metrics and report.
         void SampleMetrics(MetricsTimeStampUs sample_time);
 
-        void EndAllSubgroupsInternal(bool completed);
+        void EndAllSubgroupsInternal(Session& session, bool completed);
 
         // Subscriber requested STOP_SENDING on this stream.
         void StreamStopped(const std::shared_ptr<Stream>& stream);

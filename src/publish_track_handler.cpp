@@ -381,17 +381,16 @@ namespace quicr {
     void PublishTrackHandler::EndSubgroup(uint64_t group_id, uint64_t subgroup_id, bool completed)
     {
         std::lock_guard lock(binding_operation_mutex_);
-        EndSubgroupInternal(group_id, subgroup_id, completed);
+        if (const auto session = GetSession().lock()) {
+            EndSubgroupInternal(*session, group_id, subgroup_id, completed);
+        }
     }
 
-    void PublishTrackHandler::EndSubgroupInternal(uint64_t group_id, uint64_t subgroup_id, bool completed)
+    void PublishTrackHandler::EndSubgroupInternal(Session& session,
+                                                  uint64_t group_id,
+                                                  uint64_t subgroup_id,
+                                                  bool completed)
     {
-        auto session = GetSession().lock();
-
-        if (!session) {
-            return;
-        }
-
         auto group_it = stream_info_by_group_.find(group_id);
         if (group_it == stream_info_by_group_.end()) {
             return;
@@ -412,10 +411,10 @@ namespace quicr {
             const auto& request = GetRequest();
             const auto request_stream = request ? request->GetStream() : nullptr;
             const auto connection = request_stream ? request_stream->GetConnection() : nullptr;
-            session->Enqueue(
+            session.Enqueue(
               connection, subgroup_it->second.stream, {}, GetPublishObjectPriority(), default_ttl_, eflags);
         } else {
-            session->ResetSubgroup(subgroup_it->second.stream);
+            session.ResetSubgroup(subgroup_it->second.stream);
         }
 
         group_it->second.erase(subgroup_it);
@@ -427,10 +426,12 @@ namespace quicr {
     void PublishTrackHandler::EndAllSubgroups(bool completed)
     {
         std::lock_guard lock(binding_operation_mutex_);
-        EndAllSubgroupsInternal(completed);
+        if (const auto session = GetSession().lock()) {
+            EndAllSubgroupsInternal(*session, completed);
+        }
     }
 
-    void PublishTrackHandler::EndAllSubgroupsInternal(bool completed)
+    void PublishTrackHandler::EndAllSubgroupsInternal(Session& session, bool completed)
     {
         // EndSubgroup erases as it goes, so gather first rather than iterating the map it mutates.
         std::vector<std::pair<std::uint64_t, std::uint64_t>> open;
@@ -441,7 +442,7 @@ namespace quicr {
         }
 
         for (const auto& [group_id, subgroup_id] : open) {
-            EndSubgroupInternal(group_id, subgroup_id, completed);
+            EndSubgroupInternal(session, group_id, subgroup_id, completed);
         }
     }
 

@@ -1574,7 +1574,10 @@ namespace quicr {
             } else if (const auto pub_handler = handler->Get<PublishTrackHandler>()) {
                 pub_handler->SetStatus(is_reset ? PublishTrackHandler::Status::kUnsubscribed
                                                 : PublishTrackHandler::Status::kDoneByFin);
-                pub_handler->EndAllSubgroups(false);
+                {
+                    std::lock_guard lock(pub_handler->binding_operation_mutex_);
+                    pub_handler->EndAllSubgroupsInternal(*this, false);
+                }
                 pub_handler->UnregisterSession(GetSharedPtr());
                 notify_unsubscribe = true;
             } else if (const auto ns_handler = handler->Get<SubscribeNamespaceHandler>()) {
@@ -1627,7 +1630,7 @@ namespace quicr {
         {
             std::lock_guard binding_lock(track_handler->binding_operation_mutex_);
             // Remaining open subgroups have not been declared complete.
-            track_handler->EndAllSubgroupsInternal(false);
+            track_handler->EndAllSubgroupsInternal(*this, false);
 
             std::lock_guard state_lock(state_mutex_);
             /*
@@ -3383,7 +3386,7 @@ namespace quicr {
         const auto old_connection_id = old_connection->GetID();
         std::uint64_t old_stream_count = 0;
         if (const auto publisher = handler->Get<PublishTrackHandler>()) {
-            publisher->EndAllSubgroupsInternal(false);
+            publisher->EndAllSubgroupsInternal(*this, false);
             old_stream_count = std::exchange(publisher->publish_track_metrics_.opened_streams, 0);
         }
 
@@ -3678,7 +3681,7 @@ namespace quicr {
 
             changed_status = track_handler->UpdateStatus(PublishTrackHandler::Status::kNoSubscribers);
 
-            track_handler->EndAllSubgroupsInternal(false);
+            track_handler->EndAllSubgroupsInternal(*this, false);
 
             if (send_publish_done && request_stream && request->handlers.empty()) {
                 SendPublishDone(request_stream,
