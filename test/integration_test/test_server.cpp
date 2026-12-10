@@ -183,7 +183,30 @@ TestServer::TrackStatusReceived([[maybe_unused]] const std::shared_ptr<Session>&
         return quicr::Unexpected<Error<RequestErrorCode>>(*track_status_error_);
     }
 
+    if (defer_track_status_reply_) {
+        defer_track_status_reply_ = false;
+        using Reply = quicr::Reply<TrackStatusResponse, RequestErrorCode>;
+        return Reply::Defer([this, response = track_status_state_.value()](Reply::CompletionType&& completion) {
+            std::lock_guard lock(state_mutex_);
+            track_status_completion_ = [completion = std::move(completion), response] { completion(response); };
+        });
+    }
+
     return { track_status_state_.value() };
+}
+
+void
+TestServer::AcceptDeferredTrackStatus()
+{
+    decltype(track_status_completion_) completion;
+    {
+        std::lock_guard lock(state_mutex_);
+        completion = std::move(track_status_completion_);
+    }
+    if (!completion) {
+        throw std::logic_error("No deferred track status reply");
+    }
+    completion();
 }
 
 quicr::Reply<void, quicr::RequestErrorCode>

@@ -4654,6 +4654,28 @@ TEST_CASE("Integration - Track Status")
     }
 }
 
+TEST_CASE("Integration - Deferred TRACK_STATUS response")
+{
+    auto session_mgr = MakeTestSessionManager();
+    const auto server = MakeTestServer(session_mgr);
+    const TrackStatusResponse expected{ .largest_location = messages::Location{ 1, 2 }, .track_properties = {} };
+    server->SetTrackStatusResponse(expected);
+    server->DeferTrackStatusReply();
+
+    auto [subscriber, _] = MakeTestClient(session_mgr);
+    const auto handler =
+      TrackStatusHandler::Create({ TrackNamespace(std::vector<std::string>{ "track", "status" }), { 1 } });
+    session_mgr.AddHandler(subscriber, handler);
+
+    REQUIRE(WaitFor([&] { return server->HasDeferredTrackStatusReply(); }));
+    REQUIRE(WaitFor([&] { return !server->GetClosedStreamIds().empty(); }));
+    CHECK(server->WasStreamReset(server->GetClosedStreamIds().front()) == false);
+
+    server->AcceptDeferredTrackStatus();
+    REQUIRE(WaitFor([&] { return handler->GetStatus() == TrackStatusHandler::Status::kOk; }));
+    CHECK(handler->GetResponse() == expected);
+}
+
 TEST_CASE("Integration - QMUX reconnect and verified transport")
 {
     auto session_mgr = MakeTestSessionManager();
