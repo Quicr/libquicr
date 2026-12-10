@@ -455,7 +455,8 @@ class MyClient : public quicr::Session::ClientCallbacks
             try {
                 session->BindPublisherTrack(request, handler, false);
             } catch (const std::exception& e) {
-                QUICR_LOGGER_ERROR(qclient_vars::logger, "Failed to publish track for subscribe: {}", e.what());
+                QUICR_LOGGER_ERROR(
+                  qclient_vars::logger, "Failed to publish track for subscribe: {}", std::string_view(e.what()));
                 return quicr::Unexpected<quicr::Error<quicr::RequestErrorCode>>(quicr::RequestErrorCode::kInternalError,
                                                                                 std::string(e.what()));
             }
@@ -482,7 +483,8 @@ class MyClient : public quicr::Session::ClientCallbacks
                 --announce_in_flight_;
                 announce_cv_.notify_all();
             }
-            QUICR_LOGGER_ERROR(qclient_vars::logger, "Failed to publish track for subscribe: {}", e.what());
+            QUICR_LOGGER_ERROR(
+              qclient_vars::logger, "Failed to publish track for subscribe: {}", std::string_view(e.what()));
             return quicr::Unexpected<quicr::Error<quicr::RequestErrorCode>>(quicr::RequestErrorCode::kInternalError,
                                                                             std::string(e.what()));
         }
@@ -887,7 +889,8 @@ PublishWithHandler(const std::shared_ptr<quicr::Session>& session,
                         }
                     }
                 } catch (const std::exception& e) {
-                    QUICR_LOGGER_ERROR(qclient_vars::logger, "Exception publishing watch file: {}", e.what());
+                    QUICR_LOGGER_ERROR(
+                      qclient_vars::logger, "Exception publishing watch file: {}", std::string_view(e.what()));
                 }
 
                 last_publish = now;
@@ -955,7 +958,8 @@ PublishWithHandler(const std::shared_ptr<quicr::Session>& session,
                 }
             }
         } catch (const std::exception& e) {
-            QUICR_LOGGER_ERROR(qclient_vars::logger, "Caught exception trying to publish. (error={})", e.what());
+            QUICR_LOGGER_ERROR(
+              qclient_vars::logger, "Caught exception trying to publish. (error={})", std::string_view(e.what()));
         }
     }
 
@@ -1190,7 +1194,7 @@ DoSubgroupTest(const quicr::FullTrackName& full_track_name,
                 }
             }
         } catch (const std::exception& e) {
-            QUICR_LOGGER_ERROR(qclient_vars::logger, "Exception publishing: {}", e.what());
+            QUICR_LOGGER_ERROR(qclient_vars::logger, "Exception publishing: {}", std::string_view(e.what()));
         }
     };
 

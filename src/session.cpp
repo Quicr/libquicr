@@ -569,7 +569,7 @@ namespace quicr {
 
         SendCtrlMsg(connection->GetTxControlStream(), ControlMessageType::kSetup, setup_options);
     } catch (const std::exception& e) {
-        QUICR_LOGGER_ERROR(logger_, "Caught exception sending Setup (error={})", e.what());
+        QUICR_LOGGER_ERROR(logger_, "Caught exception sending Setup (error={})", std::string_view(e.what()));
         throw e;
     }
 
@@ -606,7 +606,7 @@ namespace quicr {
 
         SendCtrlMsg(stream, close_stream, ControlMessageType::kRequestOk, params, track_properties);
     } catch (const std::exception& e) {
-        QUICR_LOGGER_ERROR(logger_, "Caught exception sending REQUEST_OK (error={})", e.what());
+        QUICR_LOGGER_ERROR(logger_, "Caught exception sending REQUEST_OK (error={})", std::string_view(e.what()));
         // TODO: add error handling in libquicr in calling function
     }
 
@@ -634,7 +634,7 @@ namespace quicr {
 
         SendCtrlMsg(stream, ControlMessageType::kRequestUpdate, UintVar(update_request_id), params);
     } catch (const std::exception& e) {
-        QUICR_LOGGER_ERROR(logger_, "Caught exception sending REQUEST_UPDATE (error={})", e.what());
+        QUICR_LOGGER_ERROR(logger_, "Caught exception sending REQUEST_UPDATE (error={})", std::string_view(e.what()));
         // TODO: add error handling in libquicr in calling function
     }
 
@@ -685,7 +685,7 @@ namespace quicr {
                         AsOwnedBytes(reason));
         }
     } catch (const std::exception& e) {
-        QUICR_LOGGER_ERROR(logger_, "Caught exception sending REQUEST_ERROR (error={})", e.what());
+        QUICR_LOGGER_ERROR(logger_, "Caught exception sending REQUEST_ERROR (error={})", std::string_view(e.what()));
         // TODO: add error handling in libquicr in calling function
     }
 
@@ -702,7 +702,7 @@ namespace quicr {
         SendCtrlMsg(stream, ControlMessageType::kPublishNamespace, UintVar(request_id), track_namespace, Parameters{});
         return true;
     } catch (const std::exception& e) {
-        QUICR_LOGGER_ERROR(logger_, "Caught exception sending PublishNamespace (error={})", e.what());
+        QUICR_LOGGER_ERROR(logger_, "Caught exception sending PublishNamespace (error={})", std::string_view(e.what()));
         return false;
     }
 
@@ -716,7 +716,7 @@ namespace quicr {
         SendCtrlMsg(
           stream, true, ControlMessageType::kTrackStatus, UintVar(request_id), tfn.name_space, tfn.name, Parameters{});
     } catch (const std::exception& e) {
-        QUICR_LOGGER_ERROR(logger_, "Caught exception sending TRACK_STATUS (error={})", e.what());
+        QUICR_LOGGER_ERROR(logger_, "Caught exception sending TRACK_STATUS (error={})", std::string_view(e.what()));
         // TODO: add error handling in libquicr in calling function
     }
 
@@ -769,7 +769,7 @@ namespace quicr {
         SendCtrlMsg(stream, ControlMessageType::kSubscribe, UintVar(request_id), tfn.name_space, tfn.name, params);
         return true;
     } catch (const std::exception& e) {
-        QUICR_LOGGER_ERROR(logger_, "Caught exception sending Subscribe (error={})", e.what());
+        QUICR_LOGGER_ERROR(logger_, "Caught exception sending Subscribe (error={})", std::string_view(e.what()));
         return false;
     }
 
@@ -811,7 +811,7 @@ namespace quicr {
                     extensions);
         return true;
     } catch (const std::exception& e) {
-        QUICR_LOGGER_ERROR(logger_, "Caught exception sending Publish (error={})", e.what());
+        QUICR_LOGGER_ERROR(logger_, "Caught exception sending Publish (error={})", std::string_view(e.what()));
         return false;
     }
 
@@ -841,7 +841,7 @@ namespace quicr {
 
         SendRequestOk(stream, params);
     } catch (const std::exception& e) {
-        QUICR_LOGGER_ERROR(logger_, "Caught exception sending Publish Ok (error={})", e.what());
+        QUICR_LOGGER_ERROR(logger_, "Caught exception sending Publish Ok (error={})", std::string_view(e.what()));
         // TODO: add error handling in libquicr in calling function
     }
 
@@ -861,7 +861,7 @@ namespace quicr {
 
         SendCtrlMsg(stream, ControlMessageType::kSubscribeOk, UintVar(track_alias), params, response.track_properties);
     } catch (const std::exception& e) {
-        QUICR_LOGGER_ERROR(logger_, "Caught exception sending SubscribeOk (error={})", e.what());
+        QUICR_LOGGER_ERROR(logger_, "Caught exception sending SubscribeOk (error={})", std::string_view(e.what()));
         // TODO: add error handling in libquicr in calling function
     }
 
@@ -881,7 +881,7 @@ namespace quicr {
         SendCtrlMsg(
           stream, true, ControlMessageType::kPublishDone, status, UintVar(stream_count), AsOwnedBytes(reason));
     } catch (const std::exception& e) {
-        QUICR_LOGGER_ERROR(logger_, "Caught exception sending PUBLISH_DONE (error={})", e.what());
+        QUICR_LOGGER_ERROR(logger_, "Caught exception sending PUBLISH_DONE (error={})", std::string_view(e.what()));
         // TODO: add error handling in libquicr in calling function
     }
 
@@ -896,7 +896,7 @@ namespace quicr {
             params.Add(filter_type, filter);
         }
 
-        const char* log_name =
+        const std::string_view log_name =
           type == ControlMessageType::kSubscribeNamespace ? "SUBSCRIBE_NAMESPACE" : "SUBSCRIBE_TRACKS";
 
         [[maybe_unused]] auto th = TrackHash({ prefix, {} });
@@ -911,7 +911,8 @@ namespace quicr {
         SendCtrlMsg(stream, type, UintVar(request_id), prefix, params);
         return true;
     } catch (const std::exception& e) {
-        QUICR_LOGGER_ERROR(logger_, "Caught exception sending subscribe namespace (error={})", e.what());
+        QUICR_LOGGER_ERROR(
+          logger_, "Caught exception sending subscribe namespace (error={})", std::string_view(e.what()));
         return false;
     }
 
@@ -951,14 +952,15 @@ namespace quicr {
             }
         }
 
-        const char* log_name = type == ControlMessageType::kNamespace ? "NAMESPACE" : "NAMESPACE_DONE";
+        const std::string_view log_name = type == ControlMessageType::kNamespace ? "NAMESPACE" : "NAMESPACE_DONE";
         for (const auto& [stream, suffix] : outgoing) {
             try {
                 QUICR_LOGGER_DEBUG(
                   logger_, "Sending {} to conn_id: {} suffix: {}", log_name, stream->GetConnectionID(), suffix.Str());
                 SendCtrlMsg(stream, type, suffix);
             } catch (const std::exception& e) {
-                QUICR_LOGGER_ERROR(logger_, "Caught exception sending {} (error={})", log_name, e.what());
+                QUICR_LOGGER_ERROR(
+                  logger_, "Caught exception sending {} (error={})", log_name, std::string_view(e.what()));
             }
         }
     }
@@ -981,7 +983,9 @@ namespace quicr {
                           "Subscribe namespace conn_id: {} prefix_hash: {} mode: {}",
                           connection->GetID(),
                           th.track_namespace_hash,
-                          handler->GetMode() == SubscribeNamespaceHandler::Mode::kNamespaces ? "namespaces" : "tracks");
+                          std::string_view(handler->GetMode() == SubscribeNamespaceHandler::Mode::kNamespaces
+                                             ? "namespaces"
+                                             : "tracks"));
 
         const bool is_tracks = handler->GetMode() == SubscribeNamespaceHandler::Mode::kTracks;
 
@@ -1011,7 +1015,7 @@ namespace quicr {
                           "Subscribe namespace conn_id: {} prefix_hash: {} mode: {}",
                           connection->GetID(),
                           TrackHash({ prefix, {} }).track_namespace_hash,
-                          is_tracks ? "tracks" : "namespaces");
+                          std::string_view(is_tracks ? "tracks" : "namespaces"));
 
         SendSubscribeNamespace(request->GetStream(),
                                request->request_id,
@@ -1051,7 +1055,7 @@ namespace quicr {
             try {
                 quic_transport_->CloseStream(stream, StreamOperation::kCancel);
             } catch (const std::exception& e) {
-                QUICR_LOGGER_ERROR(logger_, "Failed to unsubscribe from namespace: {}", e.what());
+                QUICR_LOGGER_ERROR(logger_, "Failed to unsubscribe from namespace: {}", std::string_view(e.what()));
             }
         }
         if (stream || handler->GetStatus() != SubscribeNamespaceHandler::Status::kNotSubscribed) {
@@ -1092,7 +1096,7 @@ namespace quicr {
                     params);
         return true;
     } catch (const std::exception& e) {
-        QUICR_LOGGER_ERROR(logger_, "Caught exception sending Fetch (error={})", e.what());
+        QUICR_LOGGER_ERROR(logger_, "Caught exception sending Fetch (error={})", std::string_view(e.what()));
         return false;
     }
 
@@ -1121,7 +1125,7 @@ namespace quicr {
                     joining_start,
                     params);
     } catch (const std::exception& e) {
-        QUICR_LOGGER_ERROR(logger_, "Caught exception sending JoiningFetch (error={})", e.what());
+        QUICR_LOGGER_ERROR(logger_, "Caught exception sending JoiningFetch (error={})", std::string_view(e.what()));
         // TODO: add error handling in libquicr in calling function
     }
 
@@ -1142,7 +1146,7 @@ namespace quicr {
 
         SendCtrlMsg(stream, ControlMessageType::kFetchOk, end_of_track, largest_location, params, extensions);
     } catch (const std::exception& e) {
-        QUICR_LOGGER_ERROR(logger_, "Caught exception sending FetchOk (error={})", e.what());
+        QUICR_LOGGER_ERROR(logger_, "Caught exception sending FetchOk (error={})", std::string_view(e.what()));
         // TODO: add error handling in libquicr in calling function
     }
 
@@ -1447,7 +1451,7 @@ namespace quicr {
                         }
                     }
                 } catch (const std::exception& e) {
-                    QUICR_LOGGER_ERROR(logger_, "Failed to send unsubscribe: {}", e.what());
+                    QUICR_LOGGER_ERROR(logger_, "Failed to send unsubscribe: {}", std::string_view(e.what()));
                 }
 
                 handler.SetStatus(SubscribeTrackHandler::Status::kNotSubscribed);
@@ -2174,7 +2178,8 @@ namespace quicr {
 
         return has_remaining;
     } catch (const TransportException& e) {
-        QUICR_LOGGER_INFO(logger_, "OnRecvStream: connection or stream no longer exists (error={})", e.what());
+        QUICR_LOGGER_INFO(
+          logger_, "OnRecvStream: connection or stream no longer exists (error={})", std::string_view(e.what()));
         if (const auto failed_connection = stream->GetConnection()) {
             quic_transport_->Close(failed_connection, AppReasonForClose::kInternalError);
         }
@@ -2183,7 +2188,8 @@ namespace quicr {
         // A stream that cannot be made sense of will fail the same way on every later arrival, and
         // the transport's notifier would only swallow this, leaving the peer waiting on a session
         // that can no longer make progress.
-        QUICR_LOGGER_ERROR(logger_, "Caught exception on receiving stream, closing connection. (error={})", e.what());
+        QUICR_LOGGER_ERROR(
+          logger_, "Caught exception on receiving stream, closing connection. (error={})", std::string_view(e.what()));
         if (const auto failed_connection = stream->GetConnection()) {
             failed_connection->metrics.invalid_ctrl_stream_msg++;
             quic_transport_->Close(failed_connection, AppReasonForClose::kProtocolViolation);
@@ -2313,7 +2319,7 @@ namespace quicr {
             QUICR_LOGGER_ERROR(logger_,
                                "Caught exception trying to process control message. (type={}, error={})",
                                static_cast<int>(msg_type),
-                               e.what());
+                               std::string_view(e.what()));
             throw ProtocolViolationException(e.what());
         } catch (...) {
             QUICR_LOGGER_ERROR(logger_, "Unable to parse control message");
@@ -2610,7 +2616,7 @@ namespace quicr {
                 return;
             }
         } catch (const std::exception& e) {
-            QUICR_LOGGER_ERROR(logger_, "Caught exception on stream closed: {}", e.what());
+            QUICR_LOGGER_ERROR(logger_, "Caught exception on stream closed: {}", std::string_view(e.what()));
             return;
         }
 
@@ -2669,7 +2675,7 @@ namespace quicr {
             QUICR_LOGGER_ERROR(logger_, "Protocol violation on stream data recv: {}", e.reason);
             throw ProtocolViolationException(e.reason);
         } catch (const std::exception& e) {
-            QUICR_LOGGER_ERROR(logger_, "Caught exception on stream data recv: {}", e.what());
+            QUICR_LOGGER_ERROR(logger_, "Caught exception on stream data recv: {}", std::string_view(e.what()));
             throw std::runtime_error("Internal error");
         }
     }
@@ -2823,7 +2829,8 @@ namespace quicr {
                 try {
                     handler->DgramDataRecv(data);
                 } catch (const std::exception& e) {
-                    QUICR_LOGGER_ERROR(logger_, "Caught exception in ObjectStatusReceived. (error={})", e.what());
+                    QUICR_LOGGER_ERROR(
+                      logger_, "Caught exception in ObjectStatusReceived. (error={})", std::string_view(e.what()));
                 }
             } else if (data) {
                 connection->metrics.rx_dgram_decode_failed++;
@@ -2980,8 +2987,10 @@ namespace quicr {
         try {
             connection = quic_transport_->Connect(remote);
         } catch (const std::exception& e) {
-            QUICR_LOGGER_ERROR(
-              logger_, "Failed to connect to redirect URI (uri='{}', error='{}')", redirect.uri, e.what());
+            QUICR_LOGGER_ERROR(logger_,
+                               "Failed to connect to redirect URI (uri='{}', error='{}')",
+                               redirect.uri,
+                               std::string_view(e.what()));
             release_redirect();
             return;
         }
@@ -3009,8 +3018,10 @@ namespace quicr {
         try {
             connection->SetDelegate(shared_from_this());
         } catch (const std::exception& e) {
-            QUICR_LOGGER_ERROR(
-              logger_, "Failed to initialize redirect connection conn_id: {} error: {}", connection->GetID(), e.what());
+            QUICR_LOGGER_ERROR(logger_,
+                               "Failed to initialize redirect connection conn_id: {} error: {}",
+                               connection->GetID(),
+                               std::string_view(e.what()));
             {
                 std::lock_guard lock(state_mutex_);
                 migrations_.erase(redirect_key);
@@ -3316,7 +3327,7 @@ namespace quicr {
                                    "Failed to send migration request conn_id: {} request_id: {} error: {}",
                                    connection->GetID(),
                                    request_id,
-                                   e.what());
+                                   std::string_view(e.what()));
                 {
                     std::lock_guard lock(state_mutex_);
                     request_by_stream.erase({ connection->GetID(), request_stream->GetStreamId() });
