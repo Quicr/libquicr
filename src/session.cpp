@@ -2565,6 +2565,14 @@ namespace quicr {
             bool failed_migration = false;
             {
                 std::lock_guard _(state_mutex_);
+
+                const auto request = stream->request_.lock();
+                if (request && flag == StreamClosedFlag::kFin && request->type == Request::Type::kTrackStatus &&
+                    !request->is_locally_initiated) {
+                    // TRACK_STATUS requestor FIN is not the end of the request.
+                    return;
+                }
+
                 const auto req_it = request_by_stream.find({ connection_id, stream_id });
                 if (req_it != request_by_stream.end() && req_it->second.is_request_stream) {
                     request_id = req_it->second.request_id;
@@ -4304,11 +4312,18 @@ namespace quicr {
                                    request_id,
                                    th.track_fullname_hash);
 
+                const auto request = std::make_shared<Request>(Request{
+                  .request_id = request_id,
+                  .type = Request::Type::kTrackStatus,
+                  .stream = stream,
+                  .name = tfn,
+                  .handlers = {},
+                  .is_locally_initiated = false,
+                });
+
                 {
                     std::lock_guard _(state_mutex_);
-                    request_by_stream[{ stream->GetConnectionID(), stream->GetStreamId() }] = {
-                        .request_id = request_id, .is_request_stream = true
-                    };
+                    AddRequest(request);
                 }
 
                 if (callbacks_) {
@@ -4316,6 +4331,11 @@ namespace quicr {
                       .Resolve(quic_transport_, [=, self = GetSharedPtr()](const auto& result) {
                           if (!self->IsCurrentRequestStream(request_id, stream)) {
                               return;
+                          }
+
+                          {
+                              std::lock_guard _(self->state_mutex_);
+                              self->RemoveRequest(request);
                           }
 
                           if (!result) {

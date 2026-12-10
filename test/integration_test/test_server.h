@@ -9,6 +9,7 @@
 #include "quicr/session_callbacks.h"
 #include "stream.h"
 
+#include <functional>
 #include <future>
 #include <map>
 #include <mutex>
@@ -276,6 +277,20 @@ namespace quicr_test {
 
         void SetTrackStatusResponse(quicr::TrackStatusResponse response) { track_status_state_ = std::move(response); }
 
+        void DeferTrackStatusReply()
+        {
+            std::lock_guard lock(state_mutex_);
+            defer_track_status_reply_ = true;
+        }
+
+        bool HasDeferredTrackStatusReply() const
+        {
+            std::lock_guard lock(state_mutex_);
+            return static_cast<bool>(track_status_completion_);
+        }
+
+        void AcceptDeferredTrackStatus();
+
         // Set up promise for subscribe namespace event
         void SetSubscribeNamespacePromise(std::promise<SubscribeNamespaceDetails> promise)
         {
@@ -384,6 +399,16 @@ namespace quicr_test {
         }
 
         // True = reset, false = FIN, nullopt = not closed.
+        std::vector<std::uint64_t> GetClosedStreamIds() const
+        {
+            std::lock_guard lock(state_mutex_);
+            std::vector<std::uint64_t> stream_ids;
+            for (const auto& [stream_id, flags] : closed_streams_) {
+                stream_ids.push_back(stream_id);
+            }
+            return stream_ids;
+        }
+
         std::optional<bool> WasStreamReset(std::uint64_t stream_id) const
         {
             std::lock_guard lock(state_mutex_);
@@ -513,6 +538,8 @@ namespace quicr_test {
         std::optional<quicr::Error<quicr::PublishErrorCode>> publish_error_;
         std::optional<quicr::Error<quicr::RequestErrorCode>> track_status_error_;
         std::optional<quicr::TrackStatusResponse> track_status_state_;
+        bool defer_track_status_reply_{ false };
+        std::function<void()> track_status_completion_;
         std::optional<std::promise<SubscribeNamespaceDetails>> subscribe_namespace_promise_;
         bool defer_subscribe_namespace_reply_{ false };
         quicr::Reply<std::vector<quicr::TrackNamespace>, quicr::RequestErrorCode>::CompletionType
