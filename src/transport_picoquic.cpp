@@ -1379,7 +1379,7 @@ quicr::PicoQuicTransport::Connect(const TransportRemote& server)
                                  webtransport_path.c_str(),
                                  DefaultWebTransportCallback,
                                  this,
-                                 quicr::format("\"{}\"", kMoqtAlpn).c_str());
+                                 quicr::format("\"{}\"", std::string_view(kMoqtAlpn)).c_str());
             if (ret != 0) {
                 return fail_webtransport("Failed to initiate WebTransport connect", ret);
             }
@@ -3316,7 +3316,7 @@ PicoQuicTransport::SetupWebTransportConnection(picoquic_cnx_t* cnx)
                              wt_config_->path.c_str(),
                              DefaultWebTransportCallback,
                              this,
-                             quicr::format("\"{}\"", kMoqtAlpn).c_str());
+                             quicr::format("\"{}\"", std::string_view(kMoqtAlpn)).c_str());
         if (ret != 0) {
             QUICR_LOGGER_ERROR(logger, "Failed to initiate WebTransport connect");
             return ret;
