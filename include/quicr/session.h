@@ -891,19 +891,9 @@ namespace quicr {
          */
         std::atomic<uint64_t> next_request_id_;
 
-        struct StreamRequest
-        {
-            std::uint64_t request_id;
-
-            /**
-             * Whether this is the request's own bidirectional stream, whose close ends the request.
-             */
-            bool is_request_stream;
-        };
-
         /// Lookup the request each stream carries, by stream ID.
         using StreamKey = std::pair<std::uint64_t, std::uint64_t>;
-        std::map<StreamKey, StreamRequest> request_by_stream QUICR_GUARDED_BY(state_mutex_);
+        std::map<StreamKey, std::uint64_t> request_by_stream QUICR_GUARDED_BY(state_mutex_);
 
         std::map<RequestKey, std::shared_ptr<Request>> requests QUICR_GUARDED_BY(state_mutex_);
 

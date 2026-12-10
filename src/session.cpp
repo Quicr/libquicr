@@ -193,11 +193,9 @@ namespace quicr {
         requests.emplace(request_key, request);
 
         try {
-            const auto [stream_it, inserted] = request_by_stream.try_emplace(
-              stream_key, StreamRequest{ .request_id = request->request_id, .is_request_stream = true });
+            const auto [stream_it, inserted] = request_by_stream.try_emplace(stream_key, request->request_id);
 
-            if (!inserted &&
-                (stream_it->second.request_id != request->request_id || !stream_it->second.is_request_stream)) {
+            if (!inserted && (stream_it->second != request->request_id)) {
                 throw std::logic_error("Request stream is already registered to another request");
             }
         } catch (...) {
@@ -2560,8 +2558,8 @@ namespace quicr {
             {
                 std::lock_guard _(state_mutex_);
                 const auto req_it = request_by_stream.find({ connection_id, stream_id });
-                if (req_it != request_by_stream.end() && req_it->second.is_request_stream) {
-                    request_id = req_it->second.request_id;
+                if (req_it != request_by_stream.end()) {
+                    request_id = req_it->second;
                     request_by_stream.erase(req_it);
 
                     const auto migration = FindMigration(*connection);
@@ -3164,9 +3162,7 @@ namespace quicr {
 
             {
                 std::lock_guard lock(state_mutex_);
-                request_by_stream[{ connection->GetID(), request_stream->GetStreamId() }] = { .request_id = request_id,
-                                                                                              .is_request_stream =
-                                                                                                true };
+                request_by_stream[{ connection->GetID(), request_stream->GetStreamId() }] = request_id;
                 migrations_.at(migration_key).pending[request_id] = {
                     .type = type,
                     .request_stream = request_stream,
@@ -3578,7 +3574,7 @@ namespace quicr {
             return std::nullopt;
         }
 
-        return request_it->second.request_id;
+        return request_it->second;
     }
 
     bool Session::IsCurrentRequestStream(std::uint64_t request_id, const std::shared_ptr<Stream>& stream)
@@ -3592,8 +3588,7 @@ namespace quicr {
         if (stream->IsOpen()) {
             std::lock_guard lock(state_mutex_);
             const auto request = request_by_stream.find({ stream->GetConnectionID(), stream->GetStreamId() });
-            is_current = request != request_by_stream.end() && request->second.is_request_stream &&
-                         request->second.request_id == request_id;
+            is_current = request != request_by_stream.end() && request->second == request_id;
         }
 
         if (!is_current) {
@@ -4295,9 +4290,7 @@ namespace quicr {
 
                 {
                     std::lock_guard _(state_mutex_);
-                    request_by_stream[{ stream->GetConnectionID(), stream->GetStreamId() }] = {
-                        .request_id = request_id, .is_request_stream = true
-                    };
+                    request_by_stream[{ stream->GetConnectionID(), stream->GetStreamId() }] = request_id;
                 }
 
                 if (callbacks_) {
