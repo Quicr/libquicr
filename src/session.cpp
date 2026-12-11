@@ -250,10 +250,6 @@ namespace quicr {
 
     bool Session::RemoveRequest(const std::shared_ptr<Request>& request)
     {
-        // Do not take a handler's binding_operation_mutex_ here. A publication that already holds
-        // it retains this request and is allowed to drain before the caller closes its subgroups.
-        // New publications observe the cleared handler binding and fail with kNoSubscribers.
-
         if (!request) {
             return false;
         }
@@ -1607,69 +1603,44 @@ namespace quicr {
         }
     }
 
-    void Session::UnpublishTrack(const std::shared_ptr<PublishTrackHandler>& track_handler)
+    void Session::UnpublishTrack(const std::shared_ptr<PublishTrackHandler>& track_handler, bool completed)
     {
+        if (track_handler == nullptr) {
+            throw std::invalid_argument("Track handler must not be null");
+        }
         defer({ track_handler->UnregisterSession(GetSharedPtr()); });
 
-        // Generate track alias
-        auto tfn = track_handler->GetFullTrackName();
-        auto th = TrackHash(tfn);
-        const auto& request = track_handler->GetRequest();
-        const auto request_stream = request ? request->GetStream() : nullptr;
-
-        QUICR_LOGGER_INFO(logger_,
-                          "Unpublish track conn_id: {} hash: {}",
-                          request_stream ? request_stream->GetConnectionID() : 0,
-                          th.track_fullname_hash);
-
+        const auto th = TrackHash(track_handler->GetFullTrackName());
         std::optional<PublishTrackHandler::Status> changed_status;
-        std::shared_ptr<Request> removed_request;
-        {
-            std::lock_guard state_lock(state_mutex_);
-            removed_request = track_handler->GetRequest();
-            if (!RemoveRequest(removed_request)) {
-                return;
-            }
-        }
-
         {
             std::lock_guard binding_lock(track_handler->binding_operation_mutex_);
-            // Remaining open subgroups have not been declared complete.
+
+            const auto request = track_handler->GetRequest();
+            {
+                std::lock_guard _(state_mutex_);
+                if (!RemoveRequest(request)) {
+                    return;
+                }
+            }
+            const auto request_stream = request->GetStream();
+
+            // All subgroups should have been closed by now, RESET any left.
             track_handler->EndAllSubgroupsInternal(false);
 
-            std::lock_guard state_lock(state_mutex_);
-            /*
-             * This is a round about way to send subscribe done because of the announce flow. This
-             * will go away if we stop using the announce flow. For now, it works for both announce
-             * and publish flows.
-             */
-            const auto ctrl_stream = removed_request->GetStream();
-
-            const auto status = track_handler->GetStatus();
-            const bool established = status == PublishTrackHandler::Status::kOk ||
-                                     status == PublishTrackHandler::Status::kPaused ||
-                                     status == PublishTrackHandler::Status::kSubscriptionUpdated ||
-                                     status == PublishTrackHandler::Status::kNewGroupRequested;
-
-            // Send publish done for every established publication, including a paused one.
-            if (established && ctrl_stream != nullptr) {
-                QUICR_LOGGER_INFO(logger_,
-                                  "Unpublish track namespace hash: {} track_name_hash: {} track_alias: {}, sending "
-                                  "publish_done",
-                                  th.track_namespace_hash,
-                                  th.track_name_hash,
-                                  th.track_fullname_hash);
-                SendPublishDone(ctrl_stream,
-                                removed_request->request_id,
-                                PublishDoneStatusCode::kSubscriptionEnded,
+            QUICR_LOGGER_INFO(logger_,
+                              "Unpublish track namespace hash: {} track_name_hash: {} track_alias: {}, {}",
+                              th.track_namespace_hash,
+                              th.track_name_hash,
+                              th.track_fullname_hash,
+                              completed ? "sending PUBLISH_DONE" : "cancelling");
+            if (completed) {
+                SendPublishDone(request_stream,
+                                request->request_id,
+                                PublishDoneStatusCode::kTrackEnded,
                                 track_handler->publish_track_metrics_.opened_streams,
                                 "Unpublish track");
             } else {
-                QUICR_LOGGER_INFO(logger_,
-                                  "Unpublish track namespace hash: {} track_name_hash: {} track_alias: {}",
-                                  th.track_namespace_hash,
-                                  th.track_name_hash,
-                                  th.track_fullname_hash);
+                quic_transport_->CloseStream(request_stream, StreamOperation::kCancel);
             }
             changed_status = track_handler->UpdateStatus(PublishTrackHandler::Status::kNotAnnounced);
         }
@@ -3658,6 +3629,7 @@ namespace quicr {
             }
 
             track_handler->RegisterSession(GetSharedPtr());
+            track_handler->publish_track_metrics_.opened_streams = 0;
             try {
                 BindHandlerToRequest(request, track_handler);
             } catch (...) {

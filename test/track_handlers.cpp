@@ -676,7 +676,7 @@ TEST_CASE("Publishing reports rejected subgroup enqueues")
     }
 }
 
-TEST_CASE("An in-flight publication drains after its request is removed")
+TEST_CASE("Unpublish waits for an in-flight publication, then ends its subgroup")
 {
     using namespace std::chrono_literals;
     using Status = quicr::PublishTrackHandler::PublishObjectStatus;
@@ -713,21 +713,19 @@ TEST_CASE("An in-flight publication drains after its request is removed")
     }
 
     auto removal = std::async(std::launch::async, [&] { session->UnpublishTrack(handler); });
-    while (handler->HasRequest() && removal.wait_for(0s) != std::future_status::ready) {
-        std::this_thread::yield();
-    }
-    const bool request_removed = !handler->HasRequest();
-    const bool removal_waited_for_publication = removal.wait_for(0s) == std::future_status::timeout;
+    const bool removal_waited_for_publication = removal.wait_for(50ms) == std::future_status::timeout;
+    const bool request_kept_during_publication = handler->HasRequest();
 
     continue_create_stream.set_value();
     const auto publication_status = publication.get();
     removal.get();
 
-    CHECK(request_removed);
     CHECK(removal_waited_for_publication);
+    CHECK(request_kept_during_publication);
     CHECK(publication_status == Status::kOk);
-    CHECK(transport->created_streams == 1);
-    CHECK(transport->closed_stream == transport->last_data_stream);
+    CHECK_FALSE(handler->HasRequest());
+    REQUIRE(transport->created_streams == 1);
+    CHECK_EQ(transport->reset_streams, std::vector{ transport->last_data_stream->GetStreamId() });
 }
 
 TEST_CASE("A subgroup the subscriber cancels is reported and not reopened")
@@ -944,6 +942,33 @@ TEST_CASE("Paused publication ends with PUBLISH_DONE and FIN")
 
     CHECK(transport->reset_streams_at_publish_done.has_value());
     CHECK(transport->publish_done_closes_stream);
+}
+
+TEST_CASE("Cancelled publication resets its streams without PUBLISH_DONE")
+{
+    auto transport = std::make_shared<TestTransport>();
+    auto session = CreateTestSession(transport);
+    auto handler = std::make_shared<TestStreamPublishTrackHandler>();
+
+    session->PublishTrack(handler);
+
+    // As PUBLISH_OK would.
+    handler->SetStatus(quicr::PublishTrackHandler::Status::kOk);
+
+    quicr::ObjectHeaders headers{};
+    const quicr::Bytes payload{ 1 };
+    headers.payload_length = payload.size();
+    REQUIRE(handler->PublishObject(headers, payload) == quicr::PublishTrackHandler::PublishObjectStatus::kOk);
+    const auto data_stream_id = transport->last_data_stream->GetStreamId();
+
+    session->UnpublishTrack(handler, false);
+
+    CHECK_EQ(transport->reset_streams, std::vector{ data_stream_id });
+    CHECK_FALSE(transport->reset_streams_at_publish_done.has_value());
+    REQUIRE(transport->closed_stream != nullptr);
+    CHECK_EQ(transport->closed_stream->GetStreamId(), 0);
+    CHECK(transport->close_operation == quicr::StreamOperation::kCancel);
+    CHECK(handler->GetStatus() == quicr::PublishTrackHandler::Status::kNotAnnounced);
 }
 
 TEST_CASE("Inbound fetch closure before binding removes the request")

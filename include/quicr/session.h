@@ -267,11 +267,12 @@ namespace quicr {
 
         /**
          * @brief Unpublish track
-         *
+         * @details Any non-closed subgroups will be RESET.
          * @param track_handler Track handler used when published track
+         * @param completed True to finish the publication (PUBLISH_DONE), false to cancel (RESET).
          * @pre @p track_handler must not be null.
          */
-        void UnpublishTrack(const std::shared_ptr<PublishTrackHandler>& track_handler);
+        void UnpublishTrack(const std::shared_ptr<PublishTrackHandler>& track_handler, bool completed = true);
 
         /**
          * @brief Publish a track namespace
