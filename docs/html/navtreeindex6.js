@@ -1,5 +1,6 @@
 var NAVTREEINDEX6 =
 {
+"namespacequicr_1_1messages.html#a0e3a3939117bc66e7b9f6502300f2a60aa8dbca27ca836137520c338444ce3699":[1,0,0,1,43,7],
 "namespacequicr_1_1messages.html#a0e3a3939117bc66e7b9f6502300f2a60ac37fa17c42e4a0e3a964e1dfd48b04c6":[1,0,0,1,43,14],
 "namespacequicr_1_1messages.html#a0e3a3939117bc66e7b9f6502300f2a60acc0a435fbfd1db93376f4101fb6cf962":[1,0,0,1,43,13],
 "namespacequicr_1_1messages.html#a0e3a3939117bc66e7b9f6502300f2a60ad956f35df85e7ac9875ed07b15cd9028":[1,0,0,1,43,4],
@@ -248,6 +249,5 @@ var NAVTREEINDEX6 =
 "publish__namespace__handler_8h.html":[3,0,1,0,1,4],
 "publish__namespace__handler_8h_source.html":[3,0,1,0,1,4],
 "publish__track__handler_8h.html":[3,0,1,0,1,5],
-"publish__track__handler_8h_source.html":[3,0,1,0,1,5],
-"quicr_8h.html":[3,0,1,0,11]
+"publish__track__handler_8h_source.html":[3,0,1,0,1,5]
 };
