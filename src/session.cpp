@@ -180,7 +180,6 @@ namespace quicr {
         const auto connection_id = ValidateRequest(request);
         const auto request_stream = request->GetStream();
         const RequestKey request_key{ connection_id, request->request_id };
-        const StreamKey stream_key{ connection_id, request_stream->GetStreamId() };
 
         if (requests.contains(request_key)) {
             throw std::logic_error("Request is already registered");
@@ -191,20 +190,6 @@ namespace quicr {
         }
 
         requests.emplace(request_key, request);
-
-        try {
-            const auto [stream_it, inserted] = request_by_stream.try_emplace(
-              stream_key, StreamRequest{ .request_id = request->request_id, .is_request_stream = true });
-
-            if (!inserted &&
-                (stream_it->second.request_id != request->request_id || !stream_it->second.is_request_stream)) {
-                throw std::logic_error("Request stream is already registered to another request");
-            }
-        } catch (...) {
-            requests.erase(request_key);
-            throw;
-        }
-
         request_stream->request_ = request;
     }
 
@@ -248,6 +233,33 @@ namespace quicr {
         return FindRequest({ migration->second.source_connection->GetID(), request_id });
     }
 
+    std::optional<std::uint64_t> Session::RequestIdForStream(const Stream& stream)
+    {
+        if (const auto request = stream.request_.lock()) {
+            return request->request_id;
+        }
+
+        // Migration doesn't bind until completion, so check if we're migrating.
+        // TODO: Migration can be made less of a special case.
+        const auto connection = stream.GetConnection();
+        if (!connection) {
+            return std::nullopt;
+        }
+
+        const auto migration = FindMigration(*connection);
+        if (migration == migrations_.end()) {
+            return std::nullopt;
+        }
+
+        for (const auto& [request_id, pending] : migration->second.pending) {
+            if (pending.request_stream.get() == &stream) {
+                return request_id;
+            }
+        }
+
+        return std::nullopt;
+    }
+
     bool Session::RemoveRequest(const std::shared_ptr<Request>& request)
     {
         // Do not take a handler's binding_operation_mutex_ here. A publication that already holds
@@ -271,7 +283,6 @@ namespace quicr {
             return false;
         }
 
-        request_by_stream.erase({ connection_id, request_stream->GetStreamId() });
         requests.erase(request_it);
 
         if (request_stream->request_.lock() == removed_request) {
@@ -456,15 +467,6 @@ namespace quicr {
 
         {
             std::lock_guard lock(state_mutex_);
-            for (const auto& [_, migration] : migrations_) {
-                for (const auto& item : migration.pending) {
-                    const auto& pending = item.second;
-                    if (pending.request_stream) {
-                        request_by_stream.erase(
-                          { migration.candidate_connection->GetID(), pending.request_stream->GetStreamId() });
-                    }
-                }
-            }
             migrations_.clear();
             default_connection_ = nullptr;
         }
@@ -1445,8 +1447,6 @@ namespace quicr {
                         const auto& request = handler.GetRequest();
                         const auto request_stream = request ? request->GetStream() : nullptr;
                         if (request_stream != nullptr) {
-                            request_by_stream.erase(
-                              { request_stream->GetConnectionID(), request_stream->GetStreamId() });
                             quic_transport_->CloseStream(request_stream, StreamOperation::kCancel);
                         }
                     }
@@ -1808,7 +1808,6 @@ namespace quicr {
             return;
         }
 
-        request_by_stream.erase({ request_stream->GetConnectionID(), request_stream->GetStreamId() });
         quic_transport_->CloseStream(request_stream, StreamOperation::kCancel);
         RemoveRequest(request);
     }
@@ -1935,8 +1934,6 @@ namespace quicr {
 
             std::erase_if(sub_by_recv_track_alias,
                           [connection_id](const auto& item) { return item.first.first == connection_id; });
-            std::erase_if(request_by_stream,
-                          [connection_id](const auto& item) { return item.first.first == connection_id; });
 
             for (const auto& handler : removed_handlers) {
                 if (handler->GetRequest()) {
@@ -2029,12 +2026,6 @@ namespace quicr {
                         migration->second.candidate_connection->GetID() != connection_id) {
                         ++migration;
                         continue;
-                    }
-
-                    for (const auto& item : migration->second.pending) {
-                        if (const auto& stream = item.second.request_stream) {
-                            request_by_stream.erase({ connection_id, stream->GetStreamId() });
-                        }
                     }
 
                     if (migration->second.source_connection->GetStatus() != Connection::Status::kReady) {
@@ -2573,11 +2564,8 @@ namespace quicr {
                     return;
                 }
 
-                const auto req_it = request_by_stream.find({ connection_id, stream_id });
-                if (req_it != request_by_stream.end() && req_it->second.is_request_stream) {
-                    request_id = req_it->second.request_id;
-                    request_by_stream.erase(req_it);
-
+                request_id = RequestIdForStream(*stream);
+                if (request_id.has_value()) {
                     const auto migration = FindMigration(*connection);
                     if (migration != migrations_.end()) {
                         const auto pending = migration->second.pending.find(*request_id);
@@ -3183,9 +3171,6 @@ namespace quicr {
 
             {
                 std::lock_guard lock(state_mutex_);
-                request_by_stream[{ connection->GetID(), request_stream->GetStreamId() }] = { .request_id = request_id,
-                                                                                              .is_request_stream =
-                                                                                                true };
                 migrations_.at(migration_key).pending[request_id] = {
                     .type = type,
                     .request_stream = request_stream,
@@ -3338,7 +3323,6 @@ namespace quicr {
                                    std::string_view(e.what()));
                 {
                     std::lock_guard lock(state_mutex_);
-                    request_by_stream.erase({ connection->GetID(), request_stream->GetStreamId() });
                     if (const auto migration = migrations_.find(migration_key); migration != migrations_.end()) {
                         migration->second.pending.erase(request_id);
                     }
@@ -3448,8 +3432,6 @@ namespace quicr {
                     }
                 }
 
-                request_by_stream.erase({ old_connection_id, old_request_stream->GetStreamId() });
-
                 if (const auto migration = migrations_.find(migration_key); migration != migrations_.end()) {
                     migration->second.pending.erase(request_id);
                     if (migration->second.pending.empty()) {
@@ -3524,7 +3506,6 @@ namespace quicr {
 
             old_connection = migration->second.source_connection;
             request_stream = pending->second.request_stream;
-            request_by_stream.erase({ connection->GetID(), request_stream->GetStreamId() });
             migration->second.pending.erase(pending);
 
             const bool has_other_requests = !migration->second.pending.empty();
@@ -3592,12 +3573,7 @@ namespace quicr {
     std::optional<std::uint64_t> Session::FindRequestIdByStream(const Stream& stream)
     {
         std::lock_guard _(state_mutex_);
-        const auto request_it = request_by_stream.find({ stream.GetConnectionID(), stream.GetStreamId() });
-        if (request_it == request_by_stream.end()) {
-            return std::nullopt;
-        }
-
-        return request_it->second.request_id;
+        return RequestIdForStream(stream);
     }
 
     bool Session::IsCurrentRequestStream(std::uint64_t request_id, const std::shared_ptr<Stream>& stream)
@@ -3610,9 +3586,8 @@ namespace quicr {
         bool is_current = false;
         if (stream->IsOpen()) {
             std::lock_guard lock(state_mutex_);
-            const auto request = request_by_stream.find({ stream->GetConnectionID(), stream->GetStreamId() });
-            is_current = request != request_by_stream.end() && request->second.is_request_stream &&
-                         request->second.request_id == request_id;
+            const auto request = stream->request_.lock();
+            is_current = request && request->request_id == request_id;
         }
 
         if (!is_current) {
