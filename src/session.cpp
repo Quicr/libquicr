@@ -1399,6 +1399,9 @@ namespace quicr {
 
         const auto& tfn = track_handler->GetFullTrackName();
         auto th = TrackHash(tfn);
+
+        std::lock_guard<std::mutex> _(state_mutex_);
+
         const auto& request = track_handler->GetRequest();
         const auto logged_stream = request ? request->GetStream() : nullptr;
 
@@ -1406,8 +1409,6 @@ namespace quicr {
                           "Subscribe track conn_id: {} hash: {}",
                           logged_stream ? logged_stream->GetConnectionID() : 0,
                           th.track_fullname_hash);
-
-        std::lock_guard<std::mutex> _(state_mutex_);
 
         if (!request) {
             return;
@@ -1792,6 +1793,9 @@ namespace quicr {
 
         const auto& prefix = track_handler->GetPrefix();
         const auto prefix_hash = hash(prefix);
+
+        std::lock_guard<std::mutex> lock(state_mutex_);
+
         const auto& request = track_handler->GetRequest();
         const auto request_stream = request ? request->GetStream() : nullptr;
 
@@ -1799,8 +1803,6 @@ namespace quicr {
                           "PublishNamespaceDone (conn_id={}, prefix_hash={})",
                           request_stream ? request_stream->GetConnectionID() : 0,
                           prefix_hash);
-
-        std::lock_guard<std::mutex> lock(state_mutex_);
 
         if (request_stream == nullptr) {
             QUICR_LOGGER_ERROR(
