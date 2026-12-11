@@ -3397,29 +3397,25 @@ namespace quicr {
         bool source_request_missing = false;
         {
             std::lock_guard lock(state_mutex_);
-            const RequestKey old_key{ old_connection_id, request_id };
-            const RequestKey new_key{ connection->GetID(), request_id };
-            if (requests.contains(new_key)) {
-                throw std::logic_error("Migration target already has the request");
-            }
-            if (const auto stream_request = pending.request_stream->request_.lock();
-                stream_request && stream_request != bound_request) {
-                throw std::logic_error("Migration request stream is already bound to another request");
-            }
-
-            auto request = requests.extract(old_key);
-            if (request.empty()) {
+            const auto migrated_request = FindRequest({ old_connection_id, request_id });
+            if (!migrated_request) {
                 source_request_missing = true;
             } else {
-                const auto migrated_request = request.mapped();
-                request.key() = new_key;
-                requests.insert(std::move(request));
+                const auto replacement = std::make_shared<Request>(Request{
+                  .request_id = request_id,
+                  .type = migrated_request->type,
+                  .stream = pending.request_stream,
+                  .name = migrated_request->name,
+                  .handlers = {},
+                  .is_locally_initiated = migrated_request->is_locally_initiated,
+                });
+                AddRequest(replacement);
 
-                if (old_request_stream->request_.lock() == migrated_request) {
-                    old_request_stream->request_.reset();
+                const auto migrated_handlers = migrated_request->handlers;
+                RemoveRequest(migrated_request);
+                for (const auto& migrated_handler : migrated_handlers) {
+                    BindHandlerToRequest(replacement, migrated_handler);
                 }
-                migrated_request->SetStream(pending.request_stream);
-                pending.request_stream->request_ = migrated_request;
 
                 if (const auto subscriber = handler->Get<SubscribeTrackHandler>()) {
                     if (const auto old_alias = subscriber->GetReceivedTrackAlias()) {
