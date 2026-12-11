@@ -43,7 +43,7 @@ TEST_CASE("C API detached handlers")
     CheckResult(quicr_c_test_handlers());
 }
 
-TEST_CASE("C API generic handler operations")
+TEST_CASE("C API session handler operations")
 {
-    CheckResult(quicr_c_test_generic_handlers());
+    CheckResult(quicr_c_test_session_handlers());
 }

@@ -5,22 +5,15 @@
 
 #include "connect_uri.h"
 #include "quicr/clock.h"
-#include "quicr/handlers/fetch_track_handler.h"
-#include "quicr/handlers/publish_fetch_handler.h"
-#include "quicr/handlers/publish_namespace_handler.h"
-#include "quicr/handlers/publish_track_handler.h"
-#include "quicr/handlers/subscribe_namespace_handler.h"
-#include "quicr/handlers/subscribe_track_handler.h"
-#include "quicr/handlers/track_status_handler.h"
 #include "quicr/log.h"
 #include "quicr/session.h"
 #include "quicr/transport.h"
 
 #include <algorithm>
+#include <set>
 
 namespace quicr {
-
-    void SessionManager::Callbacks::OnNewServerSession(const std::shared_ptr<Session>&) {}
+    void SessionManager::Callbacks::OnNewSession(const std::shared_ptr<Session>&) {}
 
     void SessionManager::Callbacks::OnSessionRemoved(const std::shared_ptr<Session>&) {}
 
@@ -46,44 +39,31 @@ namespace quicr {
       , clock_(std::move(clock))
       , logger_(std::move(logger))
     {
-        on_connection_closed_ = [this](const auto& connection) {
-            connection->SetDelegate(nullptr);
-
-            std::shared_ptr<Session> removed_session;
-            bool session_has_other_connections = false;
-            {
-                std::lock_guard<std::mutex> lock(mutex_);
-
-                auto it = sessions_.find(connection->GetID());
-                if (it == sessions_.end()) {
-                    QUICR_LOGGER_DEBUG(logger_,
-                                       "Received Close for connection that has no associated session (conn_id={})",
-                                       connection->GetID());
-                    return;
-                }
-
-                removed_session = it->second;
-                sessions_.erase(it);
-                session_has_other_connections =
-                  std::ranges::any_of(sessions_, [&](const auto& item) { return item.second == removed_session; });
-            }
-
-            if (!session_has_other_connections) {
-                callbacks_->OnSessionRemoved(removed_session);
-            }
-        };
     }
 
     SessionManager::~SessionManager()
     {
-        for (const auto& [_, transport] : transports_) {
+        decltype(transports_) transports;
+        decltype(retired_transports_) retired_transports;
+        {
+            std::lock_guard lock(mutex_);
+            transports.swap(transports_);
+            retired_transports.swap(retired_transports_);
+        }
+
+        for (const auto& [_, transport_sessions] : transports) {
+            transport_sessions.transport->Shutdown();
+        }
+        for (const auto& transport : retired_transports) {
             transport->Shutdown();
         }
     }
 
-    std::weak_ptr<Session> SessionManager::AddTransport(const ClientConfig& config,
-                                                        std::shared_ptr<Session::ClientCallbacks> callbacks)
+    std::weak_ptr<Session> SessionManager::Connect(const ClientConfig& config,
+                                                   std::shared_ptr<Session::ClientCallbacks> callbacks)
     {
+        ShutdownRetiredTransports();
+
         TransportRemote relay;
         auto parse_result = detail::ParseConnectUri(config.connect_uri, config.use_qmux);
         if (!parse_result) {
@@ -100,8 +80,11 @@ namespace quicr {
 
         auto clock = clock_ ? clock_ : Clock::Create(config.tick_service_sleep_delay_us);
         auto transport = Transport::MakeClientTransport(relay, config.transport_config, clock, logger_);
+        const auto transport_id = reinterpret_cast<std::uintptr_t>(transport.get());
 
-        transport->OnConnectionClosed = on_connection_closed_;
+        transport->OnConnectionClosed = [this, transport_id](const auto& connection) {
+            OnConnectionClosed(transport_id, connection, true);
+        };
 
         std::unique_lock lock(mutex_);
         std::condition_variable cv;
@@ -110,10 +93,11 @@ namespace quicr {
 
         transport->OnNewConnection = [&, clock = std::move(clock)](const auto& connection) {
             auto session = Session::Create(config, transport, connection, std::move(callbacks), clock, logger_);
-            session->SetConnectionAddedCallback([this](const auto& added_connection, const auto& owning_session) {
-                std::lock_guard lock(mutex_);
-                sessions_[added_connection->GetID()] = owning_session;
-            });
+            session->SetConnectionAddedCallback(
+              [this, transport_id](const auto& added_connection, const auto& owning_session) {
+                  std::lock_guard lock(mutex_);
+                  transports_.at(transport_id).sessions[added_connection->GetID()] = owning_session;
+              });
             connection->SetDelegate(session);
 
             {
@@ -122,9 +106,13 @@ namespace quicr {
                     connection->SetDelegate(nullptr);
                     return;
                 }
-                transports_.try_emplace(reinterpret_cast<std::uintptr_t>(transport.get()), transport);
+
+                transports_.try_emplace(transport_id, TransportSessions{ .transport = transport, .sessions = {} });
+
                 created_session = session;
-                sessions_[connection->GetID()] = std::move(session);
+                transports_.at(transport_id).sessions[connection->GetID()] = std::move(session);
+
+                callbacks_->OnNewSession(created_session);
                 cv.notify_all();
             }
         };
@@ -137,7 +125,7 @@ namespace quicr {
             lock.unlock();
             transport->Shutdown();
             lock.lock();
-            transports_.erase(reinterpret_cast<std::uintptr_t>(transport.get()));
+            transports_.erase(transport_id);
             return {};
         }
 
@@ -146,8 +134,10 @@ namespace quicr {
         return created_session;
     }
 
-    void SessionManager::AddTransport(const ServerConfig& config, std::shared_ptr<Session::ServerCallbacks> callbacks)
+    void SessionManager::AddListener(const ServerConfig& config, std::shared_ptr<Session::ServerCallbacks> callbacks)
     {
+        ShutdownRetiredTransports();
+
         TransportRemote server;
         server.host_or_ip = config.server_bind_ip;
         server.port = config.server_port;
@@ -155,84 +145,105 @@ namespace quicr {
 
         auto clock = clock_ ? clock_ : Clock::Create(config.tick_service_sleep_delay_us);
         auto transport = Transport::MakeServerTransport(server, config.transport_config, clock, logger_);
+        const auto transport_id = reinterpret_cast<std::uintptr_t>(transport.get());
 
         transport->OnNewConnection =
           [=, this, wtransport = std::weak_ptr(transport), callbacks = std::move(callbacks), clock = std::move(clock)](
             const auto& connection) {
               auto transport = wtransport.lock();
               auto session = Session::Create(config, transport, connection, callbacks, clock, logger_);
-              session->SetConnectionAddedCallback([this](const auto& added_connection, const auto& owning_session) {
-                  std::lock_guard lock(mutex_);
-                  sessions_[added_connection->GetID()] = owning_session;
-              });
+              session->SetConnectionAddedCallback(
+                [this, transport_id](const auto& added_connection, const auto& owning_session) {
+                    std::lock_guard lock(mutex_);
+                    transports_.at(transport_id).sessions[added_connection->GetID()] = owning_session;
+                });
               connection->SetDelegate(session);
 
               {
                   std::lock_guard<std::mutex> lock(mutex_);
-                  sessions_[connection->GetID()] = session;
+                  transports_.at(transport_id).sessions[connection->GetID()] = session;
               }
 
-              callbacks_->OnNewServerSession(session);
+              callbacks_->OnNewSession(session);
           };
 
-        transport->OnConnectionClosed = on_connection_closed_;
+        transport->OnConnectionClosed = [this, transport_id](const auto& connection) {
+            OnConnectionClosed(transport_id, connection, false);
+        };
 
-        std::shared_ptr<Transport> transport_ptr;
         {
             std::lock_guard<std::mutex> lock(mutex_);
-            auto [transport_it, _] =
-              transports_.try_emplace(reinterpret_cast<std::uintptr_t>(transport.get()), transport);
-            transport_ptr = transport_it->second;
+            transports_.try_emplace(transport_id, TransportSessions{ .transport = transport, .sessions = {} });
         }
 
         transport->Start();
     }
 
-    void SessionManager::AddHandler(const std::shared_ptr<Session>& session, std::shared_ptr<TrackHandler> handler)
+    std::vector<std::weak_ptr<Session>> SessionManager::GetSessions() const noexcept
     {
-        if (!session || !handler) {
-            throw std::invalid_argument("Session and handler cannot be null");
+        std::lock_guard<std::mutex> lock(mutex_);
+
+        std::set<std::weak_ptr<Session>, std::owner_less<std::weak_ptr<Session>>> sessions;
+        for (const auto& [_, transport_sessions] : transports_) {
+            for ([[maybe_unused]] const auto& [id, session] : transport_sessions.sessions) {
+                sessions.insert(session);
+            }
         }
 
-        if (auto h = std::dynamic_pointer_cast<PublishTrackHandler>(handler)) {
-            session->PublishTrack(std::move(h));
-        } else if (auto h = std::dynamic_pointer_cast<PublishNamespaceHandler>(handler)) {
-            session->PublishNamespace(std::move(h));
-        } else if (auto h = std::dynamic_pointer_cast<FetchTrackHandler>(handler)) {
-            session->FetchTrack(std::move(h));
-        } else if (auto h = std::dynamic_pointer_cast<SubscribeTrackHandler>(handler)) {
-            session->SubscribeTrack(std::move(h));
-        } else if (auto h = std::dynamic_pointer_cast<SubscribeNamespaceHandler>(handler)) {
-            session->SubscribeNamespace(std::move(h));
-        } else if (auto h = std::dynamic_pointer_cast<TrackStatusHandler>(handler)) {
-            session->RequestTrackStatus(std::move(h));
-        } else {
-            throw std::invalid_argument("Unknown track handler type");
+        return { sessions.begin(), sessions.end() };
+    }
+
+    void SessionManager::OnConnectionClosed(const std::uint64_t transport_id,
+                                            const std::shared_ptr<Connection>& connection,
+                                            const bool remove_empty_transport)
+    {
+        connection->SetDelegate(nullptr);
+
+        std::shared_ptr<Session> removed_session;
+        bool session_has_other_connections = false;
+        {
+            std::lock_guard<std::mutex> lock(mutex_);
+
+            auto transport_it = transports_.find(transport_id);
+            if (transport_it == transports_.end()) {
+                return;
+            }
+
+            auto& sessions = transport_it->second.sessions;
+            auto session_it = sessions.find(connection->GetID());
+            if (session_it == sessions.end()) {
+                QUICR_LOGGER_DEBUG(logger_,
+                                   "Received Close for connection that has no associated session (conn_id={})",
+                                   connection->GetID());
+                return;
+            }
+
+            removed_session = session_it->second;
+            sessions.erase(session_it);
+            session_has_other_connections =
+              std::ranges::any_of(sessions, [&](const auto& item) { return item.second == removed_session; });
+
+            if (remove_empty_transport && sessions.empty()) {
+                retired_transports_.push_back(std::move(transport_it->second.transport));
+                transports_.erase(transport_it);
+            }
+        }
+
+        if (!session_has_other_connections) {
+            callbacks_->OnSessionRemoved(removed_session);
         }
     }
 
-    void SessionManager::RemoveHandler(const std::shared_ptr<Session>& session,
-                                       const std::shared_ptr<TrackHandler>& handler)
+    void SessionManager::ShutdownRetiredTransports()
     {
-        if (!session || !handler) {
-            throw std::invalid_argument("Session and handler cannot be null");
+        std::vector<std::shared_ptr<Transport>> transports;
+        {
+            std::lock_guard lock(mutex_);
+            transports.swap(retired_transports_);
         }
 
-        if (auto h = std::dynamic_pointer_cast<PublishTrackHandler>(handler)) {
-            session->UnpublishTrack(h);
-        } else if (auto h = std::dynamic_pointer_cast<PublishNamespaceHandler>(handler)) {
-            session->PublishNamespaceDone(h);
-        } else if (auto h = std::dynamic_pointer_cast<FetchTrackHandler>(handler)) {
-            session->CancelFetchTrack(h);
-        } else if (auto h = std::dynamic_pointer_cast<SubscribeTrackHandler>(handler)) {
-            session->UnsubscribeTrack(h);
-        } else if (auto h = std::dynamic_pointer_cast<SubscribeNamespaceHandler>(handler)) {
-            session->UnsubscribeNamespace(h);
-        } else if (auto h = std::dynamic_pointer_cast<TrackStatusHandler>(handler)) {
-            session->CancelTrackStatus(h);
-        } else {
-            throw std::invalid_argument("Unknown track handler type");
+        for (const auto& transport : transports) {
+            transport->Shutdown();
         }
     }
-
 }

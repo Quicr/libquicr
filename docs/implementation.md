@@ -60,7 +60,7 @@ flowchart TD
 - it exposes accepted/removed sessions through `SessionManager::Callbacks`;
 - its destructor shuts down all managed transports.
 
-Client `AddTransport()` returns a weak session reference because the manager
+Client `Connect()` returns a weak session reference because the manager
 retains the strong reference.
 
 ### Transport and Connection
@@ -162,7 +162,7 @@ sequenceDiagram
     participant Session as Session
     participant Peer as Peer
 
-    App->>Manager: AddTransport(config callbacks)
+    App->>Manager: Connect(config callbacks)
     Manager->>Transport: create and start
     Transport->>Session: connection ready
     Session->>Peer: SETUP
@@ -182,7 +182,7 @@ sequenceDiagram
    handler status transitions or peer-visible completion matter.
 
 Transport connection creation and MOQT readiness are distinct. A client can
-receive a session from `AddTransport()` while SETUP is still pending.
+receive a session from `Connect()` while SETUP is still pending.
 
 ## Control and request streams
 

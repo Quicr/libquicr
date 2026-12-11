@@ -1660,7 +1660,7 @@ main(int argc, char* argv[])
         quicr::SessionManager session_mgr(qclient_vars::tick_service, qclient_vars::logger);
 
         auto client = MyClient::Create();
-        auto w_session = session_mgr.AddTransport(config, client);
+        auto w_session = session_mgr.Connect(config, client);
 
         auto session = w_session.lock();
         if (!session) {

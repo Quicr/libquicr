@@ -369,7 +369,7 @@ try {
     config.transport_config.tls_key_filename = "";
 
     quicr::SessionManager session_mgr(logger);
-    auto weak_session = session_mgr.AddTransport(config, CaptureClientCallbacks::Create());
+    auto weak_session = session_mgr.Connect(config, CaptureClientCallbacks::Create());
 
     auto session = weak_session.lock();
     if (!session) {
@@ -417,7 +417,11 @@ try {
         handler = RecordingTrackHandler::Create(track_name, 127, data_dir);
     }
 
-    session_mgr.AddHandler(session, handler);
+    if (replay) {
+        session->PublishTrack(std::static_pointer_cast<quicr::PublishTrackHandler>(handler));
+    } else {
+        session->SubscribeTrack(std::static_pointer_cast<quicr::SubscribeTrackHandler>(handler));
+    }
 
     std::signal(SIGINT, HandleSignal);
 

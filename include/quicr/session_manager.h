@@ -7,10 +7,10 @@
 #include "quicr/session.h"
 
 #include <cstdint>
-#include <functional>
 #include <map>
 #include <memory>
 #include <mutex>
+#include <vector>
 
 namespace quicr {
 
@@ -32,50 +32,65 @@ namespace quicr {
          * @brief Notifications for sessions owned by a manager.
          *
          * @details Invoked on the corresponding transport's notification thread. Implementations must return
-         *      promptly. `OnSessionRemoved` is called while the manager serializes its session state and must not
-         *      re-enter the same manager.
+         *      promptly. Callbacks must not re-enter the same manager unless a specific operation permits it.
          */
         struct Callbacks
         {
-            /// @brief Destroy the callback interface.
+            /**
+             *  @brief Destroy the callback interface.
+             */
             virtual ~Callbacks() = default;
 
-            /// @brief Notify that a server accepted and created a session.
-            /// @param new_session Session retained by the manager for the lifetime of its connection.
-            virtual void OnNewServerSession(const std::shared_ptr<Session>& new_session);
+            /**
+             * @brief Notify that a new session was created.
+             * @param new_session Session retained by the manager for the lifetime of its connection.
+             */
+            virtual void OnNewSession(const std::shared_ptr<Session>& new_session);
 
-            /// @brief Notify immediately before a closed session is removed from the manager.
-            /// @param session Session being removed; the callback may retain it if needed.
+            /**
+             * @brief Notify immediately before a closed session is removed from the manager.
+             * @param session Session being removed; the callback may retain it if needed.
+             */
             virtual void OnSessionRemoved(const std::shared_ptr<Session>& session);
         };
 
       public:
-        /// @brief Construct with default callbacks and an internally created tick service per transport.
-        /// @param logger Optional logger shared by created transports and sessions.
+        /**
+         * @brief Construct with default callbacks and an internally created tick service per transport.
+         * @param logger Optional logger shared by created transports and sessions.
+         */
         SessionManager(std::shared_ptr<Logger> logger = nullptr);
 
-        /// @brief Construct with callbacks and an internally created tick service per transport.
-        /// @param callbacks Callback receiver.
-        /// @param logger Optional logger shared by created transports and sessions.
-        /// @pre @p callbacks must not be null.
+        /**
+         * @brief Construct with callbacks and an internally created tick service per transport.
+         * @param callbacks Callback receiver.
+         * @param logger Optional logger shared by created transports and sessions.
+         * @pre @p callbacks must not be null.
+         */
         SessionManager(std::shared_ptr<Callbacks> callbacks, std::shared_ptr<Logger> logger = nullptr);
 
-        /// @brief Construct with default callbacks and a shared tick service.
-        /// @param clock Clock service shared by created transports; null selects an internal clock service per
-        /// transport.
-        /// @param logger Optional logger shared by created transports and sessions.
+        /**
+         * @brief Construct with default callbacks and a shared tick service.
+         * @param clock Clock service shared by created transports; null selects an internal clock service per
+         * transport.
+         * @param logger Optional logger shared by created transports and sessions.
+         */
         SessionManager(std::shared_ptr<Clock> clock, std::shared_ptr<Logger> logger = nullptr);
 
-        /// @brief Construct with callbacks and a shared tick service.
-        /// @param callbacks Callback receiver.
-        /// @param clock Service shared by created transports; null selects an internal service per transport.
-        /// @param logger Optional logger shared by created transports and sessions.
-        /// @pre @p callbacks must not be null.
+        /**
+         * @brief Construct with callbacks and a shared tick service.
+         * @param callbacks Callback receiver.
+         * @param clock Service shared by created transports; null selects an internal service per transport.
+         * @param logger Optional logger shared by created transports and sessions.
+         * @pre @p callbacks must not be null.
+         */
         SessionManager(std::shared_ptr<Callbacks> callbacks,
                        std::shared_ptr<Clock> clock,
                        std::shared_ptr<Logger> logger = nullptr);
 
-        /// @brief Shut down all transports owned by the manager.
+        /**
+         * @brief Shut down all transports owned by the manager.
+         */
         ~SessionManager();
 
         /**
@@ -86,33 +101,30 @@ namespace quicr {
          * @return Weak reference to the manager-owned session, or an empty reference if the URI is invalid,
          *      transport startup fails, or no session appears before the configured idle timeout.
          */
-        std::weak_ptr<Session> AddTransport(const ClientConfig& config,
-                                            std::shared_ptr<Session::ClientCallbacks> callbacks = nullptr);
+        std::weak_ptr<Session> Connect(const ClientConfig& config,
+                                       std::shared_ptr<Session::ClientCallbacks> callbacks = nullptr);
 
         /**
          * @brief Create and start a server transport.
          * @param config Server and transport configuration.
          * @param callbacks Callbacks shared by sessions accepted by this transport; null uses no session callbacks.
          *
-         * @note Accepted sessions are reported asynchronously through `Callbacks::OnNewServerSession`.
+         * @note Accepted sessions are reported asynchronously through `Callbacks::OnNewSession`.
          */
-        void AddTransport(const ServerConfig& config, std::shared_ptr<Session::ServerCallbacks> callbacks = nullptr);
+        void AddListener(const ServerConfig& config, std::shared_ptr<Session::ServerCallbacks> callbacks = nullptr);
 
         /**
-         * @brief Register a concrete track or namespace handler with a session.
-         * @param session Target session; the manager does not take additional ownership.
-         * @param handler Handler whose dynamic type selects the session operation.
-         * @throws std::invalid_argument if @p session is null or @p handler has an unsupported dynamic type.
+         * @brief Returns a list of weak pointers to the currently stored sessions.
+         *
+         * @return A vector of weak pointers to the stored sessions.
          */
-        void AddHandler(const std::shared_ptr<Session>& session, std::shared_ptr<TrackHandler> handler);
+        std::vector<std::weak_ptr<Session>> GetSessions() const noexcept;
 
-        /**
-         * @brief Remove a concrete track or namespace handler from a session.
-         * @param session Target session.
-         * @param handler Previously registered handler whose dynamic type selects the removal operation.
-         * @throws std::invalid_argument if @p session is null or @p handler has an unsupported dynamic type.
-         */
-        void RemoveHandler(const std::shared_ptr<Session>& session, const std::shared_ptr<TrackHandler>& handler);
+      private:
+        void OnConnectionClosed(std::uint64_t transport_id,
+                                const std::shared_ptr<Connection>& connection,
+                                bool remove_empty_transport);
+        void ShutdownRetiredTransports();
 
       private:
         std::shared_ptr<Callbacks> callbacks_;
@@ -121,13 +133,17 @@ namespace quicr {
 
         std::shared_ptr<Logger> logger_;
 
-        std::mutex mutex_;
+        mutable std::mutex mutex_;
 
-        std::map<std::uint64_t, std::shared_ptr<Transport>> transports_;
+        struct TransportSessions
+        {
+            std::shared_ptr<Transport> transport;
+            std::map<std::uint64_t, std::shared_ptr<Session>> sessions;
+        };
 
-        std::map<std::uint64_t, std::shared_ptr<Session>> sessions_;
+        std::map<std::uint64_t, TransportSessions> transports_;
 
-        std::function<void(const std::shared_ptr<Connection>&)> on_connection_closed_;
+        std::vector<std::shared_ptr<Transport>> retired_transports_;
     };
 
 }
