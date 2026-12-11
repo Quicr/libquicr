@@ -1,6 +1,5 @@
 var NAVTREEINDEX2 =
 {
-"classquicr_1_1PublishNamespaceHandler.html#ab41dd31c7a2dca471faf1ea7d1ddeb03":[2,0,0,29,7],
 "classquicr_1_1PublishNamespaceHandler.html#adc0df19f35cb44d4ff9ac4e1b82e3722":[2,0,0,29,1],
 "classquicr_1_1PublishNamespaceHandler.html#afbdd63a566878ce30072e785ca7e7740":[2,0,0,29,16],
 "classquicr_1_1PublishTrackHandler.html":[2,0,0,30],
@@ -249,5 +248,6 @@ var NAVTREEINDEX2 =
 "classquicr_1_1SubscribeNamespaceHandler.html#ac63db42633eca6103ea8e6db79d3659b":[2,0,0,31,2],
 "classquicr_1_1SubscribeNamespaceHandler.html#ae1920db732b4f5af0edeff7cbff464cd":[2,0,0,31,4],
 "classquicr_1_1SubscribeNamespaceHandler.html#ae9f1d11445152afe40365ab99274a825":[2,0,0,31,3],
-"classquicr_1_1SubscribeNamespaceHandler.html#afbdd63a566878ce30072e785ca7e7740":[2,0,0,31,24]
+"classquicr_1_1SubscribeNamespaceHandler.html#afbdd63a566878ce30072e785ca7e7740":[2,0,0,31,24],
+"classquicr_1_1SubscribeTrackHandler.html":[2,0,0,32]
 };
