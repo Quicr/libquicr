@@ -73,6 +73,8 @@ namespace quicr {
 
     bool SubscribeTrackHandler::Pause()
     {
+        std::lock_guard _(binding_operation_mutex_);
+
         auto session = GetSession().lock();
         if (!session) {
             throw std::runtime_error("Handlers must be registered to a session to perform track actions");
@@ -93,6 +95,8 @@ namespace quicr {
 
     bool SubscribeTrackHandler::Resume()
     {
+        std::lock_guard _(binding_operation_mutex_);
+
         auto session = GetSession().lock();
         if (!session) {
             throw std::runtime_error("Handlers must be registered to a session to perform track actions");
@@ -117,6 +121,8 @@ namespace quicr {
 
     bool SubscribeTrackHandler::RequestNewGroup(uint64_t group_id)
     {
+        std::lock_guard _(binding_operation_mutex_);
+
         auto session = GetSession().lock();
         if (!session) {
             throw std::runtime_error("Handlers must be registered to a session to perform track actions");
