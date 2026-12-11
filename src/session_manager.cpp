@@ -185,7 +185,7 @@ namespace quicr {
 
         std::set<std::weak_ptr<Session>, std::owner_less<std::weak_ptr<Session>>> sessions;
         for (const auto& [_, transport_sessions] : transports_) {
-            for (const auto& [__, session] : transport_sessions.sessions) {
+            for ([[maybe_unused]] const auto& [id, session] : transport_sessions.sessions) {
                 sessions.insert(session);
             }
         }
