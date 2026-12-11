@@ -4665,7 +4665,7 @@ TEST_CASE("Integration - Deferred TRACK_STATUS response")
     auto [subscriber, _] = MakeTestClient(session_mgr);
     const auto handler =
       TrackStatusHandler::Create({ TrackNamespace(std::vector<std::string>{ "track", "status" }), { 1 } });
-    session_mgr.AddHandler(subscriber, handler);
+    subscriber->RequestTrackStatus(handler);
 
     REQUIRE(WaitFor([&] { return server->HasDeferredTrackStatusReply(); }));
     REQUIRE(WaitFor([&] { return !server->GetClosedStreamIds().empty(); }));
