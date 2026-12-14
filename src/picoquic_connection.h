@@ -16,9 +16,11 @@
 #include <timeq/time_queue.h>
 
 #include <atomic>
+#include <limits>
 #include <map>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -42,7 +44,8 @@ namespace quicr {
         PicoQuicStream(std::uint64_t stream_id,
                        const std::shared_ptr<Connection>& connection,
                        std::unique_ptr<timeq::time_queue<ConnData>> tx_queue,
-                       std::shared_ptr<QuicStreamTxMetrics> tx_metrics);
+                       std::shared_ptr<QuicStreamTxMetrics> tx_metrics,
+                       std::optional<std::uint8_t> priority = std::nullopt);
 
         ~PicoQuicStream() = default;
 
@@ -111,6 +114,9 @@ namespace quicr {
         // The last ticks when TX callback was run
         uint64_t last_tx_tick{ 0 };
 
+        // Priority used to open the stream.
+        std::optional<std::uint8_t> pending_open_priority;
+
         /// WebTransport stream context (only used in WebTransport mode)
         h3zero_stream_ctx_t* wt_stream_ctx{ nullptr };
 
@@ -140,10 +146,15 @@ namespace quicr {
     class PicoQuicConnection : public Connection
     {
       public:
-        PicoQuicConnection(picoquic_cnx_t* cnx, Protocol api = Protocol::kNativeQuic)
+        PicoQuicConnection(picoquic_cnx_t* cnx,
+                           Protocol api,
+                           std::uint64_t next_bidir_stream_id,
+                           std::optional<std::uint64_t> next_unidir_stream_id)
           : Connection(reinterpret_cast<std::uint64_t>(cnx), api)
           , pq_cnx(cnx)
           , dgram_rx_data(std::make_shared<SafeQueue<std::shared_ptr<const Bytes>>>())
+          , next_bidir_stream_id_(next_bidir_stream_id)
+          , next_unidir_stream_id_(next_unidir_stream_id.value_or(kUninitialisedStreamId))
         {
         }
 
@@ -175,10 +186,12 @@ namespace quicr {
          * @param stream_id   QUIC stream ID
          * @param tx_queue    Transmit queue, or nullptr for a receive-only stream
          * @param tx_metrics  Transmit metrics the stream records into, if any.
+         * @param priority    Priority to open the stream in picoquic with.
          */
         std::shared_ptr<PicoQuicStream> AddStream(std::uint64_t stream_id,
                                                   std::unique_ptr<timeq::time_queue<ConnData>> tx_queue,
-                                                  std::shared_ptr<QuicStreamTxMetrics> tx_metrics = nullptr);
+                                                  std::shared_ptr<QuicStreamTxMetrics> tx_metrics = nullptr,
+                                                  std::optional<std::uint8_t> priority = std::nullopt);
 
         /**
          * @returns Handle to the existing stream, creating one if absent.
@@ -196,14 +209,31 @@ namespace quicr {
         /// @returns Snapshot of all streams, safe to iterate without holding the lock.
         std::vector<std::shared_ptr<PicoQuicStream>> GetStreams() const;
 
+        /**
+         * @brief Close and return all streams.
+         * @returns All opened and now closed streams.
+         */
+        std::vector<std::shared_ptr<PicoQuicStream>> CloseStreams();
+
+        /**
+         * @brief Seed the WebTransport client's unidirectional stream IDs after HTTP/3 setup.
+         * @details picoquic thread only.
+         */
+        void InitialiseUnidirStreamId(std::uint64_t next_stream_id) noexcept;
+
+        /**
+         * @brief Move to the next available stream ID.
+         * @param bidir True for bidirectional streams, false for unidir.
+         * @return New stream ID to use.
+         * @throws std::logic_error if HTTP/3 still owns the unidirectional stream ID space.
+         */
+        std::uint64_t NextStreamId(bool bidir);
+
         ///@}
 
       public:
         /// Picoquic connection/path context
         picoquic_cnx_t* pq_cnx = nullptr;
-
-        /// last stream Id
-        std::uint64_t last_stream_id{ 0 };
 
         /// Picoquic shard ID.
         std::size_t shard_idx{ 0 };
@@ -267,10 +297,21 @@ namespace quicr {
         QuicConnectionMetrics metrics;
 
       private:
+        static constexpr auto kUninitialisedStreamId = std::numeric_limits<std::uint64_t>::max();
+
         /// Every stream on this connection, sending and receiving, keyed by stream ID
         std::map<std::uint64_t, std::shared_ptr<PicoQuicStream>> streams_;
 
         /// Guards streams_
         mutable std::mutex stream_mutex_;
+
+        /// True once the connection has closed its streams
+        bool streams_closed_ QUICR_GUARDED_BY(stream_mutex_){ false };
+
+        /// ID for the next bidirectional stream
+        std::atomic<std::uint64_t> next_bidir_stream_id_;
+
+        /// ID for the next unidirectional stream
+        std::atomic<std::uint64_t> next_unidir_stream_id_;
     };
 }
