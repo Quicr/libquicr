@@ -37,6 +37,13 @@ namespace quicr {
     namespace {
         void AssertMutexHeld(const std::mutex& mutex) QUICR_ASSERT_CAPABILITY(mutex) {}
 
+        void RequireRequestReady(const Connection& connection)
+        {
+            if (!connection.CanSendRequests()) {
+                throw std::logic_error("Cannot create a request before local SETUP or on a closing connection");
+            }
+        }
+
         /**
          * @brief Try to decode a uintvar from the front of a span, advancing past it on success.
          *
@@ -994,10 +1001,7 @@ namespace quicr {
         std::shared_ptr<Request> request;
         {
             std::lock_guard _(state_mutex_);
-            const auto status = connection->GetStatus();
-            if (status != Connection::Status::kReady && status != Connection::Status::kConnecting) {
-                throw std::logic_error("Cannot create a request on a closing connection");
-            }
+            RequireRequestReady(*connection);
 
             handler->RegisterSession(GetSharedPtr());
 
@@ -1177,10 +1181,7 @@ namespace quicr {
         std::shared_ptr<Request> request;
         {
             std::lock_guard _(state_mutex_);
-            const auto status = connection->GetStatus();
-            if (status != Connection::Status::kReady && status != Connection::Status::kConnecting) {
-                throw std::logic_error("Cannot create a request on a closing connection");
-            }
+            RequireRequestReady(*connection);
 
             handler->RegisterSession(GetSharedPtr());
             handler->SetStatus(TrackStatusHandler::Status::kPendingResponse);
@@ -1257,6 +1258,8 @@ namespace quicr {
           logger_, "Subscribe track conn_id: {} track_alias: {}", connection->GetID(), th.track_fullname_hash);
 
         std::lock_guard<std::mutex> _(state_mutex_);
+
+        RequireRequestReady(*connection);
 
         track_handler->RegisterSession(GetSharedPtr());
 
@@ -1701,10 +1704,7 @@ namespace quicr {
                           tfn.NameStr());
 
         std::lock_guard lock(state_mutex_);
-        const auto status = connection->GetStatus();
-        if (status != Connection::Status::kReady && status != Connection::Status::kConnecting) {
-            throw std::logic_error("Cannot create a request on a closing connection");
-        }
+        RequireRequestReady(*connection);
 
         track_handler->RegisterSession(GetSharedPtr());
 
@@ -1760,6 +1760,8 @@ namespace quicr {
         if (!ns_handler) {
             throw std::invalid_argument("Handler cannot be null");
         }
+
+        RequireRequestReady(*connection);
 
         ns_handler->RegisterSession(GetSharedPtr());
 
@@ -1831,10 +1833,7 @@ namespace quicr {
         QUICR_LOGGER_INFO(logger_, "Fetch track conn_id: {} hash: {}", connection->GetID(), th.track_fullname_hash);
 
         std::lock_guard lock(state_mutex_);
-        const auto status = connection->GetStatus();
-        if (status != Connection::Status::kReady && status != Connection::Status::kConnecting) {
-            throw std::logic_error("Cannot create a request on a closing connection");
-        }
+        RequireRequestReady(*connection);
 
         track_handler->RegisterSession(GetSharedPtr());
         track_handler->SetTrackAlias(th.track_fullname_hash);
