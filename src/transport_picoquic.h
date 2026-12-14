@@ -277,8 +277,6 @@ namespace quicr {
         /**
          * @brief Create stream a new stream
          *
-         * @details Create a new stream. Will block up to 100ms max to create the stream
-         *
          * @note Thread-safe
          *
          * @param connection        Connection to create the stream on
@@ -286,7 +284,6 @@ namespace quicr {
          * @param tx_metrics        Transmit metrics the stream records into
          *
          * @return Handle to the created stream
-         * @throws PicoQuicException if unable to create stram
          */
         std::shared_ptr<Stream> CreateDataStream(const std::shared_ptr<Connection>& connection,
                                                  uint8_t priority,
@@ -423,23 +420,30 @@ namespace quicr {
         int SendWebTransportCloseSession(picoquic_cnx_t* cnx, uint32_t error_code, const char* error_msg);
 
         /**
-         * @brief Create a stream on the picoquic thread and wait for it.
+         * @brief Create a stream.
+         * @details This stream will be opened in picoquic on first activation.
          *
          * @param bidir       Whether to open a bidirectional stream.
          * @param priority    Mapped picoquic priority; 0 for control/requests.
          * @param tx_metrics  Transmit metrics the stream records into, or nullptr for none.
-         *
-         * @throws PicoQuicException if the stream could not be created in time.
          */
-        std::shared_ptr<PicoQuicStream> CreateStreamOnPqThread(const std::shared_ptr<Connection>& connection,
-                                                               bool bidir,
-                                                               uint8_t priority,
-                                                               std::shared_ptr<QuicStreamTxMetrics> tx_metrics);
-
         std::shared_ptr<PicoQuicStream> CreateStreamInternal(const std::shared_ptr<Connection>& connection,
                                                              bool bidir,
                                                              uint8_t priority,
                                                              std::shared_ptr<QuicStreamTxMetrics> tx_metrics);
+
+        /**
+         * @brief Open a created stream in picoquic.
+         * @details Call on picoquic thread only, before the stream is used.
+         * @returns True if the stream was opened.
+         */
+        bool OpenStreamInPicoquic(const std::shared_ptr<PicoQuicConnection>& connection,
+                                  const std::shared_ptr<PicoQuicStream>& stream);
+
+        // Public PQ WT API doesn't let us provide a stream ID, although it's possible.
+        // This is a shim to apply that. Will try and add support upstream.
+        h3zero_stream_ctx_t* OpenWebTransportStream(const std::shared_ptr<PicoQuicConnection>& connection,
+                                                    std::uint64_t stream_id);
 
         /**
          * @brief App initiated Close stream

@@ -28,7 +28,9 @@
 #include <future>
 #include <iostream>
 #include <limits>
+#include <map>
 #include <mutex>
+#include <numeric>
 #include <string>
 #include <thread>
 #include <vector>
@@ -945,7 +947,9 @@ TEST_CASE("Integration - Server SETUP can arrive before client transport ready")
     using ClientSession = std::pair<std::shared_ptr<Session>, std::shared_ptr<SetupBeforeReadyDelegate>>;
     std::promise<ClientSession> session_created;
     auto session_future = session_created.get_future();
+    std::shared_ptr<Stream> early_request;
     transport->OnNewConnection = [&, transport](const std::shared_ptr<Connection>& connection) {
+        early_request = transport->CreateRequestStream(connection);
         auto session = Session::Create(config, transport, connection, callbacks, tick_service);
         auto ordered_delegate = std::make_shared<SetupBeforeReadyDelegate>(session);
         connection->SetDelegate(ordered_delegate);
@@ -961,6 +965,11 @@ TEST_CASE("Integration - Server SETUP can arrive before client transport ready")
     REQUIRE(setup_received.wait_for(kDefaultTimeout) == std::future_status::ready);
     CHECK_EQ(callbacks->GetStatusAtServerSetup(), Session::Status::kConnecting);
     REQUIRE(WaitFor([&session]() { return session->GetStatus() == Session::Status::kReady; }));
+
+    REQUIRE(early_request != nullptr);
+    CHECK_EQ(early_request->GetStreamId(), 4);
+    const auto next_request = transport->CreateRequestStream(session->GetDefaultConnection());
+    CHECK_EQ(next_request->GetStreamId(), 8);
 
     session->Disconnect();
     CHECK_EQ(session->GetStatus(), Session::Status::kNotConnected);

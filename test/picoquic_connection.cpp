@@ -10,13 +10,16 @@
 #include <timeq/tick_service.h>
 #include <timeq/time_queue.h>
 
+#include <stdexcept>
+
 using namespace quicr;
 
 namespace {
     /// The connection only stores the picoquic pointer, so a stand-in address is enough for these tests.
     std::shared_ptr<PicoQuicConnection> MakeConnection()
     {
-        return std::make_shared<PicoQuicConnection>(reinterpret_cast<picoquic_cnx_t*>(0x5000));
+        return std::make_shared<PicoQuicConnection>(
+          reinterpret_cast<picoquic_cnx_t*>(0x5000), Connection::Protocol::kNativeQuic, 0, 2);
     }
 
     class TestTickService : public timeq::tick_service
@@ -29,6 +32,22 @@ namespace {
     {
         return std::make_unique<timeq::time_queue<ConnData>>(1000, 1, std::make_shared<TestTickService>());
     }
+}
+
+TEST_CASE("WebTransport client stream IDs continue across HTTP/3 setup")
+{
+    const auto connection = std::make_shared<PicoQuicConnection>(
+      reinterpret_cast<picoquic_cnx_t*>(0x5000), Connection::Protocol::kWebTransport, 4, std::nullopt);
+
+    CHECK_EQ(connection->NextStreamId(true), 4);
+    CHECK_THROWS_AS(connection->NextStreamId(false), std::logic_error);
+
+    connection->InitialiseUnidirStreamId(14);
+    CHECK_EQ(connection->NextStreamId(true), 8);
+    CHECK_EQ(connection->NextStreamId(false), 14);
+
+    connection->InitialiseUnidirStreamId(14);
+    CHECK_EQ(connection->NextStreamId(false), 18);
 }
 
 TEST_CASE("Removing a stream closes the handle its holders already have")
@@ -171,7 +190,7 @@ TEST_CASE("Transport rejects a stream from another connection")
 {
     PicoQuicTransport transport({ .host_or_ip = "127.0.0.1", .port = 4443 }, {}, false, Clock::Create(), nullptr);
     const auto first = MakeConnection();
-    const auto second = std::make_shared<PicoQuicConnection>(reinterpret_cast<picoquic_cnx_t*>(0x5000));
+    const auto second = MakeConnection();
     const auto stream = first->AddStream(0, MakeTxQueue());
 
     REQUIRE(first->GetID() == second->GetID());

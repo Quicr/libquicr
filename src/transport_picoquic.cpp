@@ -32,6 +32,7 @@
 #include <timeq/time_queue.h>
 #include <tls_api.h>
 
+#include <array>
 #include <cassert>
 #include <chrono>
 #include <condition_variable>
@@ -693,18 +694,21 @@ try {
             }
             break;
 
-        case picohttp_callback_connect_accepted:
+        case picohttp_callback_connect_accepted: {
             QUICR_LOGGER_TRACE(transport->logger,
                                "DefaultWT: {} for connection {}, h3 stream {}",
                                WtEventToString(wt_event),
                                conn_id,
                                stream_ctx->stream_id);
 
-            transport->SetStatus(TransportStatus::kReady);
-            if (auto connection = transport->GetConnection(conn_id)) {
-                transport->OnConnectionStatus(connection, TransportStatus::kReady);
+            const auto connection = transport->GetConnection(conn_id);
+            if (connection) {
+                connection->InitialiseUnidirStreamId(picoquic_get_next_local_stream_id(cnx, 1));
             }
+            transport->SetStatus(TransportStatus::kReady);
+            transport->OnConnectionStatus(connection, TransportStatus::kReady);
             break;
+        }
 
         case picohttp_callback_post_data:
         case picohttp_callback_post_fin: {
@@ -1649,7 +1653,7 @@ PicoQuicTransport::CloseInternal(const std::shared_ptr<Connection>& connection, 
      */
     ProcessMarkActive(*shards_.at(pq_conn->shard_idx));
 
-    const auto streams = pq_conn->GetStreams();
+    const auto streams = pq_conn->CloseStreams();
 
     /*
      * Only what the streams hold to send. A notification already on its way to the delegate reads
@@ -1697,8 +1701,6 @@ PicoQuicTransport::CloseInternal(const std::shared_ptr<Connection>& connection, 
         if (received && !stream->rx_closed) {
             picoquic_reset_stream(pq_conn->pq_cnx, stream_id, 0);
         }
-
-        stream->MarkClosed();
     }
 
     // Only one datagram context is per connection, if it's deleted, then the connection is to be terminated
@@ -1793,8 +1795,14 @@ PicoQuicTransport::CreateConnection(picoquic_cnx_t* pq_cnx, Connection::Protocol
         }
     }
 
-    auto [conn_it, is_new] = connections_.try_emplace(reinterpret_cast<std::uint64_t>(pq_cnx),
-                                                      std::make_shared<PicoQuicConnection>(pq_cnx, protocol));
+    // The WebTransport client has already reserved CONNECT, but HTTP/3 still needs its unidirectional streams.
+    const auto next_unidir_stream_id = !is_server_mode && protocol == Connection::Protocol::kWebTransport
+                                         ? std::nullopt
+                                         : std::optional{ picoquic_get_next_local_stream_id(pq_cnx, 1) };
+    auto [conn_it, is_new] = connections_.try_emplace(
+      reinterpret_cast<std::uint64_t>(pq_cnx),
+      std::make_shared<PicoQuicConnection>(
+        pq_cnx, protocol, picoquic_get_next_local_stream_id(pq_cnx, 0), next_unidir_stream_id));
     const auto& connection = conn_it->second;
 
     const auto* cnx_quic_ctx = picoquic_get_quic_ctx(pq_cnx);
@@ -2870,7 +2878,7 @@ PicoQuicTransport::CreateDataStream(const std::shared_ptr<Connection>& connectio
                                     uint8_t priority,
                                     std::shared_ptr<QuicStreamTxMetrics> tx_metrics)
 {
-    const auto stream = CreateStreamOnPqThread(
+    const auto stream = CreateStreamInternal(
       connection, false /* unidirectional */, ToPicoquicDataPriority(priority), std::move(tx_metrics));
 
     QUICR_LOGGER_DEBUG(
@@ -2882,7 +2890,7 @@ PicoQuicTransport::CreateDataStream(const std::shared_ptr<Connection>& connectio
 std::shared_ptr<Stream>
 PicoQuicTransport::CreateControlStream(const std::shared_ptr<Connection>& connection)
 {
-    const auto stream = CreateStreamOnPqThread(connection, false /* unidirectional */, 0, nullptr);
+    const auto stream = CreateStreamInternal(connection, false /* unidirectional */, 0, nullptr);
 
     QUICR_LOGGER_DEBUG(logger, "Created control stream_id: {}", stream->GetStreamId());
 
@@ -2892,50 +2900,11 @@ PicoQuicTransport::CreateControlStream(const std::shared_ptr<Connection>& connec
 std::shared_ptr<Stream>
 PicoQuicTransport::CreateRequestStream(const std::shared_ptr<Connection>& connection)
 {
-    const auto stream = CreateStreamOnPqThread(connection, true /* bidirectional */, 0, nullptr);
+    const auto stream = CreateStreamInternal(connection, true /* bidirectional */, 0, nullptr);
 
     QUICR_LOGGER_DEBUG(logger, "Created request stream_id: {}", stream->GetStreamId());
 
     return stream;
-}
-
-std::shared_ptr<PicoQuicStream>
-PicoQuicTransport::CreateStreamOnPqThread(const std::shared_ptr<Connection>& connection,
-                                          bool bidir,
-                                          uint8_t priority,
-                                          std::shared_ptr<QuicStreamTxMetrics> tx_metrics)
-{
-    struct SharedState
-    {
-        std::condition_variable cv;
-        std::mutex mtx;
-        std::shared_ptr<PicoQuicStream> stream;
-    };
-    auto state = std::make_shared<SharedState>();
-
-    auto pq_conn = std::static_pointer_cast<PicoQuicConnection>(connection);
-    if (!pq_conn) {
-        throw PicoQuicException("Connection type must be PicoQuicConnection");
-    }
-
-    RunPqFunction(pq_conn->shard_idx, [=, this]() {
-        {
-            std::lock_guard _(state->mtx);
-            state->stream = CreateStreamInternal(connection, bidir, priority, tx_metrics);
-        }
-        state->cv.notify_all();
-
-        return 0;
-    });
-
-    std::unique_lock lk(state->mtx);
-    state->cv.wait_for(lk, std::chrono::milliseconds(100), [&] { return state->stream != nullptr; });
-
-    if (state->stream == nullptr) {
-        throw PicoQuicException("Unable to create stream");
-    }
-
-    return state->stream;
 }
 
 std::shared_ptr<PicoQuicStream>
@@ -2945,61 +2914,94 @@ PicoQuicTransport::CreateStreamInternal(const std::shared_ptr<Connection>& conne
                                         std::shared_ptr<QuicStreamTxMetrics> tx_metrics)
 {
     const auto pq_conn = std::static_pointer_cast<PicoQuicConnection>(connection);
-
-    std::unique_lock lock(state_mutex_);
-
-    std::uint64_t stream_id = 0;
-    h3zero_stream_ctx_t* wt_stream_ctx = nullptr;
-
-    // Handle WebTransport and raw QUIC differently
-    if (pq_conn->GetProtocol() == Connection::Protocol::kWebTransport) {
-        // For WebTransport, create stream using picowt_create_local_stream
-        // Use per-connection WebTransport context instead of global wt_context_
-        if (!pq_conn->wt_h3_ctx || !pq_conn->wt_control_stream_ctx) {
-            QUICR_LOGGER_ERROR(
-              logger, "WebTransport context not initialized for connection {} stream creation", pq_conn->GetID());
-            throw PicoQuicException("WebTransport context not initialized for connection");
-        }
-
-        h3zero_stream_ctx_t* stream_ctx = picowt_create_local_stream(
-          pq_conn->pq_cnx, bidir ? 1 : 0, pq_conn->wt_h3_ctx, pq_conn->wt_control_stream_ctx->stream_id);
-
-        if (!stream_ctx) {
-            QUICR_LOGGER_ERROR(logger, "Failed to create WebTransport stream");
-            throw PicoQuicException("Failed to create WebTransport stream");
-        }
-
-        stream_id = stream_ctx->stream_id;
-        wt_stream_ctx = stream_ctx;
-        pq_conn->last_stream_id = stream_ctx->stream_id;
-
-        // Set callback and context for the stream
-        stream_ctx->path_callback = DefaultWebTransportCallback;
-        stream_ctx->path_callback_ctx = this;
-    } else {
-        // For raw QUIC, use the traditional approach
-        pq_conn->last_stream_id = picoquic_get_next_local_stream_id(pq_conn->pq_cnx, !bidir);
-        stream_id = pq_conn->last_stream_id;
-
-        QUICR_LOGGER_DEBUG(
-          logger, "conn_id: {} create new stream with stream_id: {}", connection->GetID(), pq_conn->last_stream_id);
+    if (!pq_conn) {
+        throw PicoQuicException("Connection type must be PicoQuicConnection");
     }
 
-    const auto stream = pq_conn->AddStream(stream_id, MakeStreamTxQueue(), std::move(tx_metrics));
-    stream->wt_stream_ctx = wt_stream_ctx;
+    return pq_conn->AddStream(pq_conn->NextStreamId(bidir), MakeStreamTxQueue(), std::move(tx_metrics), priority);
+}
 
-    if (pq_conn->GetProtocol() == Connection::Protocol::kWebTransport) {
-        pq_conn->wt_stream_to_stream[stream_id] = stream;
-    } else {
-        // Picoquic takes the app stream context as an opaque void*, so it gets a raw pointer. The
-        // connection owns the stream, and the transport unlinks this pointer before the stream is
-        // destroyed.
-        picoquic_set_app_stream_ctx(pq_conn->pq_cnx, stream_id, stream.get());
+bool
+PicoQuicTransport::OpenStreamInPicoquic(const std::shared_ptr<PicoQuicConnection>& connection,
+                                        const std::shared_ptr<PicoQuicStream>& stream)
+{
+    if (!stream->pending_open_priority.has_value()) {
+        return true;
     }
 
-    picoquic_set_stream_priority(pq_conn->pq_cnx, stream_id, priority);
+    const auto priority = *std::exchange(stream->pending_open_priority, std::nullopt);
+    const auto stream_id = stream->GetStreamId();
 
-    return stream;
+    int ret = 0;
+    if (connection->GetProtocol() == Connection::Protocol::kWebTransport) {
+        stream->wt_stream_ctx = OpenWebTransportStream(connection, stream_id);
+        if (stream->wt_stream_ctx != nullptr) {
+            connection->wt_stream_to_stream[stream_id] = stream;
+        } else {
+            ret = PICOQUIC_ERROR_UNEXPECTED_ERROR;
+        }
+    } else {
+        ret = picoquic_set_app_stream_ctx(connection->pq_cnx, stream_id, stream.get());
+    }
+
+    if (ret == 0) {
+        ret = picoquic_set_stream_priority(connection->pq_cnx, stream_id, priority);
+    }
+
+    if (ret != 0) {
+        QUICR_LOGGER_ERROR(logger,
+                           "Failed to open stream in picoquic (conn_id={}, stream_id={}, error={})",
+                           connection->GetID(),
+                           stream_id,
+                           ret);
+        OnStreamClosed(stream, StreamClosedFlag::kReset);
+        EraseStreamState(connection, stream_id);
+        return false;
+    }
+
+    QUICR_LOGGER_DEBUG(logger, "conn_id: {} opened stream_id: {}", connection->GetID(), stream_id);
+    return true;
+}
+
+// Public PQ WT API doesn't let us provide a stream ID, although it's possible.
+// This is a shim to apply that. Will try and add support upstream.
+h3zero_stream_ctx_t*
+PicoQuicTransport::OpenWebTransportStream(const std::shared_ptr<PicoQuicConnection>& connection,
+                                          const std::uint64_t stream_id)
+{
+    if (!connection->wt_h3_ctx || !connection->wt_control_stream_ctx) {
+        QUICR_LOGGER_ERROR(logger, "WebTransport context not initialized for connection {}", connection->GetID());
+        return nullptr;
+    }
+
+    const auto control_stream_id = connection->wt_control_stream_ctx->stream_id;
+    const std::uint64_t stream_type = (stream_id & 0x2) == 0
+                                        ? static_cast<std::uint64_t>(h3zero_frame_webtransport_stream)
+                                        : static_cast<std::uint64_t>(h3zero_stream_type_webtransport);
+
+    auto* const stream_ctx = h3zero_find_or_create_stream(connection->pq_cnx, stream_id, connection->wt_h3_ctx, 1, 1);
+    if (stream_ctx == nullptr) {
+        return nullptr;
+    }
+
+    stream_ctx->ps.stream_state.stream_type = stream_type;
+    stream_ctx->ps.stream_state.control_stream_id = control_stream_id;
+    stream_ctx->path_callback = DefaultWebTransportCallback;
+    stream_ctx->path_callback_ctx = this;
+
+    std::array<std::uint8_t, 16> header{};
+    const auto* const header_end = header.data() + header.size();
+    auto* end = picoquic_frames_varint_encode(header.data(), header_end, stream_type);
+    end = picoquic_frames_varint_encode(end, header_end, control_stream_id);
+
+    const auto header_length = static_cast<std::size_t>(end - header.data());
+    if (picoquic_add_to_stream_with_ctx(connection->pq_cnx, stream_id, header.data(), header_length, 0, stream_ctx) !=
+        0) {
+        h3zero_delete_stream(connection->pq_cnx, connection->wt_h3_ctx, stream_ctx);
+        return nullptr;
+    }
+
+    return stream_ctx;
 }
 
 void
@@ -3042,6 +3044,10 @@ PicoQuicTransport::CloseStream(const std::shared_ptr<PicoQuicStream>& stream, St
                            "Failed to close stream as it does not exist (conn_id={}, stream_id={})",
                            connection->GetID(),
                            stream_id);
+        return;
+    }
+
+    if (!OpenStreamInPicoquic(connection, stream)) {
         return;
     }
 
@@ -3209,6 +3215,10 @@ PicoQuicTransport::MarkStreamActive(const std::shared_ptr<PicoQuicConnection>& c
     // A closed stream is one the transport has committed to tearing down, so it will not clear any
     // pointer we hand picoquic here.
     if (stream == nullptr || !stream->IsOpen()) {
+        return;
+    }
+
+    if (!OpenStreamInPicoquic(connection, stream)) {
         return;
     }
 
