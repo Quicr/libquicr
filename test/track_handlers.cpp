@@ -528,29 +528,37 @@ TEST_CASE("New requests require a ready transport and local SETUP")
     CHECK_EQ(transport->enqueue_count, 0);
 }
 
-TEST_CASE("Requests can be sent while peer SETUP is pending")
+TEST_CASE("Requests can be sent from the pending peer SETUP callback")
 {
     using namespace quicr;
+
+    class PendingSetupCallbacks final : public Session::ClientCallbacks
+    {
+      public:
+        void StatusChanged(const std::shared_ptr<Session>& session, Session::Status status) override
+        {
+            if (status != Session::Status::kPendingPeerSetup) {
+                return;
+            }
+
+            CHECK_FALSE(session->GetDefaultConnection()->IsSetupComplete());
+            CHECK_NOTHROW(session->SubscribeTrack(TestSubscribeTrackHandler::Create()));
+            CHECK_NOTHROW(session->SubscribeNamespace(
+              SubscribeNamespaceHandler::Create({}, SubscribeNamespaceHandler::Mode::kNamespaces)));
+            CHECK_NOTHROW(session->PublishTrack(std::make_shared<TestStreamPublishTrackHandler>()));
+            CHECK_NOTHROW(session->PublishNamespace(PublishNamespaceHandler::Create({})));
+            CHECK_NOTHROW(session->FetchTrack(FetchTrackHandler::Create({}, 0, {}, {})));
+            CHECK_NOTHROW(session->RequestTrackStatus(TrackStatusHandler::Create({})));
+        }
+    };
 
     auto transport = std::make_shared<TestTransport>();
     auto connection = std::make_shared<TestConnection>();
     ClientConfig config;
     config.connect_uri = "moq://localhost:4443";
-    auto session = Session::Create(config, transport, connection, nullptr, nullptr);
+    auto session = Session::Create(config, transport, connection, std::make_shared<PendingSetupCallbacks>(), nullptr);
     connection->SetDelegate(session);
     connection->SetStatus(Connection::Status::kReady);
-
-    REQUIRE(session->GetStatus() == Session::Status::kPendingPeerSetup);
-    REQUIRE_FALSE(connection->IsSetupComplete());
-    REQUIRE_EQ(transport->enqueue_count, 1);
-
-    CHECK_NOTHROW(session->SubscribeTrack(TestSubscribeTrackHandler::Create()));
-    CHECK_NOTHROW(
-      session->SubscribeNamespace(SubscribeNamespaceHandler::Create({}, SubscribeNamespaceHandler::Mode::kNamespaces)));
-    CHECK_NOTHROW(session->PublishTrack(std::make_shared<TestStreamPublishTrackHandler>()));
-    CHECK_NOTHROW(session->PublishNamespace(PublishNamespaceHandler::Create({})));
-    CHECK_NOTHROW(session->FetchTrack(FetchTrackHandler::Create({}, 0, {}, {})));
-    CHECK_NOTHROW(session->RequestTrackStatus(TrackStatusHandler::Create({})));
 
     CHECK_EQ(transport->enqueue_count, 7);
     CHECK(session->GetStatus() == Session::Status::kPendingPeerSetup);

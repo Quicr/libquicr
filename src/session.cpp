@@ -1977,9 +1977,6 @@ namespace quicr {
 
         switch (status) {
             case Connection::Status::kReady: {
-                if (connection == GetDefaultConnection()) {
-                    SetStatus(Status::kPendingPeerSetup);
-                }
                 QUICR_LOGGER_INFO(logger_, "Connection established, creating unidir control stream and sending SETUP");
                 connection->SetTxControlStream(quic_transport_->CreateControlStream(connection));
                 std::string connect_uri = client_config_.connect_uri;
@@ -1991,6 +1988,9 @@ namespace quicr {
                 }
                 SendSetup(connection, connect_uri);
                 connection->RecordSetupSent();
+                if (connection == GetDefaultConnection()) {
+                    SetStatus(Status::kPendingPeerSetup);
+                }
                 CheckReady(connection);
                 break;
             }
