@@ -546,7 +546,7 @@ namespace quicr {
                     UintVar(timeout.count()));
     }
 
-    void Session::SendSetup(const std::shared_ptr<Connection>& connection, const std::string& connect_uri)
+    bool Session::SendSetup(const std::shared_ptr<Connection>& connection, const std::string& connect_uri)
     try {
         QUICR_LOGGER_DEBUG(logger_, "Sending SETUP to conn_id: {}", connection->GetID());
 
@@ -555,8 +555,14 @@ namespace quicr {
         if (client_mode_) {
             setup_options.Add(SetupOptionType::kEndpointId, client_config_.endpoint_id);
 
-            const auto [host, port, protocol, path] =
-              *detail::ParseConnectUri(connect_uri, connection->GetProtocol() == Connection::Protocol::kQmux);
+            const auto parsed =
+              detail::ParseConnectUri(connect_uri, connection->GetProtocol() == Connection::Protocol::kQmux);
+            if (!parsed) {
+                QUICR_LOGGER_ERROR(
+                  logger_, "Invalid connection URI while sending SETUP to conn_id: {}", connection->GetID());
+                return false;
+            }
+            const auto& [host, port, protocol, path] = *parsed;
             if (protocol != Connection::Protocol::kWebTransport) {
                 const auto authority = port > 0 ? host + ":" + std::to_string(port) : host;
                 setup_options.Add(SetupOptionType::kAuthority, authority);
@@ -569,7 +575,10 @@ namespace quicr {
             setup_options.Add(SetupOptionType::kEndpointId, server_config_.endpoint_id);
         }
 
-        SendCtrlMsg(connection->GetTxControlStream(), ControlMessageType::kSetup, setup_options);
+        const auto control_stream = quic_transport_->CreateControlStream(connection);
+        connection->SetTxControlStream(control_stream);
+        SendCtrlMsg(control_stream, ControlMessageType::kSetup, setup_options);
+        return true;
     } catch (const std::exception& e) {
         QUICR_LOGGER_ERROR(logger_, "Caught exception sending Setup (error={})", std::string_view(e.what()));
         throw e;
@@ -1982,7 +1991,6 @@ namespace quicr {
                     SetStatus(Status::kPendingPeerSetup);
                 }
                 QUICR_LOGGER_INFO(logger_, "Connection established, creating unidir control stream and sending SETUP");
-                connection->SetTxControlStream(quic_transport_->CreateControlStream(connection));
                 std::string connect_uri = client_config_.connect_uri;
                 {
                     std::lock_guard lock(state_mutex_);
@@ -1990,7 +1998,13 @@ namespace quicr {
                         connect_uri = migration->second.redirect.uri;
                     }
                 }
-                SendSetup(connection, connect_uri);
+                if (!SendSetup(connection, connect_uri)) {
+                    if (connection == GetDefaultConnection()) {
+                        SetStatus(Status::kInvalidParams);
+                    }
+                    quic_transport_->Close(connection, AppReasonForClose::kInternalError);
+                    break;
+                }
                 connection->RecordSetupSent();
                 CheckReady(connection);
                 break;
