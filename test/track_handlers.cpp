@@ -447,8 +447,10 @@ static std::shared_ptr<quicr::Session>
 CreateTestSession(const std::shared_ptr<TestTransport>& transport,
                   std::shared_ptr<quicr::Session::ClientCallbacks> callbacks = nullptr)
 {
-    auto session = quicr::Session::Create(
-      quicr::ClientConfig{}, transport, std::make_shared<TestConnection>(), std::move(callbacks), nullptr);
+    quicr::ClientConfig config;
+    config.connect_uri = "moq://localhost:4443";
+    auto session =
+      quicr::Session::Create(config, transport, std::make_shared<TestConnection>(), std::move(callbacks), nullptr);
     session->GetDefaultConnection()->SetDelegate(session);
     const auto connection = session->GetDefaultConnection();
     connection->RecordSetupReceived();
