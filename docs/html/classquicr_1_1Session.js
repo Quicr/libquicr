@@ -60,7 +60,7 @@ var classquicr_1_1Session =
     [ "SubscribeTrack", "classquicr_1_1Session.html#a6345e21e0f068d1a7ec8953aa3fee4ee", null ],
     [ "UnbindFetchTrack", "classquicr_1_1Session.html#a76edb2e2bc0fdf9da1d298ae8a709bce", null ],
     [ "UnbindPublisherTrack", "classquicr_1_1Session.html#aa7a967992b10f8c5a9fa3e8d075cd050", null ],
-    [ "UnpublishTrack", "classquicr_1_1Session.html#adc8678c2c35210256bfa3593ff02d7eb", null ],
+    [ "UnpublishTrack", "classquicr_1_1Session.html#af0f4d2e992b2d20c9c4952d5a938bcf0", null ],
     [ "UnsubscribeNamespace", "classquicr_1_1Session.html#a8b3f77838e3a33a74579ed5243bf196e", null ],
     [ "UnsubscribeTrack", "classquicr_1_1Session.html#ac29b03a77171ff51ba2a38e2dd875363", null ],
     [ "UpdateTrackSubscription", "classquicr_1_1Session.html#a4415224888d6022ba09b7908f3a9f80c", null ],

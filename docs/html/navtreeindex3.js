@@ -1,6 +1,5 @@
 var NAVTREEINDEX3 =
 {
-"classquicr_1_1SubscribeTrackHandler.html":[2,0,0,32],
 "classquicr_1_1SubscribeTrackHandler.html#a056830ef56b1c16911c17844db8e5e44":[2,0,0,32,1],
 "classquicr_1_1SubscribeTrackHandler.html#a056830ef56b1c16911c17844db8e5e44a50ec98d6918446dccb689557dd045b51":[2,0,0,32,1,3],
 "classquicr_1_1SubscribeTrackHandler.html#a056830ef56b1c16911c17844db8e5e44a92328fe39107890e5ea75689d9e5d32f":[2,0,0,32,1,2],
@@ -249,5 +248,6 @@ var NAVTREEINDEX3 =
 "clock_8h_source.html":[3,0,1,0,5],
 "config_8h.html":[3,0,1,0,6],
 "config_8h.html#a9b7e9e4fcb27ccceb5ee3f1c9e044664":[3,0,1,0,6,4],
-"config_8h.html#a9b7e9e4fcb27ccceb5ee3f1c9e044664a5300ed75992f5c9590a1d1d97e86a8c2":[3,0,1,0,6,4,3]
+"config_8h.html#a9b7e9e4fcb27ccceb5ee3f1c9e044664a5300ed75992f5c9590a1d1d97e86a8c2":[3,0,1,0,6,4,3],
+"config_8h.html#a9b7e9e4fcb27ccceb5ee3f1c9e044664a619f9f4e8a88cbb914ba5abbcc356d79":[3,0,1,0,6,4,2]
 };

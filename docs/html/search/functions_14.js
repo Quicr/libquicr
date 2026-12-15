@@ -5,7 +5,7 @@ var searchData=
   ['unbindfetchtrack_2121',['UnbindFetchTrack',['../classquicr_1_1Session.html#a76edb2e2bc0fdf9da1d298ae8a709bce',1,'quicr::Session']]],
   ['unbindpublishertrack_2122',['UnbindPublisherTrack',['../classquicr_1_1Session.html#aa7a967992b10f8c5a9fa3e8d075cd050',1,'quicr::Session']]],
   ['unexpected_2123',['Unexpected',['../classquicr_1_1Unexpected.html#aa96cc4157ed744207c6c4b786f2b1bac',1,'quicr::Unexpected::Unexpected(Unexpected &amp;&amp;other)=default'],['../classquicr_1_1Unexpected.html#a88b6581a9e6a83faa4045be1d88c81e2',1,'quicr::Unexpected::Unexpected(Args &amp;&amp;... args)'],['../classquicr_1_1Unexpected.html#af2383265ad77fea4be4ca037dd6f09f5',1,'quicr::Unexpected::Unexpected(T &amp;&amp;value)'],['../classquicr_1_1Unexpected.html#a34c49280c481b7fa50b6f7335b408e30',1,'quicr::Unexpected::Unexpected(const Unexpected &amp;other)=default']]],
-  ['unpublishtrack_2124',['UnpublishTrack',['../classquicr_1_1Session.html#adc8678c2c35210256bfa3593ff02d7eb',1,'quicr::Session']]],
+  ['unpublishtrack_2124',['UnpublishTrack',['../classquicr_1_1Session.html#af0f4d2e992b2d20c9c4952d5a938bcf0',1,'quicr::Session']]],
   ['unsubscribenamespace_2125',['UnsubscribeNamespace',['../classquicr_1_1Session.html#a8b3f77838e3a33a74579ed5243bf196e',1,'quicr::Session']]],
   ['unsubscribenamespacereceived_2126',['UnsubscribeNamespaceReceived',['../structquicr_1_1Session_1_1ServerCallbacks.html#a5b9a54479d362a53b87852ff15ad1aa4',1,'quicr::Session::ServerCallbacks']]],
   ['unsubscribereceived_2127',['UnsubscribeReceived',['../structquicr_1_1Session_1_1ServerCallbacks.html#aca907a6ddd4e0c6e079e768ea78794f9',1,'quicr::Session::ServerCallbacks']]],

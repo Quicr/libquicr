@@ -1,6 +1,5 @@
 var NAVTREEINDEX2 =
 {
-"classquicr_1_1PublishNamespaceHandler.html#ab41dd31c7a2dca471faf1ea7d1ddeb03":[2,0,0,29,7],
 "classquicr_1_1PublishNamespaceHandler.html#adc0df19f35cb44d4ff9ac4e1b82e3722":[2,0,0,29,1],
 "classquicr_1_1PublishNamespaceHandler.html#afbdd63a566878ce30072e785ca7e7740":[2,0,0,29,16],
 "classquicr_1_1PublishTrackHandler.html":[2,0,0,30],
@@ -171,9 +170,9 @@ var NAVTREEINDEX2 =
 "classquicr_1_1Session.html#ac187b76218b16024dedf1aa28a03ffa1":[2,0,0,49,42],
 "classquicr_1_1Session.html#ac29b03a77171ff51ba2a38e2dd875363":[2,0,0,49,40],
 "classquicr_1_1Session.html#ac730e7936385b4848654425a99258991":[2,0,0,49,8],
-"classquicr_1_1Session.html#adc8678c2c35210256bfa3593ff02d7eb":[2,0,0,49,38],
 "classquicr_1_1Session.html#adcdef44b02eb98d977fa4beb8173a930":[2,0,0,49,29],
 "classquicr_1_1Session.html#ae36b1734e2d710c525995ecea8e61945":[2,0,0,49,19],
+"classquicr_1_1Session.html#af0f4d2e992b2d20c9c4952d5a938bcf0":[2,0,0,49,38],
 "classquicr_1_1Session.html#af8b17ebf7b58cbd4408b129ce5f2a9c0":[2,0,0,49,18],
 "classquicr_1_1Session.html#af8f6422ccf701fcd7aff7ae040ba5a0b":[2,0,0,49,13],
 "classquicr_1_1SessionManager.html":[2,0,0,51],
@@ -249,5 +248,6 @@ var NAVTREEINDEX2 =
 "classquicr_1_1SubscribeNamespaceHandler.html#ac63db42633eca6103ea8e6db79d3659b":[2,0,0,31,2],
 "classquicr_1_1SubscribeNamespaceHandler.html#ae1920db732b4f5af0edeff7cbff464cd":[2,0,0,31,4],
 "classquicr_1_1SubscribeNamespaceHandler.html#ae9f1d11445152afe40365ab99274a825":[2,0,0,31,3],
-"classquicr_1_1SubscribeNamespaceHandler.html#afbdd63a566878ce30072e785ca7e7740":[2,0,0,31,24]
+"classquicr_1_1SubscribeNamespaceHandler.html#afbdd63a566878ce30072e785ca7e7740":[2,0,0,31,24],
+"classquicr_1_1SubscribeTrackHandler.html":[2,0,0,32]
 };

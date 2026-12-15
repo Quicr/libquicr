@@ -202,9 +202,9 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:aa8a4b83e745085ba89f587f6a561af32"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Session.html#aa8a4b83e745085ba89f587f6a561af32">PublishTrack</a> (std::shared_ptr&lt; <a class="el" href="classquicr_1_1PublishTrackHandler.html">PublishTrackHandler</a> &gt; track_handler)</td></tr>
 <tr class="memdesc:aa8a4b83e745085ba89f587f6a561af32"><td class="mdescLeft">&#160;</td><td class="mdescRight">Publish to a track.  <a href="classquicr_1_1Session.html#aa8a4b83e745085ba89f587f6a561af32">More...</a><br /></td></tr>
 <tr class="separator:aa8a4b83e745085ba89f587f6a561af32"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:adc8678c2c35210256bfa3593ff02d7eb"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Session.html#adc8678c2c35210256bfa3593ff02d7eb">UnpublishTrack</a> (const std::shared_ptr&lt; <a class="el" href="classquicr_1_1PublishTrackHandler.html">PublishTrackHandler</a> &gt; &amp;track_handler)</td></tr>
-<tr class="memdesc:adc8678c2c35210256bfa3593ff02d7eb"><td class="mdescLeft">&#160;</td><td class="mdescRight">Unpublish track.  <a href="classquicr_1_1Session.html#adc8678c2c35210256bfa3593ff02d7eb">More...</a><br /></td></tr>
-<tr class="separator:adc8678c2c35210256bfa3593ff02d7eb"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:af0f4d2e992b2d20c9c4952d5a938bcf0"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Session.html#af0f4d2e992b2d20c9c4952d5a938bcf0">UnpublishTrack</a> (const std::shared_ptr&lt; <a class="el" href="classquicr_1_1PublishTrackHandler.html">PublishTrackHandler</a> &gt; &amp;track_handler, bool completed=true)</td></tr>
+<tr class="memdesc:af0f4d2e992b2d20c9c4952d5a938bcf0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Unpublish track.  <a href="classquicr_1_1Session.html#af0f4d2e992b2d20c9c4952d5a938bcf0">More...</a><br /></td></tr>
+<tr class="separator:af0f4d2e992b2d20c9c4952d5a938bcf0"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a06484467b18eb7b41d68dd1529c7dc9e"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Session.html#a06484467b18eb7b41d68dd1529c7dc9e">PublishNamespace</a> (std::shared_ptr&lt; <a class="el" href="classquicr_1_1PublishNamespaceHandler.html">PublishNamespaceHandler</a> &gt; ns_handler)</td></tr>
 <tr class="memdesc:a06484467b18eb7b41d68dd1529c7dc9e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Publish a track namespace.  <a href="classquicr_1_1Session.html#a06484467b18eb7b41d68dd1529c7dc9e">More...</a><br /></td></tr>
 <tr class="separator:a06484467b18eb7b41d68dd1529c7dc9e"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -1703,8 +1703,8 @@ Protected Member Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="adc8678c2c35210256bfa3593ff02d7eb"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#adc8678c2c35210256bfa3593ff02d7eb">&#9670;&nbsp;</a></span>UnpublishTrack()</h2>
+<a id="af0f4d2e992b2d20c9c4952d5a938bcf0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af0f4d2e992b2d20c9c4952d5a938bcf0">&#9670;&nbsp;</a></span>UnpublishTrack()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -1713,16 +1713,27 @@ Protected Member Functions</h2></td></tr>
           <td class="memname">void quicr::Session::UnpublishTrack </td>
           <td>(</td>
           <td class="paramtype">const std::shared_ptr&lt; <a class="el" href="classquicr_1_1PublishTrackHandler.html">PublishTrackHandler</a> &gt; &amp;&#160;</td>
-          <td class="paramname"><em>track_handler</em></td><td>)</td>
+          <td class="paramname"><em>track_handler</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
           <td></td>
+          <td class="paramtype">bool&#160;</td>
+          <td class="paramname"><em>completed</em> = <code>true</code>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
         </tr>
       </table>
 </div><div class="memdoc">
 
 <p>Unpublish track. </p>
-<dl class="params"><dt>Parameters</dt><dd>
+<p>Any non-closed subgroups will be RESET. </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">track_handler</td><td>Track handler used when published track </td></tr>
+    <tr><td class="paramname">completed</td><td>True to finish the publication (PUBLISH_DONE), false to cancel (RESET). </td></tr>
   </table>
   </dd>
 </dl>
