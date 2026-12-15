@@ -469,7 +469,8 @@ namespace quicr {
          *
          * @param track_handler Track handler to use for track related functions and callbacks
          * @pre @p track_handler must not be null.
-         * @throws std::logic_error if the handler is publisher-initiated or the session has no default connection.
+         * @throws std::logic_error if the handler is publisher-initiated or the default connection is
+         *         not ready for requests.
          */
         void SubscribeTrack(std::shared_ptr<SubscribeTrackHandler> track_handler);
 
@@ -507,6 +508,7 @@ namespace quicr {
          *
          * @param track_handler Track handler to use for track related functions and callbacks
          * @pre @p track_handler must not be null.
+         * @throws std::logic_error if the default connection is not ready for requests.
          */
         void PublishTrack(std::shared_ptr<PublishTrackHandler> track_handler);
 
@@ -524,6 +526,7 @@ namespace quicr {
          *
          * @param ns_handler Handler for the PUBLISH_NAMESPACE request.
          * @pre @p ns_handler must not be null.
+         * @throws std::logic_error if the default connection is not ready for requests.
          */
         void PublishNamespace(std::shared_ptr<PublishNamespaceHandler> ns_handler);
 
@@ -542,6 +545,7 @@ namespace quicr {
          *
          * @param handler Namespace handler to subscribe with
          * @pre @p handler must not be null.
+         * @throws std::logic_error if the default connection is not ready for requests.
          */
         void SubscribeNamespace(std::shared_ptr<SubscribeNamespaceHandler> handler);
 
@@ -575,6 +579,7 @@ namespace quicr {
          *
          * @param track_handler Track handler used for fetching
          * @pre @p track_handler must not be null.
+         * @throws std::logic_error if the default connection is not ready for requests.
          */
         void FetchTrack(std::shared_ptr<FetchTrackHandler> track_handler);
 
@@ -591,7 +596,8 @@ namespace quicr {
          *
          * @param handler Handler for this query's status and response.
          * @throws std::invalid_argument if handler is null.
-         * @throws std::logic_error if the handler has a pending request.
+         * @throws std::logic_error if the handler has a pending request or the default connection is
+         *         not ready for requests.
          */
         void RequestTrackStatus(std::shared_ptr<TrackStatusHandler> handler);
 

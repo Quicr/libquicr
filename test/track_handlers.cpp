@@ -330,9 +330,9 @@ class TestTransport : public quicr::Transport
         last_data_stream = std::make_shared<TestStream>(2 + 4 * created_streams++, connection);
         return last_data_stream;
     }
-    std::shared_ptr<quicr::Stream> CreateControlStream(const std::shared_ptr<quicr::Connection>&) override
+    std::shared_ptr<quicr::Stream> CreateControlStream(const std::shared_ptr<quicr::Connection>& connection) override
     {
-        return nullptr;
+        return std::make_shared<TestStream>(2, connection);
     }
     std::shared_ptr<quicr::Stream> CreateRequestStream(const std::shared_ptr<quicr::Connection>& connection) override
     {
@@ -446,9 +446,16 @@ static std::shared_ptr<quicr::Session>
 CreateTestSession(const std::shared_ptr<TestTransport>& transport,
                   std::shared_ptr<quicr::Session::ClientCallbacks> callbacks = nullptr)
 {
-    auto session = quicr::Session::Create(
-      quicr::ClientConfig{}, transport, std::make_shared<TestConnection>(), std::move(callbacks), nullptr);
+    quicr::ClientConfig config;
+    config.connect_uri = "moq://localhost:4443";
+    auto session =
+      quicr::Session::Create(config, transport, std::make_shared<TestConnection>(), std::move(callbacks), nullptr);
     session->GetDefaultConnection()->SetDelegate(session);
+    const auto connection = session->GetDefaultConnection();
+    connection->RecordSetupReceived();
+    connection->SetStatus(quicr::Connection::Status::kReady);
+    transport->enqueue_count = 0;
+    transport->stream_data.clear();
     return session;
 }
 
@@ -476,34 +483,86 @@ TEST_CASE("An unbound in-flight receive stream still ends its subgroup")
     CHECK(handler->ended_subgroups == std::vector<std::tuple<std::uint64_t, std::uint64_t, bool>>{ { 7, 11, false } });
 }
 
-TEST_CASE("A closing connection does not register a new request handler")
+TEST_CASE("New requests require a ready transport and local SETUP")
 {
     using namespace quicr;
 
     auto transport = std::make_shared<TestTransport>();
-    auto session = CreateTestSession(transport);
-    session->GetDefaultConnection()->SetStatus(Connection::Status::kDisconnected);
+    auto connection = std::make_shared<TestConnection>();
+    auto session = Session::Create(ClientConfig{}, transport, connection, nullptr, nullptr);
+    bool created_request_stream = false;
+    transport->create_request_stream_hook = [&] { created_request_stream = true; };
 
-    SUBCASE("Subscribe namespace")
+    SUBCASE("Transport is connecting") {}
+    SUBCASE("Transport is ready but local SETUP has not been sent")
     {
-        auto handler = SubscribeNamespaceHandler::Create({}, SubscribeNamespaceHandler::Mode::kNamespaces);
-        CHECK_THROWS_AS(session->SubscribeNamespace(handler), std::logic_error);
-        CHECK_FALSE(handler->IsRegistered());
+        connection->SetStatus(Connection::Status::kReady);
     }
-    SUBCASE("Publish track")
+    SUBCASE("Setup completed and the transport disconnected")
     {
-        auto handler = std::make_shared<TestStreamPublishTrackHandler>();
-        CHECK_THROWS_AS(session->PublishTrack(handler), std::logic_error);
-        CHECK_FALSE(handler->IsRegistered());
+        connection->RecordSetupSent();
+        connection->RecordSetupReceived();
+        connection->SetStatus(Connection::Status::kDisconnected);
     }
-    SUBCASE("Fetch track")
+
+    auto subscribe = TestSubscribeTrackHandler::Create();
+    auto subscribe_namespace = SubscribeNamespaceHandler::Create({}, SubscribeNamespaceHandler::Mode::kNamespaces);
+    auto publish = std::make_shared<TestStreamPublishTrackHandler>();
+    auto publish_namespace = PublishNamespaceHandler::Create({});
+    auto fetch = FetchTrackHandler::Create({}, 0, {}, {});
+    auto track_status = TrackStatusHandler::Create({});
+
+    CHECK_THROWS_AS(session->SubscribeTrack(subscribe), std::logic_error);
+    CHECK_THROWS_AS(session->SubscribeNamespace(subscribe_namespace), std::logic_error);
+    CHECK_THROWS_AS(session->PublishTrack(publish), std::logic_error);
+    CHECK_THROWS_AS(session->PublishNamespace(publish_namespace), std::logic_error);
+    CHECK_THROWS_AS(session->FetchTrack(fetch), std::logic_error);
+    CHECK_THROWS_AS(session->RequestTrackStatus(track_status), std::logic_error);
+    CHECK_FALSE(subscribe->IsRegistered());
+    CHECK_FALSE(subscribe_namespace->IsRegistered());
+    CHECK_FALSE(publish->IsRegistered());
+    CHECK_FALSE(publish_namespace->IsRegistered());
+    CHECK_FALSE(fetch->IsRegistered());
+    CHECK_FALSE(track_status->IsRegistered());
+    CHECK_FALSE(fetch->GetTrackAlias());
+    CHECK_FALSE(created_request_stream);
+    CHECK_EQ(transport->enqueue_count, 0);
+}
+
+TEST_CASE("Requests can be sent from the pending peer SETUP callback")
+{
+    using namespace quicr;
+
+    class PendingSetupCallbacks final : public Session::ClientCallbacks
     {
-        auto handler = FetchTrackHandler::Create({}, 0, {}, {});
-        CHECK_FALSE(handler->GetTrackAlias());
-        CHECK_THROWS_AS(session->FetchTrack(handler), std::logic_error);
-        CHECK_FALSE(handler->IsRegistered());
-        CHECK_FALSE(handler->GetTrackAlias());
-    }
+      public:
+        void StatusChanged(const std::shared_ptr<Session>& session, Session::Status status) override
+        {
+            if (status != Session::Status::kPendingPeerSetup) {
+                return;
+            }
+
+            CHECK_FALSE(session->GetDefaultConnection()->IsSetupComplete());
+            CHECK_NOTHROW(session->SubscribeTrack(TestSubscribeTrackHandler::Create()));
+            CHECK_NOTHROW(session->SubscribeNamespace(
+              SubscribeNamespaceHandler::Create({}, SubscribeNamespaceHandler::Mode::kNamespaces)));
+            CHECK_NOTHROW(session->PublishTrack(std::make_shared<TestStreamPublishTrackHandler>()));
+            CHECK_NOTHROW(session->PublishNamespace(PublishNamespaceHandler::Create({})));
+            CHECK_NOTHROW(session->FetchTrack(FetchTrackHandler::Create({}, 0, {}, {})));
+            CHECK_NOTHROW(session->RequestTrackStatus(TrackStatusHandler::Create({})));
+        }
+    };
+
+    auto transport = std::make_shared<TestTransport>();
+    auto connection = std::make_shared<TestConnection>();
+    ClientConfig config;
+    config.connect_uri = "moq://localhost:4443";
+    auto session = Session::Create(config, transport, connection, std::make_shared<PendingSetupCallbacks>(), nullptr);
+    connection->SetDelegate(session);
+    connection->SetStatus(Connection::Status::kReady);
+
+    CHECK_EQ(transport->enqueue_count, 7);
+    CHECK(session->GetStatus() == Session::Status::kPendingPeerSetup);
 }
 
 TEST_CASE("Connection teardown removes a request registered while its stream is created")
