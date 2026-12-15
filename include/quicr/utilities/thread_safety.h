@@ -27,6 +27,9 @@
 /** @brief Declares capabilities that callers must not hold. */
 #define QUICR_EXCLUDES(...) __attribute__((locks_excluded(__VA_ARGS__)))
 
+/** @brief Declares that a function verifies the listed capabilities are held. */
+#define QUICR_ASSERT_CAPABILITY(...) __attribute__((assert_capability(__VA_ARGS__)))
+
 /** @brief Disables Clang thread-safety analysis for a declaration. */
 #define QUICR_NO_THREAD_SAFETY_ANALYSIS __attribute__((no_thread_safety_analysis))
 
@@ -53,6 +56,9 @@
 
 /** @brief No-op lock-exclusion annotation when thread-safety annotations are disabled. */
 #define QUICR_EXCLUDES(...)
+
+/** @brief No-op capability assertion when thread-safety annotations are disabled. */
+#define QUICR_ASSERT_CAPABILITY(...)
 
 /** @brief No-op analysis-suppression annotation when thread-safety annotations are disabled. */
 #define QUICR_NO_THREAD_SAFETY_ANALYSIS

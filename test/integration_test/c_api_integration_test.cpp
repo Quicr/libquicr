@@ -675,7 +675,7 @@ namespace {
     }
 
     void StandaloneFetchReceived(quicr_session_t* session,
-                                 const std::uint64_t request_id,
+                                 const quicr_request_info_t request,
                                  const quicr_full_track_name_t* full_track_name,
                                  const quicr_standalone_fetch_attributes_t*,
                                  quicr_reply_t* reply,
@@ -685,9 +685,9 @@ namespace {
         context.fetch_received.Signal();
         context.publish_fetch_session = session;
         if (quicr_publish_fetch_handler_create(
-              nullptr, full_track_name, 0, request_id, QUICR_GROUP_ORDER_ASCENDING, 1000, &context.publish_fetch) !=
+              nullptr, full_track_name, 0, QUICR_GROUP_ORDER_ASCENDING, 1000, &context.publish_fetch) !=
               QUICR_STATUS_OK ||
-            quicr_session_bind_publish_fetch_handler(session, context.publish_fetch) != QUICR_STATUS_OK) {
+            quicr_session_bind_publish_fetch_handler(session, request, context.publish_fetch) != QUICR_STATUS_OK) {
             (void)quicr_reply_reject(reply, QUICR_FETCH_ERROR_INTERNAL_ERROR, "failed to bind fetch response", nullptr);
             return;
         }
@@ -716,7 +716,7 @@ namespace {
     }
 
     void JoiningFetchReceived(quicr_session_t*,
-                              const std::uint64_t,
+                              const quicr_request_info_t,
                               const quicr_full_track_name_t*,
                               const quicr_joining_fetch_attributes_t*,
                               quicr_reply_t* reply,
@@ -761,7 +761,7 @@ namespace {
     }
 
     void SubscribeReceived(quicr_session_t* session,
-                           const std::uint64_t request_id,
+                           const quicr_request_info_t request,
                            const quicr_full_track_name_t* full_track_name,
                            const quicr_subscribe_attributes_t* attributes,
                            quicr_reply_t* reply,
@@ -790,8 +790,8 @@ namespace {
             return;
         }
         PublishTrack relay_publish(created_relay_publish, quicr_publish_track_handler_destroy);
-        if (quicr_session_bind_publish_track_handler(session, 17, request_id, relay_publish.get(), true) !=
-            QUICR_STATUS_OK) {
+        if (quicr_session_bind_publish_track_handler(
+              session, request.connection_id, request.request_id, relay_publish.get(), true) != QUICR_STATUS_OK) {
             (void)quicr_reply_reject(reply, QUICR_REQUEST_ERROR_INTERNAL_ERROR, "failed to bind publisher", nullptr);
             return;
         }
@@ -802,7 +802,7 @@ namespace {
     }
 
     void PublishReceived(quicr_session_t*,
-                         const std::uint64_t,
+                         const quicr_request_info_t,
                          const quicr_publish_attributes_t* attributes,
                          const quicr_subscribe_namespace_handler_t*,
                          quicr_reply_t* reply,
@@ -849,17 +849,17 @@ namespace {
         CHECK(quicr_reply_accept_track_status(reply, &response) == QUICR_STATUS_OK);
     }
 
-    void PublishDoneReceived(quicr_session_t*, const std::uint64_t, void* user_data)
+    void PublishDoneReceived(quicr_session_t*, const quicr_request_info_t, void* user_data)
     {
         static_cast<ServerContext*>(user_data)->publish_done.Signal();
     }
 
-    void UnsubscribeReceived(quicr_session_t*, const std::uint64_t, void* user_data)
+    void UnsubscribeReceived(quicr_session_t*, const quicr_request_info_t, void* user_data)
     {
         static_cast<ServerContext*>(user_data)->unsubscribe.Signal();
     }
 
-    void PublishNamespaceDoneReceived(quicr_session_t*, const std::uint64_t, void* user_data)
+    void PublishNamespaceDoneReceived(quicr_session_t*, const quicr_request_info_t, void* user_data)
     {
         static_cast<ServerContext*>(user_data)->publish_namespace_done.Signal();
     }

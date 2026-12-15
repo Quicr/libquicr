@@ -132,7 +132,9 @@ namespace quicr {
                 Log(level, std_or_fmt::vformat(msg.get(), std_or_fmt::make_format_args(args...)), location);
             }
         } catch (const std::exception& e) {
-            Log(Level::Error, std_or_fmt::format("log failed to format (error={})", e.what()), location);
+            Log(Level::Error,
+                std_or_fmt::format("log failed to format (error={})", std::string_view(e.what())),
+                location);
         }
     };
 

@@ -398,12 +398,12 @@ namespace quicr {
 
             auto logical_size = buffer_.size() - read_offset_;
             if (logical_size >= uv_len) {
-                auto len = UintVar(std::span<const T>{ buffer_.data() + read_offset_, uv_len });
-                if (logical_size >= uv_len + uint64_t(len)) {
+                std::uint64_t len = std::uint64_t(UintVar(std::span<const T>{ buffer_.data() + read_offset_, uv_len }));
+                if (logical_size >= uv_len + len) {
                     PopInternal(uv_len);
-                    auto v = std::span<const T>{ buffer_.data() + read_offset_, uint64_t(len) };
+                    auto v = std::span<const T>{ buffer_.data() + read_offset_, static_cast<std::size_t>(len) };
                     auto bytes = std::vector<uint8_t>(v.begin(), v.end());
-                    PopInternal(uint64_t(len));
+                    PopInternal(len);
 
                     return bytes;
                 }
