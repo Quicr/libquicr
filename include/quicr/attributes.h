@@ -9,12 +9,9 @@
 
 #include <chrono>
 #include <compare>
-#include <memory>
 #include <optional>
 
 namespace quicr {
-    class SubscribeTrackHandler;
-
     /**
      * @brief Response to a received TRACK_STATUS.
      */
@@ -187,6 +184,7 @@ namespace quicr {
 
         auto operator<=>(const RequestInfo&) const = default;
     };
+
     /**
      * @brief Why a request was rejected, carried by the error of a `Reply`.
      *
@@ -259,9 +257,6 @@ namespace quicr {
     struct PublishResponse
     {
         const PublishOkAttributes attributes; ///< Attributes to return in PUBLISH_OK.
-
-        std::shared_ptr<SubscribeTrackHandler>
-          handler; ///< Handler that receives objects from the accepted publication.
     };
 
     /**

@@ -7,7 +7,6 @@
 #include "quicr/handlers/subscribe_track_handler.h"
 #include "quicr/messages/message_serialisation.h"
 #include "quicr/session.h"
-#include "quicr/session_callbacks.h"
 #include "stream.h"
 
 #include <doctest/doctest.h>
