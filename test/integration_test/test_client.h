@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 
 #include <quicr/config.h>
-#include <quicr/session_callbacks.h>
+#include <quicr/session.h>
 
 #include <future>
 #include <map>
