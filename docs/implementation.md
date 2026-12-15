@@ -100,9 +100,8 @@ factories exist.
 
 ### Callbacks and handlers
 
-`Session::ClientCallbacks` and `Session::ServerCallbacks` provide connection and
-peer-request callbacks. Both inherit common callbacks from
-`Session::Callbacks`.
+`Session::Callbacks` provides connection and peer-request callbacks for both
+client and server sessions. Session mode determines which callbacks can occur.
 
 Track and namespace handlers represent active requests:
 

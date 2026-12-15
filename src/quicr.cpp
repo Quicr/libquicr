@@ -19,7 +19,6 @@
 #include <new>
 #include <optional>
 #include <stdexcept>
-#include <type_traits>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -1608,18 +1607,6 @@ struct quicr_session_manager
         return handle;
     }
 
-    quicr_session_t* AddSessionHandle(const std::shared_ptr<quicr::Session>& session,
-                                      std::unique_ptr<quicr_session_t> handle)
-    {
-        std::lock_guard lock(sessions_mutex);
-
-        auto* result = handle.get();
-        handle->impl = session;
-        handle->owner = this;
-        sessions.emplace(session.get(), std::move(handle));
-        return result;
-    }
-
     std::unique_ptr<quicr_session_t> RemoveSessionHandle(quicr::Session* session)
     {
         std::lock_guard lock(sessions_mutex);
@@ -1816,27 +1803,36 @@ InvokeCallback(std::atomic_uint64_t& state, Callback&& callback, Args&&... args)
     EndCallback(state);
 }
 
-template<typename DerivedSessionCallbacks, typename CCallbacks>
-    requires std::is_base_of_v<Session::Callbacks, DerivedSessionCallbacks>
-class SessionCallbacksAdapter : public DerivedSessionCallbacks
+class CallbacksAdapter final : public Session::Callbacks
 {
+    struct Private
+    {
+        explicit Private() = default;
+    };
+
   public:
-    SessionCallbacksAdapter(quicr_session_t* owner, const CCallbacks& callbacks)
-      : owner(owner)
-      , callbacks(callbacks)
+    explicit CallbacksAdapter(Private, quicr_session_manager_t* manager, const quicr_session_callbacks_t& callbacks)
+      : manager_(manager)
+      , callbacks_(callbacks)
     {
     }
 
-    SessionCallbacksAdapter(quicr_session_manager_t* manager, const CCallbacks& callbacks)
-      : manager(manager)
-      , callbacks(callbacks)
+    static std::shared_ptr<CallbacksAdapter> Create(quicr_session_manager_t* manager,
+                                                    const quicr_session_callbacks_t& callbacks)
     {
+        return std::make_shared<CallbacksAdapter>(Private{}, manager, callbacks);
+    }
+
+  private:
+    quicr_session_t* GetSessionHandle(const std::shared_ptr<Session>& session)
+    {
+        return manager_->GetOrCreateSessionHandle(session);
     }
 
     Expected<void, Error<ErrorCode>> SetupReceived(const std::shared_ptr<Session>& session,
                                                    const SetupAttributes& attributes) override
     {
-        if (!callbacks.setup_received) {
+        if (!callbacks_.setup_received) {
             return Session::Callbacks::SetupReceived(session, attributes);
         }
 
@@ -1844,7 +1840,7 @@ class SessionCallbacksAdapter : public DerivedSessionCallbacks
         return SafeCallback(
           [&] {
               quicr_reply_t reply{ .kind = CReplyKind::kSetup };
-              callbacks.setup_received(GetSessionHandle(session), &c_attributes, &reply, callbacks.user_data);
+              callbacks_.setup_received(GetSessionHandle(session), &c_attributes, &reply, callbacks_.user_data);
               return ToCppType<Expected<void, Error<ErrorCode>>>(reply);
           },
           CallbackInternalError<ErrorCode>());
@@ -1852,34 +1848,34 @@ class SessionCallbacksAdapter : public DerivedSessionCallbacks
 
     void OnStreamClosed(std::uint64_t stream_id, StreamClosedFlag flag) override
     {
-        if (!callbacks.on_stream_closed) {
+        if (!callbacks_.on_stream_closed) {
             return;
         }
 
         SafeCallback([&] {
-            callbacks.on_stream_closed(stream_id, ToCType<quicr_stream_closed_flag_t>(flag), callbacks.user_data);
+            callbacks_.on_stream_closed(stream_id, ToCType<quicr_stream_closed_flag_t>(flag), callbacks_.user_data);
         });
     }
 
     void StatusChanged(const std::shared_ptr<Session>& session, Session::Status status) override
     {
-        if (!callbacks.status_changed) {
+        if (!callbacks_.status_changed) {
             return;
         }
 
         auto* owner = GetSessionHandle(session);
         SafeCallback(
-          [&] { callbacks.status_changed(owner, ToCType<quicr_session_status_t>(status), callbacks.user_data); });
+          [&] { callbacks_.status_changed(owner, ToCType<quicr_session_status_t>(status), callbacks_.user_data); });
     }
 
     void MetricsSampled(const std::shared_ptr<Session>& session, const ConnectionMetrics& metrics) override
     {
-        if (!callbacks.metrics_sampled) {
+        if (!callbacks_.metrics_sampled) {
             return;
         }
 
         const auto c_metrics = ToCType<quicr_connection_metrics_t>(metrics);
-        SafeCallback(callbacks.metrics_sampled, GetSessionHandle(session), &c_metrics, callbacks.user_data);
+        SafeCallback(callbacks_.metrics_sampled, GetSessionHandle(session), &c_metrics, callbacks_.user_data);
     }
 
     Reply<const PublishResponse, PublishErrorCode> PublishReceived(
@@ -1888,7 +1884,7 @@ class SessionCallbacksAdapter : public DerivedSessionCallbacks
       const PublishAttributes& attributes,
       std::weak_ptr<SubscribeNamespaceHandler> sub_ns_handler) override
     {
-        if (!callbacks.publish_received) {
+        if (!callbacks_.publish_received) {
             return Session::Callbacks::PublishReceived(session, request, attributes, std::move(sub_ns_handler));
         }
 
@@ -1902,12 +1898,12 @@ class SessionCallbacksAdapter : public DerivedSessionCallbacks
                   .kind = CReplyKind::kPublish,
                   .session = session,
               };
-              callbacks.publish_received(GetSessionHandle(session),
-                                         c_request,
-                                         &c_attributes,
-                                         cpp_handler ? &c_handler : nullptr,
-                                         &reply,
-                                         callbacks.user_data);
+              callbacks_.publish_received(GetSessionHandle(session),
+                                          c_request,
+                                          &c_attributes,
+                                          cpp_handler ? &c_handler : nullptr,
+                                          &reply,
+                                          callbacks_.user_data);
 
               // Bind while the C handler cannot be destroyed, so destroying it afterwards finds its request.
               if (reply.accepted && reply.publish_response && reply.publish_response->callback_state) {
@@ -1933,7 +1929,7 @@ class SessionCallbacksAdapter : public DerivedSessionCallbacks
       const TrackNamespace& track_namespace,
       const PublishNamespaceAttributes& attributes) override
     {
-        if (!callbacks.publish_namespace_received) {
+        if (!callbacks_.publish_namespace_received) {
             return Session::Callbacks::PublishNamespaceReceived(session, track_namespace, attributes);
         }
 
@@ -1942,8 +1938,8 @@ class SessionCallbacksAdapter : public DerivedSessionCallbacks
         return SafeCallback(
           [&] {
               quicr_reply_t reply{ .kind = CReplyKind::kPublishNamespace };
-              callbacks.publish_namespace_received(
-                GetSessionHandle(session), &c_track_namespace, &c_attributes, &reply, callbacks.user_data);
+              callbacks_.publish_namespace_received(
+                GetSessionHandle(session), &c_track_namespace, &c_attributes, &reply, callbacks_.user_data);
               return ToCppType<Reply<void, PublishNamespaceErrorCode>>(reply);
           },
           CallbackInternalError<PublishNamespaceErrorCode>());
@@ -1955,7 +1951,7 @@ class SessionCallbacksAdapter : public DerivedSessionCallbacks
       const FullTrackName& full_track_name,
       const StandaloneFetchAttributes& attributes) override
     {
-        if (!callbacks.standalone_fetch_received) {
+        if (!callbacks_.standalone_fetch_received) {
             return Session::Callbacks::StandaloneFetchReceived(session, request, full_track_name, attributes);
         }
 
@@ -1965,8 +1961,8 @@ class SessionCallbacksAdapter : public DerivedSessionCallbacks
         return SafeCallback(
           [&] {
               quicr_reply_t reply{ .kind = CReplyKind::kFetch };
-              callbacks.standalone_fetch_received(
-                GetSessionHandle(session), c_request, &c_full_track_name, &c_attributes, &reply, callbacks.user_data);
+              callbacks_.standalone_fetch_received(
+                GetSessionHandle(session), c_request, &c_full_track_name, &c_attributes, &reply, callbacks_.user_data);
               return ToCppType<Reply<const FetchResponse, FetchErrorCode>>(reply);
           },
           CallbackInternalError<FetchErrorCode>());
@@ -1977,7 +1973,7 @@ class SessionCallbacksAdapter : public DerivedSessionCallbacks
                                                                     const FullTrackName& full_track_name,
                                                                     const JoiningFetchAttributes& attributes) override
     {
-        if (!callbacks.joining_fetch_received) {
+        if (!callbacks_.joining_fetch_received) {
             return Session::Callbacks::JoiningFetchReceived(session, request, full_track_name, attributes);
         }
 
@@ -1987,8 +1983,8 @@ class SessionCallbacksAdapter : public DerivedSessionCallbacks
         return SafeCallback(
           [&] {
               quicr_reply_t reply{ .kind = CReplyKind::kFetch };
-              callbacks.joining_fetch_received(
-                GetSessionHandle(session), c_request, &c_full_track_name, &c_attributes, &reply, callbacks.user_data);
+              callbacks_.joining_fetch_received(
+                GetSessionHandle(session), c_request, &c_full_track_name, &c_attributes, &reply, callbacks_.user_data);
               return ToCppType<Reply<const FetchResponse, FetchErrorCode>>(reply);
           },
           CallbackInternalError<FetchErrorCode>());
@@ -1996,19 +1992,19 @@ class SessionCallbacksAdapter : public DerivedSessionCallbacks
 
     void FetchCancelReceived(const std::shared_ptr<Session>& session, const RequestInfo& request) override
     {
-        if (!callbacks.fetch_cancel_received) {
+        if (!callbacks_.fetch_cancel_received) {
             return Session::Callbacks::FetchCancelReceived(session, request);
         }
 
         const auto c_request = ToCType<quicr_request_info_t>(request);
         return SafeCallback(
-          [&] { callbacks.fetch_cancel_received(GetSessionHandle(session), c_request, callbacks.user_data); });
+          [&] { callbacks_.fetch_cancel_received(GetSessionHandle(session), c_request, callbacks_.user_data); });
     }
 
     Reply<TrackStatusResponse, RequestErrorCode> TrackStatusReceived(const std::shared_ptr<Session>& session,
                                                                      const FullTrackName& full_track_name) override
     {
-        if (!callbacks.track_status_received) {
+        if (!callbacks_.track_status_received) {
             return Session::Callbacks::TrackStatusReceived(session, full_track_name);
         }
 
@@ -2016,8 +2012,8 @@ class SessionCallbacksAdapter : public DerivedSessionCallbacks
         return SafeCallback(
           [&] {
               quicr_reply_t reply{ .kind = CReplyKind::kTrackStatus };
-              callbacks.track_status_received(
-                GetSessionHandle(session), &c_full_track_name, &reply, callbacks.user_data);
+              callbacks_.track_status_received(
+                GetSessionHandle(session), &c_full_track_name, &reply, callbacks_.user_data);
               return ToCppType<Reply<TrackStatusResponse, RequestErrorCode>>(reply);
           },
           CallbackInternalError<RequestErrorCode>());
@@ -2028,7 +2024,7 @@ class SessionCallbacksAdapter : public DerivedSessionCallbacks
                                                                  const FullTrackName& full_track_name,
                                                                  const SubscribeAttributes& attributes) override
     {
-        if (!callbacks.subscribe_received) {
+        if (!callbacks_.subscribe_received) {
             return Session::Callbacks::SubscribeReceived(session, request, full_track_name, attributes);
         }
 
@@ -2038,77 +2034,55 @@ class SessionCallbacksAdapter : public DerivedSessionCallbacks
         return SafeCallback(
           [&] {
               quicr_reply_t reply{ .kind = CReplyKind::kSubscribe };
-              callbacks.subscribe_received(
-                GetSessionHandle(session), c_request, &c_full_track_name, &c_attributes, &reply, callbacks.user_data);
+              callbacks_.subscribe_received(
+                GetSessionHandle(session), c_request, &c_full_track_name, &c_attributes, &reply, callbacks_.user_data);
               return ToCppType<Reply<SubscribeResponse, RequestErrorCode>>(reply);
           },
           CallbackInternalError<RequestErrorCode>());
     }
 
-  protected:
-    quicr_session_t* GetSessionHandle(const std::shared_ptr<Session>& session)
-    {
-        return owner ? owner : manager->GetOrCreateSessionHandle(session);
-    }
-
-    quicr_session_t* owner{ nullptr };
-    quicr_session_manager_t* manager{ nullptr };
-    CCallbacks callbacks;
-};
-
-class ClientCallbacksAdapter final
-  : public SessionCallbacksAdapter<Session::ClientCallbacks, quicr_session_client_callbacks_t>
-{
-  public:
-    using SessionCallbacksAdapter::SessionCallbacksAdapter;
-};
-
-class ServerCallbacksAdapter final
-  : public SessionCallbacksAdapter<Session::ServerCallbacks, quicr_session_server_callbacks_t>
-{
-  public:
-    using SessionCallbacksAdapter::SessionCallbacksAdapter;
-
     void PublishDoneReceived(const std::shared_ptr<Session>& session, const RequestInfo& request) override
     {
-        if (callbacks.publish_done_received) {
-            SafeCallback(callbacks.publish_done_received,
+        if (callbacks_.publish_done_received) {
+            SafeCallback(callbacks_.publish_done_received,
                          GetSessionHandle(session),
                          ToCType<quicr_request_info_t>(request),
-                         callbacks.user_data);
+                         callbacks_.user_data);
         }
     }
 
     void UnsubscribeReceived(const std::shared_ptr<Session>& session, const RequestInfo& request) override
     {
-        if (callbacks.unsubscribe_received) {
-            SafeCallback(callbacks.unsubscribe_received,
+        if (callbacks_.unsubscribe_received) {
+            SafeCallback(callbacks_.unsubscribe_received,
                          GetSessionHandle(session),
                          ToCType<quicr_request_info_t>(request),
-                         callbacks.user_data);
+                         callbacks_.user_data);
         }
     }
 
     void PublishNamespaceDoneReceived(const std::shared_ptr<Session>& session, const RequestInfo& request) override
     {
-        if (callbacks.publish_namespace_done_received) {
-            SafeCallback(callbacks.publish_namespace_done_received,
+        if (callbacks_.publish_namespace_done_received) {
+            SafeCallback(callbacks_.publish_namespace_done_received,
                          GetSessionHandle(session),
                          ToCType<quicr_request_info_t>(request),
-                         callbacks.user_data);
+                         callbacks_.user_data);
         }
     }
 
     void UnsubscribeNamespaceReceived(const std::shared_ptr<Session>& session,
                                       const TrackNamespace& track_namespace) override
     {
-        if (!callbacks.unsubscribe_namespace_received) {
+        if (!callbacks_.unsubscribe_namespace_received) {
             return;
         }
 
         const auto c_track_namespace = ToCType<quicr_track_namespace_t>(track_namespace);
-        SafeCallback(
-          callbacks.unsubscribe_namespace_received, GetSessionHandle(session), &c_track_namespace, callbacks.user_data);
+        SafeCallback(callbacks_.unsubscribe_namespace_received,
+                     GetSessionHandle(session),
+                     &c_track_namespace,
+                     callbacks_.user_data);
     }
 
     Reply<std::vector<TrackNamespace>, RequestErrorCode> SubscribeNamespaceReceived(
@@ -2116,8 +2090,8 @@ class ServerCallbacksAdapter final
       const TrackNamespace& prefix_namespace,
       const SubscribeNamespaceAttributes& attributes) override
     {
-        if (!callbacks.subscribe_namespace_received) {
-            return Session::ServerCallbacks::SubscribeNamespaceReceived(session, prefix_namespace, attributes);
+        if (!callbacks_.subscribe_namespace_received) {
+            return Session::Callbacks::SubscribeNamespaceReceived(session, prefix_namespace, attributes);
         }
 
         const auto c_prefix_namespace = ToCType<quicr_track_namespace_t>(prefix_namespace);
@@ -2125,8 +2099,8 @@ class ServerCallbacksAdapter final
         return SafeCallback(
           [&] {
               quicr_reply_t reply{ .kind = CReplyKind::kTrackNamespaces };
-              callbacks.subscribe_namespace_received(
-                GetSessionHandle(session), &c_prefix_namespace, &c_attributes, &reply, callbacks.user_data);
+              callbacks_.subscribe_namespace_received(
+                GetSessionHandle(session), &c_prefix_namespace, &c_attributes, &reply, callbacks_.user_data);
               return ToCppType<Reply<std::vector<TrackNamespace>, RequestErrorCode>>(reply);
           },
           CallbackInternalError<RequestErrorCode>());
@@ -2136,8 +2110,8 @@ class ServerCallbacksAdapter final
                                                           const TrackNamespace& prefix_namespace,
                                                           const SubscribeNamespaceAttributes& attributes) override
     {
-        if (!callbacks.subscribe_tracks_received) {
-            return Session::ServerCallbacks::SubscribeTracksReceived(session, prefix_namespace, attributes);
+        if (!callbacks_.subscribe_tracks_received) {
+            return Session::Callbacks::SubscribeTracksReceived(session, prefix_namespace, attributes);
         }
 
         const auto c_prefix_namespace = ToCType<quicr_track_namespace_t>(prefix_namespace);
@@ -2145,8 +2119,8 @@ class ServerCallbacksAdapter final
         return SafeCallback(
           [&] {
               quicr_reply_t reply{ .kind = CReplyKind::kRequest };
-              callbacks.subscribe_tracks_received(
-                GetSessionHandle(session), &c_prefix_namespace, &c_attributes, &reply, callbacks.user_data);
+              callbacks_.subscribe_tracks_received(
+                GetSessionHandle(session), &c_prefix_namespace, &c_attributes, &reply, callbacks_.user_data);
               return ToCppType<Reply<void, RequestErrorCode>>(reply);
           },
           CallbackInternalError<RequestErrorCode>());
@@ -2154,19 +2128,23 @@ class ServerCallbacksAdapter final
 
     Reply<void, ErrorCode> NewGroupRequested(const FullTrackName& full_track_name, std::uint64_t group_id) override
     {
-        if (!callbacks.new_group_requested) {
-            return Session::ServerCallbacks::NewGroupRequested(full_track_name, group_id);
+        if (!callbacks_.new_group_requested) {
+            return Session::Callbacks::NewGroupRequested(full_track_name, group_id);
         }
 
         const auto c_full_track_name = ToCType<quicr_full_track_name_t>(full_track_name);
         return SafeCallback(
           [&] {
               quicr_reply_t reply{ .kind = CReplyKind::kError };
-              callbacks.new_group_requested(&c_full_track_name, group_id, &reply, callbacks.user_data);
+              callbacks_.new_group_requested(&c_full_track_name, group_id, &reply, callbacks_.user_data);
               return ToCppType<Reply<void, ErrorCode>>(reply);
           },
           CallbackInternalError<ErrorCode>());
     }
+
+  private:
+    quicr_session_manager_t* manager_;
+    quicr_session_callbacks_t callbacks_;
 };
 
 class SessionManagerCallbacksAdapter final : public quicr::SessionManager::Callbacks
@@ -4996,7 +4974,7 @@ quicr_session_manager_destroy(quicr_session_manager_t* manager)
 quicr_status_t
 quicr_session_manager_add_client(quicr_session_manager_t* manager,
                                  const quicr_client_config_t* config,
-                                 const quicr_session_client_callbacks_t* callbacks,
+                                 const quicr_session_callbacks_t* callbacks,
                                  quicr_session_t** session)
 {
     return SafeCall([&] {
@@ -5005,16 +4983,13 @@ quicr_session_manager_add_client(quicr_session_manager_t* manager,
         }
 
         *session = nullptr;
-        auto handle = std::make_unique<quicr_session_t>();
-        handle->owner = manager;
-        auto adapter = std::make_shared<ClientCallbacksAdapter>(
-          handle.get(), callbacks ? *callbacks : quicr_session_client_callbacks_t{});
+        auto adapter = CallbacksAdapter::Create(manager, callbacks ? *callbacks : quicr_session_callbacks_t{});
         auto cpp_session = manager->impl->AddTransport(ToCppType<ClientConfig>(*config), std::move(adapter)).lock();
         if (!cpp_session) {
             return QUICR_STATUS_INTERNAL_ERROR;
         }
 
-        *session = manager->AddSessionHandle(cpp_session, std::move(handle));
+        *session = manager->GetOrCreateSessionHandle(cpp_session);
 
         return QUICR_STATUS_OK;
     });
@@ -5023,15 +4998,14 @@ quicr_session_manager_add_client(quicr_session_manager_t* manager,
 quicr_status_t
 quicr_session_manager_add_server(quicr_session_manager_t* manager,
                                  const quicr_server_config_t* config,
-                                 const quicr_session_server_callbacks_t* callbacks)
+                                 const quicr_session_callbacks_t* callbacks)
 {
     return SafeCall([&] {
         if (!manager || !manager->impl || !config) {
             return QUICR_STATUS_INVALID_ARGUMENT;
         }
 
-        auto adapter = std::make_shared<ServerCallbacksAdapter>(
-          manager, callbacks ? *callbacks : quicr_session_server_callbacks_t{});
+        auto adapter = CallbacksAdapter::Create(manager, callbacks ? *callbacks : quicr_session_callbacks_t{});
         manager->impl->AddTransport(ToCppType<ServerConfig>(*config), std::move(adapter));
 
         return QUICR_STATUS_OK;

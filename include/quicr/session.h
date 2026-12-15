@@ -142,7 +142,7 @@ namespace quicr {
          * @param cfg MoQ Client Configuration
          * @param transport Transport retained by the session.
          * @param connection Connection retained by the session.
-         * @param callbacks Client callbacks retained by the session; may be null.
+         * @param callbacks Callbacks retained by the session; may be null.
          * @param clock Clock retained by the session; must not be null.
          * @param logger Optional logger retained by the session.
          * @return Shared ownership of the new session.
@@ -150,7 +150,7 @@ namespace quicr {
         static std::shared_ptr<Session> Create(const ClientConfig& cfg,
                                                std::shared_ptr<Transport> transport,
                                                std::shared_ptr<Connection> connection,
-                                               std::shared_ptr<ClientCallbacks> callbacks,
+                                               std::shared_ptr<Callbacks> callbacks,
                                                std::shared_ptr<Clock> clock,
                                                std::shared_ptr<Logger> logger = nullptr)
         {
@@ -168,7 +168,7 @@ namespace quicr {
          * @param cfg MoQ Server Configuration
          * @param transport Transport retained by the session.
          * @param connection Connection retained by the session.
-         * @param callbacks Server callbacks retained by the session; may be null.
+         * @param callbacks Callbacks retained by the session; may be null.
          * @param clock Clock retained by the session; must not be null.
          * @param logger Optional logger retained by the session.
          * @return Shared ownership of the new session.
@@ -176,7 +176,7 @@ namespace quicr {
         static std::shared_ptr<Session> Create(const ServerConfig& cfg,
                                                std::shared_ptr<Transport> transport,
                                                std::shared_ptr<Connection> connection,
-                                               std::shared_ptr<ServerCallbacks> callbacks,
+                                               std::shared_ptr<Callbacks> callbacks,
                                                std::shared_ptr<Clock> clock,
                                                std::shared_ptr<Logger> logger = nullptr)
         {
@@ -447,13 +447,13 @@ namespace quicr {
          * @param cfg MoQ Client Configuration
          * @param transport Transport retained by the session.
          * @param connection Connection retained by the session.
-         * @param callbacks Client callbacks retained by the session; may be null.
+         * @param callbacks Callbacks retained by the session; may be null.
          * @param logger Optional logger retained by the session.
          */
         Session(const ClientConfig& cfg,
                 std::shared_ptr<Transport> transport,
                 std::shared_ptr<Connection> connection,
-                std::shared_ptr<ClientCallbacks> callbacks,
+                std::shared_ptr<Callbacks> callbacks,
                 std::shared_ptr<Logger> logger);
 
         /**
@@ -462,13 +462,13 @@ namespace quicr {
          * @param cfg MoQ Server Configuration
          * @param transport Transport retained by the session.
          * @param connection Connection retained by the session.
-         * @param callbacks Server callbacks retained by the session; may be null.
+         * @param callbacks Callbacks retained by the session; may be null.
          * @param logger Optional logger retained by the session.
          */
         Session(const ServerConfig& cfg,
                 std::shared_ptr<Transport> transport,
                 std::shared_ptr<Connection> connection,
-                std::shared_ptr<ServerCallbacks> callbacks,
+                std::shared_ptr<Callbacks> callbacks,
                 std::shared_ptr<Logger> logger);
 
         /**
@@ -477,14 +477,14 @@ namespace quicr {
          * @param cfg MoQ Instance Client Configuration
          * @param transport Transport retained by the session.
          * @param connection Connection retained by the session.
-         * @param callbacks Client callbacks retained by the session; may be null.
+         * @param callbacks Callbacks retained by the session; may be null.
          * @param clock Shared pointer to the tick service to use
          * @param logger Optional logger retained by the session.
          */
         Session(const ClientConfig& cfg,
                 std::shared_ptr<Transport> transport,
                 std::shared_ptr<Connection> connection,
-                std::shared_ptr<ClientCallbacks> callbacks,
+                std::shared_ptr<Callbacks> callbacks,
                 std::shared_ptr<Clock> clock,
                 std::shared_ptr<Logger> logger);
 
@@ -494,14 +494,14 @@ namespace quicr {
          * @param cfg MoQ Server Configuration
          * @param transport Transport retained by the session.
          * @param connection Connection retained by the session.
-         * @param callbacks Server callbacks retained by the session; may be null.
+         * @param callbacks Callbacks retained by the session; may be null.
          * @param clock Shared pointer to the tick service to use
          * @param logger Optional logger retained by the session.
          */
         Session(const ServerConfig& cfg,
                 std::shared_ptr<Transport> transport,
                 std::shared_ptr<Connection> connection,
-                std::shared_ptr<ServerCallbacks> callbacks,
+                std::shared_ptr<Callbacks> callbacks,
                 std::shared_ptr<Clock> clock,
                 std::shared_ptr<Logger> logger);
 

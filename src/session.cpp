@@ -316,7 +316,7 @@ namespace quicr {
     Session::Session(const ClientConfig& cfg,
                      std::shared_ptr<Transport> transport,
                      std::shared_ptr<Connection> connection,
-                     std::shared_ptr<ClientCallbacks> callbacks,
+                     std::shared_ptr<Callbacks> callbacks,
                      std::shared_ptr<Clock> clock,
                      std::shared_ptr<Logger> logger)
       : std::enable_shared_from_this<Session>()
@@ -337,7 +337,7 @@ namespace quicr {
     Session::Session(const ServerConfig& cfg,
                      std::shared_ptr<Transport> transport,
                      std::shared_ptr<Connection> connection,
-                     std::shared_ptr<ServerCallbacks> callbacks,
+                     std::shared_ptr<Callbacks> callbacks,
                      std::shared_ptr<Clock> clock,
                      std::shared_ptr<Logger> logger)
       : std::enable_shared_from_this<Session>()
@@ -359,7 +359,7 @@ namespace quicr {
     Session::Session(const ClientConfig& cfg,
                      std::shared_ptr<Transport> transport,
                      std::shared_ptr<Connection> connection,
-                     std::shared_ptr<ClientCallbacks> callbacks,
+                     std::shared_ptr<Callbacks> callbacks,
                      std::shared_ptr<Logger> logger)
       : Session(cfg,
                 std::move(transport),
@@ -373,7 +373,7 @@ namespace quicr {
     Session::Session(const ServerConfig& cfg,
                      std::shared_ptr<Transport> transport,
                      std::shared_ptr<Connection> connection,
-                     std::shared_ptr<ServerCallbacks> callbacks,
+                     std::shared_ptr<Callbacks> callbacks,
                      std::shared_ptr<Logger> logger)
       : Session(cfg,
                 std::move(transport),
@@ -1529,8 +1529,8 @@ namespace quicr {
         const bool is_reset = operation == StreamOperation::kCancel;
 
         if (is_sub_ns) {
-            if (auto callbacks = std::dynamic_pointer_cast<ServerCallbacks>(callbacks_)) {
-                callbacks->UnsubscribeNamespaceReceived(GetSharedPtr(), sub_ns_prefix);
+            if (callbacks_) {
+                callbacks_->UnsubscribeNamespaceReceived(GetSharedPtr(), sub_ns_prefix);
             }
             return;
         }
@@ -1538,8 +1538,8 @@ namespace quicr {
         if (is_pub_ns) {
             // The publisher has closed their request stream (PUBLISH_NAMESPACE_DONE).
             quic_transport_->CloseStream(stream, operation);
-            if (auto callbacks = std::dynamic_pointer_cast<ServerCallbacks>(callbacks_)) {
-                callbacks->PublishNamespaceDoneReceived(GetSharedPtr(), { stream->GetConnectionID(), request_id });
+            if (callbacks_) {
+                callbacks_->PublishNamespaceDoneReceived(GetSharedPtr(), { stream->GetConnectionID(), request_id });
             }
             return;
         }
@@ -1591,12 +1591,12 @@ namespace quicr {
             }
         }
 
-        if (const auto callbacks = std::dynamic_pointer_cast<ServerCallbacks>(callbacks_)) {
+        if (callbacks_) {
             if (notify_publish_done) {
-                callbacks->PublishDoneReceived(GetSharedPtr(), { stream->GetConnectionID(), request_id });
+                callbacks_->PublishDoneReceived(GetSharedPtr(), { stream->GetConnectionID(), request_id });
             }
             if (notify_unsubscribe) {
-                callbacks->UnsubscribeReceived(GetSharedPtr(), { stream->GetConnectionID(), request_id });
+                callbacks_->UnsubscribeReceived(GetSharedPtr(), { stream->GetConnectionID(), request_id });
             }
         }
         if (notify_fetch_cancel && callbacks_) {
@@ -3927,12 +3927,11 @@ namespace quicr {
                           return;
                       }
 
-                      const auto server_callbacks = std::dynamic_pointer_cast<ServerCallbacks>(self->callbacks_);
-                      if (!server_callbacks) {
+                      if (!callbacks_) {
                           return;
                       }
 
-                      server_callbacks->NewGroupRequested(tfn, *new_group_request_id)
+                      callbacks_->NewGroupRequested(tfn, *new_group_request_id)
                         .Resolve(quic_transport_, [=](const auto& new_group_result) {
                             if (new_group_result) {
                                 return;
@@ -4404,8 +4403,7 @@ namespace quicr {
                     filter = parameters.GetFilter(messages::FilterType::kTrackFilter);
                 }
 
-                auto callbacks = std::dynamic_pointer_cast<ServerCallbacks>(callbacks_);
-                if (!callbacks) {
+                if (!callbacks_) {
                     return true;
                 }
 
@@ -4431,7 +4429,7 @@ namespace quicr {
                         }));
                     }
 
-                    callbacks->SubscribeTracksReceived(GetSharedPtr(), track_namespace_prefix, attributes)
+                    callbacks_->SubscribeTracksReceived(GetSharedPtr(), track_namespace_prefix, attributes)
                       .Resolve(quic_transport_, [=, self = GetSharedPtr()](const auto& result) {
                           if (!self->IsCurrentRequestStream(request_id, stream)) {
                               return;
@@ -4466,7 +4464,7 @@ namespace quicr {
                         AddRequest(request);
                     }
 
-                    callbacks->SubscribeNamespaceReceived(GetSharedPtr(), track_namespace_prefix, attributes)
+                    callbacks_->SubscribeNamespaceReceived(GetSharedPtr(), track_namespace_prefix, attributes)
                       .Resolve(quic_transport_, [=, self = GetSharedPtr()](const auto& result) {
                           if (!self->IsCurrentRequestStream(request_id, stream)) {
                               return;
@@ -4573,8 +4571,8 @@ namespace quicr {
                     }
                 }
 
-                if (auto callbacks = std::dynamic_pointer_cast<ServerCallbacks>(callbacks_)) {
-                    callbacks->UnsubscribeNamespaceReceived(GetSharedPtr(), track_namespace);
+                if (callbacks_) {
+                    callbacks_->UnsubscribeNamespaceReceived(GetSharedPtr(), track_namespace);
                 }
                 return true;
             }
@@ -4630,8 +4628,8 @@ namespace quicr {
                 if (auto h = track_handler->Get<SubscribeTrackHandler>()) {
                     h->SetPublishDoneStreamCount(stream_count);
                     h->SetStatus(SubscribeTrackHandler::Status::kNotSubscribed);
-                    if (auto callbacks = std::dynamic_pointer_cast<ServerCallbacks>(callbacks_)) {
-                        callbacks->PublishDoneReceived(GetSharedPtr(), { connection->GetID(), *request_id });
+                    if (callbacks_) {
+                        callbacks_->PublishDoneReceived(GetSharedPtr(), { connection->GetID(), *request_id });
                     }
                 }
 
@@ -5098,8 +5096,8 @@ namespace quicr {
                 auto new_group_request_id = parameters.Get<std::uint64_t>(messages::ParameterType::kNewGroupRequest);
 
                 if (new_group_request_id.has_value()) {
-                    if (auto callbacks = std::dynamic_pointer_cast<ServerCallbacks>(callbacks_)) {
-                        callbacks->NewGroupRequested(updated_request->name, new_group_request_id.value())
+                    if (callbacks_) {
+                        callbacks_->NewGroupRequested(updated_request->name, new_group_request_id.value())
                           .Resolve(
                             quic_transport_,
                             [request_id, group_id = *new_group_request_id, self = GetSharedPtr()](const auto& result) {
