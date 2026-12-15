@@ -1961,7 +1961,13 @@ TEST_CASE("Integration - Unsubscribe resets the subscribe request stream")
             data_streams.push_back(data_stream);
         }
 
-        // Unsubscribe.
+        // Pausing must not prevent cancellation and detachment of the request.
+        handler->Pause();
+        REQUIRE_EQ(handler->GetStatus(), SubscribeTrackHandler::Status::kPaused);
+        CHECK_NOTHROW(session->UnsubscribeTrack(handler));
+        CHECK_FALSE(handler->GetRequestId().has_value());
+        CHECK_FALSE(handler->GetReceivedTrackAlias().has_value());
+        CHECK_EQ(handler->GetStatus(), SubscribeTrackHandler::Status::kNotSubscribed);
         CHECK_NOTHROW(session->UnsubscribeTrack(handler));
 
         // The peer should see that we closed our SUBSCRIBE request stream with RESET.
@@ -1969,16 +1975,20 @@ TEST_CASE("Integration - Unsubscribe resets the subscribe request stream")
         CHECK(server->WasStreamReset(request_stream_id) == true);
 
         // We should see that the peer RESET their side in response.
-        REQUIRE(WaitFor([&]() { return callbacks->CheckStreamState(request_stream_id).has_value(); }));
-        CHECK(callbacks->CheckStreamState(request_stream_id)->contains(StreamClosedFlag::kReset));
+        REQUIRE(WaitFor([&] {
+            const auto flags = callbacks->CheckStreamState(request_stream_id);
+            return flags && flags->contains(StreamClosedFlag::kReset);
+        }));
 
         CHECK(WaitFor([&] { return !request_stream->IsOpen(); }));
         for (const auto& data_stream : data_streams) {
             const auto data_stream_id = data_stream->GetStreamId();
             CAPTURE(data_stream_id);
-            // Accept FIN or RESET for now. A follow-up PR will require RESET on cancellation,
-            // as specified by draft-18 section 5.1.1.
-            REQUIRE(WaitFor([&] { return callbacks->CheckStreamState(data_stream_id).has_value(); }));
+            // Draft-18 §5.1.1 requires RESET for each open subgroup after STOP_SENDING.
+            REQUIRE(WaitFor([&] {
+                const auto flags = callbacks->CheckStreamState(data_stream_id);
+                return flags && flags->contains(StreamClosedFlag::kReset);
+            }));
             CHECK(WaitFor([&] { return !data_stream->IsOpen(); }));
             CHECK(WaitFor([&] { return connection->GetStream(data_stream_id) == nullptr; }));
         }
@@ -2005,7 +2015,58 @@ TEST_CASE("Integration - Unsubscribe resets the subscribe request stream")
     }
 }
 
-TEST_CASE("Integration - CloseRequestHandler UnsubscribeReceived when client UnsubscribeTrack")
+TEST_CASE("Integration - Unsubscribe cancels a publisher-initiated subscription")
+{
+    auto session_mgr = MakeTestSessionManager();
+    auto server = MakeTestServer(session_mgr, true);
+
+    auto test_unsubscribe = [&](const std::string& protocol_scheme) {
+        const auto client = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
+        const auto& session = client.first;
+        const auto& callbacks = client.second;
+
+        const FullTrackName ftn{ TrackNamespace(std::vector<std::string>{ "unsubscribe", "publish" }), { 1 } };
+        const auto publisher = TestPublishTrackHandler::Create(ftn, TrackMode::kStream, 1, 1, 5000, { 0, 0 });
+        CHECK_NOTHROW(session->PublishTrack(publisher));
+        REQUIRE(WaitFor([&] { return publisher->GetStatus() == PublishTrackHandler::Status::kOk; }));
+        const auto request_stream_ids = GetOpenRequestStreamIds(session);
+        REQUIRE(request_stream_ids.size() == 1);
+        const auto request_stream_id = *request_stream_ids.begin();
+
+        const auto subscriber = server->GetPublisherSubscribeHandler(TrackHash(ftn).track_fullname_hash);
+        REQUIRE(subscriber != nullptr);
+        const auto server_session = subscriber->GetSession().lock();
+        REQUIRE(server_session != nullptr);
+
+        // Draft-18 §5.1: the subscriber terminates a PUBLISH-initiated subscription with STOP_SENDING too.
+        CHECK_NOTHROW(server_session->UnsubscribeTrack(subscriber));
+        CHECK_FALSE(subscriber->GetRequestId().has_value());
+        CHECK_FALSE(subscriber->GetReceivedTrackAlias().has_value());
+        CHECK_EQ(subscriber->GetStatus(), SubscribeTrackHandler::Status::kNotSubscribed);
+
+        REQUIRE(WaitFor([&] {
+            const auto flags = callbacks->CheckStreamState(request_stream_id);
+            return flags && flags->contains(StreamClosedFlag::kStopSending);
+        }));
+        CHECK(WaitFor([&] { return publisher->GetStatus() == PublishTrackHandler::Status::kUnsubscribed; }));
+        CHECK(WaitFor([&] { return GetOpenRequestStreamIds(session).empty(); }));
+    };
+
+    SUBCASE("Raw QUIC")
+    {
+        test_unsubscribe("moq");
+    }
+    SUBCASE("WebTransport")
+    {
+        test_unsubscribe("https");
+    }
+    SUBCASE("QMUX")
+    {
+        test_unsubscribe("qmux");
+    }
+}
+
+TEST_CASE("Integration - UnsubscribeReceived when client UnsubscribeTrack")
 {
     auto session_mgr = MakeTestSessionManager();
     auto server = MakeTestServer(session_mgr);
@@ -2257,6 +2318,8 @@ TEST_CASE("Integration - Publish namespace done resets the request stream")
 
         // Done.
         CHECK_NOTHROW(session->PublishNamespaceDone(handler));
+        CHECK_EQ(handler->GetStatus(), PublishNamespaceHandler::Status::kNotPublished);
+        CHECK_FALSE(handler->GetRequestId().has_value());
 
         // Request stream reset.
         REQUIRE(WaitFor([&]() { return server->WasStreamReset(request_stream_id).has_value(); }));

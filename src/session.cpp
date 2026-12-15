@@ -1330,19 +1330,30 @@ namespace quicr {
     {
         track_handler->UnregisterSession(GetSharedPtr());
 
-        const auto& tfn = track_handler->GetFullTrackName();
-        auto th = TrackHash(tfn);
-        const auto& request = track_handler->GetRequest();
-        const auto request_stream = request ? request->GetStream() : nullptr;
+        const auto th = TrackHash(track_handler->GetFullTrackName());
+        std::shared_ptr<Stream> stream;
+        {
+            std::lock_guard _(state_mutex_);
+            const auto request = track_handler->GetRequest();
+            if (!RemoveRequest(request)) {
+                return;
+            }
 
-        QUICR_LOGGER_INFO(logger_,
-                          "Unsubscribe track conn_id: {} track_alias: {}",
-                          request_stream ? request_stream->GetConnectionID() : 0,
-                          th.track_fullname_hash);
+            stream = request->GetStream();
+            if (const auto alias = track_handler->GetReceivedTrackAlias()) {
+                sub_by_recv_track_alias.erase({ stream->GetConnectionID(), *alias });
+                track_handler->SetReceivedTrackAlias(std::nullopt);
+            }
+        }
 
-        std::lock_guard<std::mutex> lock(state_mutex_);
-
-        RemoveSubscribeTrack(*track_handler);
+        QUICR_LOGGER_INFO(
+          logger_, "Unsubscribe track conn_id: {} track_alias: {}", stream->GetConnectionID(), th.track_fullname_hash);
+        try {
+            quic_transport_->CloseStream(stream, StreamOperation::kCancel);
+        } catch (const std::exception& e) {
+            QUICR_LOGGER_ERROR(logger_, "Failed to send unsubscribe: {}", std::string_view(e.what()));
+        }
+        track_handler->SetStatus(SubscribeTrackHandler::Status::kNotSubscribed);
     }
 
     void Session::BindSubscriberTrack(const RequestInfo& request_info,
@@ -1424,60 +1435,9 @@ namespace quicr {
         SendRequestUpdate(request_stream, th, track_handler->pending_new_group_request_id_, priority, true);
     }
 
-    void Session::RemoveSubscribeTrack(SubscribeTrackHandler& handler, bool remove_handler)
-    {
-        auto handler_status = handler.GetStatus();
-
-        switch (handler_status) {
-            case SubscribeTrackHandler::Status::kDoneByFin:
-                [[fallthrough]];
-            case SubscribeTrackHandler::Status::kDoneByReset:
-                [[fallthrough]];
-            case SubscribeTrackHandler::Status::kOk:
-                [[fallthrough]];
-            case SubscribeTrackHandler::Status::kPaused:
-                [[fallthrough]];
-            case SubscribeTrackHandler::Status::kNewGroupRequested:
-                [[fallthrough]];
-            case SubscribeTrackHandler::Status::kPendingResponse:
-                try {
-                    if (not handler.IsPublisherInitiated()) {
-                        // The last subscriber is removed by pausing first. A paused subscription is
-                        // still live, and leaving its request stream open keeps the publisher's
-                        // handler registered for the next SUBSCRIBE.
-                        const auto& request = handler.GetRequest();
-                        const auto request_stream = request ? request->GetStream() : nullptr;
-                        if (request_stream != nullptr) {
-                            quic_transport_->CloseStream(request_stream, StreamOperation::kCancel);
-                        }
-                    }
-                } catch (const std::exception& e) {
-                    QUICR_LOGGER_ERROR(logger_, "Failed to send unsubscribe: {}", std::string_view(e.what()));
-                }
-
-                handler.SetStatus(SubscribeTrackHandler::Status::kNotSubscribed);
-                break;
-
-            default:
-                break;
-        }
-
-        if (remove_handler) {
-            const auto& request = handler.GetRequest();
-            const auto request_stream = request ? request->GetStream() : nullptr;
-            const auto connection = request_stream ? request_stream->GetConnection() : nullptr;
-            RemoveRequest(request);
-
-            if (handler.GetReceivedTrackAlias().has_value()) {
-                sub_by_recv_track_alias.erase(
-                  { connection ? connection->GetID() : 0, handler.GetReceivedTrackAlias().value() });
-            }
-        }
-    }
-
-    void Session::CloseRequestHandler(std::uint64_t request_id,
-                                      const std::shared_ptr<Stream>& stream,
-                                      StreamClosedFlag flag)
+    void Session::OnRemoteRequestClose(std::uint64_t request_id,
+                                       const std::shared_ptr<Stream>& stream,
+                                       StreamClosedFlag flag)
     {
         std::vector<std::shared_ptr<TrackHandler>> handlers;
         bool is_pub_ns = false;
@@ -1514,6 +1474,7 @@ namespace quicr {
                     if (const auto sub_handler = handler ? handler->Get<SubscribeTrackHandler>() : nullptr) {
                         if (const auto alias = sub_handler->GetReceivedTrackAlias()) {
                             sub_by_recv_track_alias.erase({ stream->GetConnectionID(), *alias });
+                            sub_handler->SetReceivedTrackAlias(std::nullopt);
                         }
                     }
                 }
@@ -1532,6 +1493,7 @@ namespace quicr {
         const auto operation = flag == StreamClosedFlag::kFin ? StreamOperation::kFin : StreamOperation::kCancel;
         const bool is_reset = operation == StreamOperation::kCancel;
 
+        quic_transport_->CloseStream(stream, operation);
         if (is_sub_ns) {
             if (auto callbacks = std::dynamic_pointer_cast<ServerCallbacks>(callbacks_)) {
                 callbacks->UnsubscribeNamespaceReceived(GetSharedPtr(), sub_ns_prefix);
@@ -1541,18 +1503,12 @@ namespace quicr {
 
         if (is_pub_ns) {
             // The publisher has closed their request stream (PUBLISH_NAMESPACE_DONE).
-            quic_transport_->CloseStream(stream, operation);
             if (auto callbacks = std::dynamic_pointer_cast<ServerCallbacks>(callbacks_)) {
                 callbacks->PublishNamespaceDoneReceived(GetSharedPtr(), { stream->GetConnectionID(), request_id });
             }
             return;
         }
 
-        if (handlers.empty()) {
-            return;
-        }
-
-        quic_transport_->CloseStream(stream, operation);
         bool notify_publish_done = false;
         bool notify_unsubscribe = false;
         bool notify_fetch_cancel = false;
@@ -1791,27 +1747,23 @@ namespace quicr {
     {
         track_handler->UnregisterSession(GetSharedPtr());
 
-        const auto& prefix = track_handler->GetPrefix();
-        const auto prefix_hash = hash(prefix);
+        std::shared_ptr<Stream> stream;
+        {
+            std::lock_guard _(state_mutex_);
+            const auto request = track_handler->GetRequest();
+            if (!RemoveRequest(request)) {
+                return;
+            }
 
-        std::lock_guard<std::mutex> lock(state_mutex_);
-
-        const auto& request = track_handler->GetRequest();
-        const auto request_stream = request ? request->GetStream() : nullptr;
+            stream = request->GetStream();
+        }
 
         QUICR_LOGGER_INFO(logger_,
                           "PublishNamespaceDone (conn_id={}, prefix_hash={})",
-                          request_stream ? request_stream->GetConnectionID() : 0,
-                          prefix_hash);
-
-        if (request_stream == nullptr) {
-            QUICR_LOGGER_ERROR(
-              logger_, "PublishNamespaceDone missing request context conn_id: {} prefix_hash: {}", 0, prefix_hash);
-            return;
-        }
-
-        quic_transport_->CloseStream(request_stream, StreamOperation::kCancel);
-        RemoveRequest(request);
+                          stream->GetConnectionID(),
+                          hash(track_handler->GetPrefix()));
+        quic_transport_->CloseStream(stream, StreamOperation::kCancel);
+        track_handler->SetStatus(PublishNamespaceHandler::Status::kNotPublished);
     }
 
     void Session::FetchTrack(std::shared_ptr<FetchTrackHandler> track_handler)
@@ -2600,7 +2552,7 @@ namespace quicr {
                                        *request_id);
                     return;
                 }
-                CloseRequestHandler(*request_id, stream, flag);
+                OnRemoteRequestClose(*request_id, stream, flag);
                 return;
             }
             // If this was a data stream, notify the handler.
@@ -4438,7 +4390,7 @@ namespace quicr {
                 }
 
                 // Record the subscription before the application callback. A deferred reply can
-                // outlive the request stream, and CloseRequestHandler can only clean it up if it
+                // outlive the request stream, and OnRemoteRequestClose can only clean it up if it
                 // is already registered.
                 const SubscribeNamespaceAttributes attributes{
                     .request_id = request_id,

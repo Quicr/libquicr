@@ -720,11 +720,9 @@ namespace quicr {
         // Other member functions
         /*===================================================================*/
 
-        void RemoveSubscribeTrack(SubscribeTrackHandler& handler, bool remove_handler = true)
-          QUICR_REQUIRES(state_mutex_);
-
-        void CloseRequestHandler(std::uint64_t request_id, const std::shared_ptr<Stream>& stream, StreamClosedFlag flag)
-          QUICR_EXCLUDES(state_mutex_);
+        void OnRemoteRequestClose(std::uint64_t request_id,
+                                  const std::shared_ptr<Stream>& stream,
+                                  StreamClosedFlag flag) QUICR_EXCLUDES(state_mutex_);
 
         using RequestKey = std::pair<std::uint64_t, std::uint64_t>;
 
