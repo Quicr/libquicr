@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 
 #include <quicr/config.h>
-#include <quicr/session_callbacks.h>
+#include <quicr/session.h>
 
 #include <future>
 #include <map>
@@ -18,9 +18,11 @@ namespace quicr {
 }
 
 namespace quicr_test {
-    class TestClient final : public quicr::Session::ClientCallbacks
+    class TestClient final : public quicr::Session::Callbacks
     {
       public:
+        static std::shared_ptr<TestClient> Create() { return std::make_shared<TestClient>(); }
+
         // Connection.
         void SetConnectedPromise(std::promise<quicr::SetupAttributes> promise)
         {

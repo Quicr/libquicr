@@ -100,9 +100,8 @@ factories exist.
 
 ### Callbacks and handlers
 
-`Session::ClientCallbacks` and `Session::ServerCallbacks` provide connection and
-peer-request callbacks. Both inherit common callbacks from
-`Session::Callbacks`.
+`Session::Callbacks` provides connection and peer-request callbacks for both
+client and server sessions. Session mode determines which callbacks can occur.
 
 Track and namespace handlers represent active requests:
 
@@ -173,8 +172,7 @@ sequenceDiagram
 1. `SessionManager` creates and starts a transport.
 2. A connection is associated with a new `Session`.
 3. When QUIC is ready, the session opens its control stream and sends SETUP.
-4. The peer's SETUP is validated by `ServerSetupReceived()` or
-   `ClientSetupReceived()`.
+4. The peer's SETUP is validated by `Session::Callbacks::SetupReceived()`.
 5. The session reaches `kReady` only after local SETUP has been sent and peer
    SETUP has been accepted.
 6. `Disconnect()` detaches the session delegate and asks the transport to close

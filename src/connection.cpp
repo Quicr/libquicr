@@ -114,6 +114,12 @@ namespace quicr {
         return std::exchange(setup_received_, true) == false;
     }
 
+    bool Connection::CanSendRequests() const
+    {
+        std::lock_guard _(mutex_);
+        return status_.load(std::memory_order_relaxed) == Status::kReady && setup_sent_;
+    }
+
     bool Connection::IsSetupComplete() const
     {
         std::lock_guard _(mutex_);
