@@ -366,7 +366,7 @@ MakeTestServer(quicr::SessionManager& session_mgr,
     // a subscriber on separate connections) works the same way a real relay would.
     auto server = TestServer::Create();
 
-    session_mgr.AddListener(server_config, server);
+    session_mgr.Listen(server_config, server);
 
     return server;
 }
@@ -864,7 +864,7 @@ TestTlsTrustRoots(const std::string& scheme)
     std::promise<SetupAttributes> server_setup_promise;
     auto server_setup = server_setup_promise.get_future();
     server->SetSetupReceivedPromise(std::move(server_setup_promise));
-    session_mgr.AddListener(server_config, server);
+    session_mgr.Listen(server_config, server);
 
     auto client_config = MakeTestClientConfig(scheme, host);
     client_config.transport_config.tls_root_trust_filename = roots;
@@ -922,7 +922,7 @@ TEST_CASE("Integration - TLS trust root on server is rejected")
     auto session_mgr = MakeTestSessionManager();
     auto server_config = MakeTestServerConfig();
     server_config.transport_config.tls_root_trust_filename = "server-cert.pem";
-    CHECK_THROWS_AS(session_mgr.AddListener(server_config, TestServer::Create()), std::runtime_error);
+    CHECK_THROWS_AS(session_mgr.Listen(server_config, TestServer::Create()), std::runtime_error);
 }
 
 TEST_CASE("Integration - Session manager removes closed sessions and can reconnect")

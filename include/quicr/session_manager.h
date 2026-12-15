@@ -111,7 +111,7 @@ namespace quicr {
          *
          * @note Accepted sessions are reported asynchronously through `Callbacks::OnNewSession`.
          */
-        void AddListener(const ServerConfig& config, std::shared_ptr<Session::Callbacks> callbacks = nullptr);
+        void Listen(const ServerConfig& config, std::shared_ptr<Session::Callbacks> callbacks = nullptr);
 
         /**
          * @brief Returns a list of weak pointers to the currently stored sessions.

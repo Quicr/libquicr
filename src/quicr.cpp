@@ -5024,7 +5024,7 @@ quicr_session_manager_add_listener(quicr_session_manager_t* manager,
         }
 
         auto adapter = CallbacksAdapter::Create(manager, callbacks ? *callbacks : quicr_session_callbacks_t{});
-        manager->impl->AddListener(ToCppType<ServerConfig>(*config), std::move(adapter));
+        manager->impl->Listen(ToCppType<ServerConfig>(*config), std::move(adapter));
 
         return QUICR_STATUS_OK;
     });

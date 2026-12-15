@@ -104,7 +104,7 @@ namespace {
             auto config = quicr_test::MakeTestServerConfig();
             config.transport_config.metrics_sample_ms = kInactiveMetricsSampleMs;
             config.transport_config.max_connections = 32;
-            manager.AddListener(config, server);
+            manager.Listen(config, server);
         }
 
         std::string ConnectUri() const

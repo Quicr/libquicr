@@ -111,9 +111,10 @@ namespace quicr {
                 created_session = session;
                 transports_.at(transport_id).sessions[connection->GetID()] = std::move(session);
 
-                callbacks_->OnNewSession(created_session);
                 cv.notify_all();
             }
+
+            callbacks_->OnNewSession(created_session);
         };
 
         auto connection = transport->Start();
@@ -133,7 +134,7 @@ namespace quicr {
         return created_session;
     }
 
-    void SessionManager::AddListener(const ServerConfig& config, std::shared_ptr<Session::Callbacks> callbacks)
+    void SessionManager::Listen(const ServerConfig& config, std::shared_ptr<Session::Callbacks> callbacks)
     {
         ShutdownRetiredTransports();
 
