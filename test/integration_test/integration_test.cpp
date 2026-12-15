@@ -925,6 +925,36 @@ TEST_CASE("Integration - TLS trust root on server is rejected")
     CHECK_THROWS_AS(session_mgr.AddListener(server_config, TestServer::Create()), std::runtime_error);
 }
 
+TEST_CASE("Integration - Session manager removes closed sessions and can reconnect")
+{
+    auto server_mgr = MakeTestSessionManager();
+    auto server = MakeTestServer(server_mgr);
+    auto client_mgr = MakeTestSessionManager();
+    CHECK(client_mgr.GetSessions().empty());
+
+    for (int attempt = 0; attempt < 2; ++attempt) {
+        const auto [session, callbacks] = MakeTestClient(client_mgr);
+        REQUIRE(session->GetStatus() == Session::Status::kReady);
+
+        const auto sessions = client_mgr.GetSessions();
+        REQUIRE(sessions.size() == 1);
+        CHECK(sessions.front().lock() == session);
+        std::shared_ptr<Session> accepted;
+        REQUIRE(WaitFor([&] {
+            const auto server_sessions = server_mgr.GetSessions();
+            if (server_sessions.size() == 1) {
+                accepted = server_sessions.front().lock();
+            }
+            return accepted && accepted->GetStatus() == Session::Status::kReady;
+        }));
+
+        session->Disconnect();
+        REQUIRE(WaitFor([&] { return client_mgr.GetSessions().empty(); }));
+        accepted->Disconnect();
+        REQUIRE(WaitFor([&] { return server_mgr.GetSessions().empty(); }));
+    }
+}
+
 TEST_CASE("Integration - Server SETUP can arrive before client transport ready")
 {
     auto session_mgr = MakeTestSessionManager();

@@ -43,18 +43,17 @@ namespace quicr {
 
     SessionManager::~SessionManager()
     {
-        decltype(transports_) transports;
-        decltype(retired_transports_) retired_transports;
+        std::vector<std::shared_ptr<Transport>> transports;
         {
             std::lock_guard lock(mutex_);
-            transports.swap(transports_);
-            retired_transports.swap(retired_transports_);
+            transports.swap(retired_transports_);
+            transports.reserve(transports.size() + transports_.size());
+            for (const auto& [_, transport_sessions] : transports_) {
+                transports.push_back(transport_sessions.transport);
+            }
         }
 
-        for (const auto& [_, transport_sessions] : transports) {
-            transport_sessions.transport->Shutdown();
-        }
-        for (const auto& transport : retired_transports) {
+        for (const auto& transport : transports) {
             transport->Shutdown();
         }
     }
