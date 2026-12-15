@@ -95,9 +95,8 @@ request decision that must perform slow work.
 
 ## Session callbacks and replies
 
-Client applications derive from `quicr::Session::ClientCallbacks`. Server
-applications derive from `quicr::Session::ServerCallbacks`. Both inherit the
-common `Session::Callbacks` interface.
+Applications derive from `quicr::Session::Callbacks`. The
+session mode determines which callbacks can be invoked.
 
 Notification callbacks return `void`, for example:
 
@@ -184,7 +183,7 @@ Create a `ClientConfig`, callback object, and `SessionManager`, then call
 `AddTransport()`:
 
 ```cpp
-class ClientEvents : public quicr::Session::ClientCallbacks
+class ClientEvents : public quicr::Session::Callbacks
 {
   public:
     void StatusChanged(
@@ -371,7 +370,7 @@ namespace, and fetch session methods.
 
 ## Creating a server
 
-Server mode uses `ServerConfig`, `Session::ServerCallbacks`, and optional
+Server mode uses `ServerConfig`, `Session::Callbacks`, and optional
 `SessionManager::Callbacks`:
 
 ```cpp
@@ -402,9 +401,10 @@ Certificate and key material remain external files; do not embed either in
 source code. Validate deployed certificates for validity dates, key strength,
 signature algorithm, hostname/SAN, and intended trust model.
 
-`ServerCallbacks` answers incoming SETUP, SUBSCRIBE, PUBLISH, NAMESPACE, FETCH,
-and teardown requests. A server-mode session supplies protocol mechanics for one
-connection; cross-session relay routing remains application policy.
+The server's `Session::Callbacks` implementation answers incoming SETUP,
+SUBSCRIBE, PUBLISH, NAMESPACE, FETCH, and teardown requests. A server-mode
+session supplies protocol mechanics for one connection; cross-session relay
+routing remains application policy.
 
 For relay use:
 

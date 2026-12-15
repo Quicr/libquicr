@@ -75,7 +75,7 @@ main()
         goto cleanup;
     }
 
-    quicr_session_client_callbacks_t callbacks = {
+    quicr_session_callbacks_t callbacks = {
         .setup_received = setup_received,
     };
     if (quicr_session_manager_add_client(session_manager, &config, &callbacks, &session) != QUICR_STATUS_OK) {

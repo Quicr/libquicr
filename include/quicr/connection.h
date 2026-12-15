@@ -197,6 +197,9 @@ namespace quicr {
 
         bool RecordSetupReceived();
 
+        /// @brief Whether the transport is ready and local SETUP has been queued.
+        bool CanSendRequests() const;
+
         bool IsSetupComplete() const;
 
         void SetRxControlStreamId(std::uint64_t stream_id);
