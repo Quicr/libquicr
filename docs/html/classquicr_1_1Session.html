@@ -1145,6 +1145,12 @@ Protected Member Functions</h2></td></tr>
   </dd>
 </dl>
 <dl class="section pre"><dt>Precondition</dt><dd><code>track_handler</code> must not be null. </dd></dl>
+<dl class="exception"><dt>Exceptions</dt><dd>
+  <table class="exception">
+    <tr><td class="paramname">std::logic_error</td><td>if the default connection is not ready for requests. </td></tr>
+  </table>
+  </dd>
+</dl>
 
 </div>
 </div>
@@ -1419,6 +1425,12 @@ Protected Member Functions</h2></td></tr>
   </dd>
 </dl>
 <dl class="section pre"><dt>Precondition</dt><dd><code>ns_handler</code> must not be null. </dd></dl>
+<dl class="exception"><dt>Exceptions</dt><dd>
+  <table class="exception">
+    <tr><td class="paramname">std::logic_error</td><td>if the default connection is not ready for requests. </td></tr>
+  </table>
+  </dd>
+</dl>
 
 </div>
 </div>
@@ -1475,6 +1487,12 @@ Protected Member Functions</h2></td></tr>
   </dd>
 </dl>
 <dl class="section pre"><dt>Precondition</dt><dd><code>track_handler</code> must not be null. </dd></dl>
+<dl class="exception"><dt>Exceptions</dt><dd>
+  <table class="exception">
+    <tr><td class="paramname">std::logic_error</td><td>if the default connection is not ready for requests. </td></tr>
+  </table>
+  </dd>
+</dl>
 
 </div>
 </div>
@@ -1504,7 +1522,7 @@ Protected Member Functions</h2></td></tr>
 <dl class="exception"><dt>Exceptions</dt><dd>
   <table class="exception">
     <tr><td class="paramname">std::invalid_argument</td><td>if handler is null. </td></tr>
-    <tr><td class="paramname">std::logic_error</td><td>if the handler has a pending request. </td></tr>
+    <tr><td class="paramname">std::logic_error</td><td>if the handler has a pending request or the default connection is not ready for requests. </td></tr>
   </table>
   </dd>
 </dl>
@@ -1588,6 +1606,12 @@ Protected Member Functions</h2></td></tr>
   </dd>
 </dl>
 <dl class="section pre"><dt>Precondition</dt><dd><code>handler</code> must not be null. </dd></dl>
+<dl class="exception"><dt>Exceptions</dt><dd>
+  <table class="exception">
+    <tr><td class="paramname">std::logic_error</td><td>if the default connection is not ready for requests. </td></tr>
+  </table>
+  </dd>
+</dl>
 
 </div>
 </div>
@@ -1617,7 +1641,7 @@ Protected Member Functions</h2></td></tr>
 <dl class="section pre"><dt>Precondition</dt><dd><code>track_handler</code> must not be null. </dd></dl>
 <dl class="exception"><dt>Exceptions</dt><dd>
   <table class="exception">
-    <tr><td class="paramname">std::logic_error</td><td>if the handler is publisher-initiated or the session has no default connection. </td></tr>
+    <tr><td class="paramname">std::logic_error</td><td>if the handler is publisher-initiated or the default connection is not ready for requests. </td></tr>
   </table>
   </dd>
 </dl>

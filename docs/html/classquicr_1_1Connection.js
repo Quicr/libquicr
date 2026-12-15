@@ -17,6 +17,7 @@ var classquicr_1_1Connection =
     ] ],
     [ "Connection", "classquicr_1_1Connection.html#aea8add1f5e0f1e43c67d3a582d657b03", null ],
     [ "~Connection", "classquicr_1_1Connection.html#a9265fdb997e5003fca9d85552a93bd15", null ],
+    [ "CanSendRequests", "classquicr_1_1Connection.html#a9be1099573618dad585367cca8a49abd", null ],
     [ "GetDelegate", "classquicr_1_1Connection.html#acea847dc9008c6d5138f3e5e850f040b", null ],
     [ "GetFirstUnprocessedRequestId", "classquicr_1_1Connection.html#a8cd1f309913533fa2c42d80b88a38b3d", null ],
     [ "GetID", "classquicr_1_1Connection.html#a9775916c53ef029c906a3281d2562194", null ],
