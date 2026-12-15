@@ -111,16 +111,14 @@ Inheritance diagram for quicr::Session:</div>
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a name="nested-classes"></a>
 Classes</h2></td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1Session_1_1Callbacks.html">Callbacks</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Callback interface for session events common to both client and server mode.  <a href="structquicr_1_1Session_1_1Callbacks.html#details">More...</a><br /></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Unified callback interface for client and server session events.  <a href="structquicr_1_1Session_1_1Callbacks.html#details">More...</a><br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1Session_1_1ClientCallbacks.html">ClientCallbacks</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Callback interface for session events specific to client mode.  <a href="structquicr_1_1Session_1_1ClientCallbacks.html#details">More...</a><br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1Session_1_1ConnectionRemoteInfo.html">ConnectionRemoteInfo</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="classquicr_1_1Connection.html" title="Transport-independent state and callback dispatch for one connection.">Connection</a> remote information.  <a href="structquicr_1_1Session_1_1ConnectionRemoteInfo.html#details">More...</a><br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1Session_1_1ServerCallbacks.html">ServerCallbacks</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Callback interface for session events specific to server mode.  <a href="structquicr_1_1Session_1_1ServerCallbacks.html#details">More...</a><br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a name="pub-types"></a>
@@ -259,30 +257,30 @@ Public Member Functions</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a name="pub-static-methods"></a>
 Static Public Member Functions</h2></td></tr>
-<tr class="memitem:a9f1f6c8d747a1d81701066a438c48e62"><td class="memItemLeft" align="right" valign="top">static std::shared_ptr&lt; <a class="el" href="classquicr_1_1Session.html">Session</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Session.html#a9f1f6c8d747a1d81701066a438c48e62">Create</a> (const <a class="el" href="structquicr_1_1ClientConfig.html">ClientConfig</a> &amp;cfg, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Transport.html">Transport</a> &gt; transport, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Connection.html">Connection</a> &gt; connection, std::shared_ptr&lt; <a class="el" href="structquicr_1_1Session_1_1ClientCallbacks.html">ClientCallbacks</a> &gt; callbacks, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Clock.html">Clock</a> &gt; clock, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Logger.html">Logger</a> &gt; logger=nullptr)</td></tr>
-<tr class="memdesc:a9f1f6c8d747a1d81701066a438c48e62"><td class="mdescLeft">&#160;</td><td class="mdescRight">Create a client-mode endpoint.  <a href="classquicr_1_1Session.html#a9f1f6c8d747a1d81701066a438c48e62">More...</a><br /></td></tr>
-<tr class="separator:a9f1f6c8d747a1d81701066a438c48e62"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a4e92a80d931f8580d5dd1a28626f9304"><td class="memItemLeft" align="right" valign="top">static std::shared_ptr&lt; <a class="el" href="classquicr_1_1Session.html">Session</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Session.html#a4e92a80d931f8580d5dd1a28626f9304">Create</a> (const <a class="el" href="structquicr_1_1ServerConfig.html">ServerConfig</a> &amp;cfg, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Transport.html">Transport</a> &gt; transport, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Connection.html">Connection</a> &gt; connection, std::shared_ptr&lt; <a class="el" href="structquicr_1_1Session_1_1ServerCallbacks.html">ServerCallbacks</a> &gt; callbacks, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Clock.html">Clock</a> &gt; clock, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Logger.html">Logger</a> &gt; logger=nullptr)</td></tr>
-<tr class="memdesc:a4e92a80d931f8580d5dd1a28626f9304"><td class="mdescLeft">&#160;</td><td class="mdescRight">Create a server-mode endpoint.  <a href="classquicr_1_1Session.html#a4e92a80d931f8580d5dd1a28626f9304">More...</a><br /></td></tr>
-<tr class="separator:a4e92a80d931f8580d5dd1a28626f9304"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a62404e3158e5bc60d9eb2b72f8b9c953"><td class="memItemLeft" align="right" valign="top">static std::shared_ptr&lt; <a class="el" href="classquicr_1_1Session.html">Session</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Session.html#a62404e3158e5bc60d9eb2b72f8b9c953">Create</a> (const <a class="el" href="structquicr_1_1ClientConfig.html">ClientConfig</a> &amp;cfg, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Transport.html">Transport</a> &gt; transport, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Connection.html">Connection</a> &gt; connection, std::shared_ptr&lt; <a class="el" href="structquicr_1_1Session_1_1Callbacks.html">Callbacks</a> &gt; callbacks, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Clock.html">Clock</a> &gt; clock, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Logger.html">Logger</a> &gt; logger=nullptr)</td></tr>
+<tr class="memdesc:a62404e3158e5bc60d9eb2b72f8b9c953"><td class="mdescLeft">&#160;</td><td class="mdescRight">Create a client-mode endpoint.  <a href="classquicr_1_1Session.html#a62404e3158e5bc60d9eb2b72f8b9c953">More...</a><br /></td></tr>
+<tr class="separator:a62404e3158e5bc60d9eb2b72f8b9c953"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a31e88551ae9293aae89f84e49a386bb1"><td class="memItemLeft" align="right" valign="top">static std::shared_ptr&lt; <a class="el" href="classquicr_1_1Session.html">Session</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Session.html#a31e88551ae9293aae89f84e49a386bb1">Create</a> (const <a class="el" href="structquicr_1_1ServerConfig.html">ServerConfig</a> &amp;cfg, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Transport.html">Transport</a> &gt; transport, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Connection.html">Connection</a> &gt; connection, std::shared_ptr&lt; <a class="el" href="structquicr_1_1Session_1_1Callbacks.html">Callbacks</a> &gt; callbacks, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Clock.html">Clock</a> &gt; clock, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Logger.html">Logger</a> &gt; logger=nullptr)</td></tr>
+<tr class="memdesc:a31e88551ae9293aae89f84e49a386bb1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Create a server-mode endpoint.  <a href="classquicr_1_1Session.html#a31e88551ae9293aae89f84e49a386bb1">More...</a><br /></td></tr>
+<tr class="separator:a31e88551ae9293aae89f84e49a386bb1"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a name="pro-methods"></a>
 Protected Member Functions</h2></td></tr>
 <tr class="memitem:a35322e3b96e2f4b5204cf185a207efc8"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Session.html#a35322e3b96e2f4b5204cf185a207efc8">Session</a> ()=delete</td></tr>
 <tr class="memdesc:a35322e3b96e2f4b5204cf185a207efc8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Default construction is disabled; use a mode-specific constructor.  <a href="classquicr_1_1Session.html#a35322e3b96e2f4b5204cf185a207efc8">More...</a><br /></td></tr>
 <tr class="separator:a35322e3b96e2f4b5204cf185a207efc8"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a3821c69360e034d45fb217c7ce5885a9"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Session.html#a3821c69360e034d45fb217c7ce5885a9">Session</a> (const <a class="el" href="structquicr_1_1ClientConfig.html">ClientConfig</a> &amp;cfg, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Transport.html">Transport</a> &gt; transport, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Connection.html">Connection</a> &gt; connection, std::shared_ptr&lt; <a class="el" href="structquicr_1_1Session_1_1ClientCallbacks.html">ClientCallbacks</a> &gt; callbacks, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Logger.html">Logger</a> &gt; logger)</td></tr>
-<tr class="memdesc:a3821c69360e034d45fb217c7ce5885a9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Client mode constructor.  <a href="classquicr_1_1Session.html#a3821c69360e034d45fb217c7ce5885a9">More...</a><br /></td></tr>
-<tr class="separator:a3821c69360e034d45fb217c7ce5885a9"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a4fecdfbd697cf70e3722839ef01e80a4"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Session.html#a4fecdfbd697cf70e3722839ef01e80a4">Session</a> (const <a class="el" href="structquicr_1_1ServerConfig.html">ServerConfig</a> &amp;cfg, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Transport.html">Transport</a> &gt; transport, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Connection.html">Connection</a> &gt; connection, std::shared_ptr&lt; <a class="el" href="structquicr_1_1Session_1_1ServerCallbacks.html">ServerCallbacks</a> &gt; callbacks, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Logger.html">Logger</a> &gt; logger)</td></tr>
-<tr class="memdesc:a4fecdfbd697cf70e3722839ef01e80a4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Server mode constructor.  <a href="classquicr_1_1Session.html#a4fecdfbd697cf70e3722839ef01e80a4">More...</a><br /></td></tr>
-<tr class="separator:a4fecdfbd697cf70e3722839ef01e80a4"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a25bf290c59b712784ca15351fbccaf14"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Session.html#a25bf290c59b712784ca15351fbccaf14">Session</a> (const <a class="el" href="structquicr_1_1ClientConfig.html">ClientConfig</a> &amp;cfg, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Transport.html">Transport</a> &gt; transport, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Connection.html">Connection</a> &gt; connection, std::shared_ptr&lt; <a class="el" href="structquicr_1_1Session_1_1ClientCallbacks.html">ClientCallbacks</a> &gt; callbacks, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Clock.html">Clock</a> &gt; clock, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Logger.html">Logger</a> &gt; logger)</td></tr>
-<tr class="memdesc:a25bf290c59b712784ca15351fbccaf14"><td class="mdescLeft">&#160;</td><td class="mdescRight">Client mode constructor with explicit tick service.  <a href="classquicr_1_1Session.html#a25bf290c59b712784ca15351fbccaf14">More...</a><br /></td></tr>
-<tr class="separator:a25bf290c59b712784ca15351fbccaf14"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:af8f6422ccf701fcd7aff7ae040ba5a0b"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Session.html#af8f6422ccf701fcd7aff7ae040ba5a0b">Session</a> (const <a class="el" href="structquicr_1_1ServerConfig.html">ServerConfig</a> &amp;cfg, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Transport.html">Transport</a> &gt; transport, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Connection.html">Connection</a> &gt; connection, std::shared_ptr&lt; <a class="el" href="structquicr_1_1Session_1_1ServerCallbacks.html">ServerCallbacks</a> &gt; callbacks, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Clock.html">Clock</a> &gt; clock, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Logger.html">Logger</a> &gt; logger)</td></tr>
-<tr class="memdesc:af8f6422ccf701fcd7aff7ae040ba5a0b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Server mode constructor with explicit tick service.  <a href="classquicr_1_1Session.html#af8f6422ccf701fcd7aff7ae040ba5a0b">More...</a><br /></td></tr>
-<tr class="separator:af8f6422ccf701fcd7aff7ae040ba5a0b"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aacf247bed3a26b1c30fe900df611244d"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Session.html#aacf247bed3a26b1c30fe900df611244d">Session</a> (const <a class="el" href="structquicr_1_1ClientConfig.html">ClientConfig</a> &amp;cfg, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Transport.html">Transport</a> &gt; transport, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Connection.html">Connection</a> &gt; connection, std::shared_ptr&lt; <a class="el" href="structquicr_1_1Session_1_1Callbacks.html">Callbacks</a> &gt; callbacks, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Logger.html">Logger</a> &gt; logger)</td></tr>
+<tr class="memdesc:aacf247bed3a26b1c30fe900df611244d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Client mode constructor.  <a href="classquicr_1_1Session.html#aacf247bed3a26b1c30fe900df611244d">More...</a><br /></td></tr>
+<tr class="separator:aacf247bed3a26b1c30fe900df611244d"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aa4c78356518f913f4908ab99d42cf822"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Session.html#aa4c78356518f913f4908ab99d42cf822">Session</a> (const <a class="el" href="structquicr_1_1ServerConfig.html">ServerConfig</a> &amp;cfg, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Transport.html">Transport</a> &gt; transport, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Connection.html">Connection</a> &gt; connection, std::shared_ptr&lt; <a class="el" href="structquicr_1_1Session_1_1Callbacks.html">Callbacks</a> &gt; callbacks, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Logger.html">Logger</a> &gt; logger)</td></tr>
+<tr class="memdesc:aa4c78356518f913f4908ab99d42cf822"><td class="mdescLeft">&#160;</td><td class="mdescRight">Server mode constructor.  <a href="classquicr_1_1Session.html#aa4c78356518f913f4908ab99d42cf822">More...</a><br /></td></tr>
+<tr class="separator:aa4c78356518f913f4908ab99d42cf822"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a4148dcdd0b6345e572315e54e7489c35"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Session.html#a4148dcdd0b6345e572315e54e7489c35">Session</a> (const <a class="el" href="structquicr_1_1ClientConfig.html">ClientConfig</a> &amp;cfg, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Transport.html">Transport</a> &gt; transport, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Connection.html">Connection</a> &gt; connection, std::shared_ptr&lt; <a class="el" href="structquicr_1_1Session_1_1Callbacks.html">Callbacks</a> &gt; callbacks, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Clock.html">Clock</a> &gt; clock, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Logger.html">Logger</a> &gt; logger)</td></tr>
+<tr class="memdesc:a4148dcdd0b6345e572315e54e7489c35"><td class="mdescLeft">&#160;</td><td class="mdescRight">Client mode constructor with explicit tick service.  <a href="classquicr_1_1Session.html#a4148dcdd0b6345e572315e54e7489c35">More...</a><br /></td></tr>
+<tr class="separator:a4148dcdd0b6345e572315e54e7489c35"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a4c6faab35187a0d7207bedd7807fa154"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Session.html#a4c6faab35187a0d7207bedd7807fa154">Session</a> (const <a class="el" href="structquicr_1_1ServerConfig.html">ServerConfig</a> &amp;cfg, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Transport.html">Transport</a> &gt; transport, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Connection.html">Connection</a> &gt; connection, std::shared_ptr&lt; <a class="el" href="structquicr_1_1Session_1_1Callbacks.html">Callbacks</a> &gt; callbacks, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Clock.html">Clock</a> &gt; clock, std::shared_ptr&lt; <a class="el" href="classquicr_1_1Logger.html">Logger</a> &gt; logger)</td></tr>
+<tr class="memdesc:a4c6faab35187a0d7207bedd7807fa154"><td class="mdescLeft">&#160;</td><td class="mdescRight">Server mode constructor with explicit tick service.  <a href="classquicr_1_1Session.html#a4c6faab35187a0d7207bedd7807fa154">More...</a><br /></td></tr>
+<tr class="separator:a4c6faab35187a0d7207bedd7807fa154"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a49226744518ae975e3b25d61c3f0119f"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Session.html#a49226744518ae975e3b25d61c3f0119f">OnStreamClosed</a> (const std::shared_ptr&lt; Stream &gt; &amp;stream, <a class="el" href="namespacequicr.html#a76a22ba36529ce9735bc6d8c5eae4954">StreamClosedFlag</a> flag) override</td></tr>
 <tr class="memdesc:a49226744518ae975e3b25d61c3f0119f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Handle closure of a stream delegated by the connection.  <a href="classquicr_1_1Session.html#a49226744518ae975e3b25d61c3f0119f">More...</a><br /></td></tr>
 <tr class="separator:a49226744518ae975e3b25d61c3f0119f"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -486,8 +484,8 @@ Protected Member Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="a3821c69360e034d45fb217c7ce5885a9"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a3821c69360e034d45fb217c7ce5885a9">&#9670;&nbsp;</a></span>Session() <span class="overload">[2/5]</span></h2>
+<a id="aacf247bed3a26b1c30fe900df611244d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aacf247bed3a26b1c30fe900df611244d">&#9670;&nbsp;</a></span>Session() <span class="overload">[2/5]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -516,7 +514,7 @@ Protected Member Functions</h2></td></tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">std::shared_ptr&lt; <a class="el" href="structquicr_1_1Session_1_1ClientCallbacks.html">ClientCallbacks</a> &gt;&#160;</td>
+          <td class="paramtype">std::shared_ptr&lt; <a class="el" href="structquicr_1_1Session_1_1Callbacks.html">Callbacks</a> &gt;&#160;</td>
           <td class="paramname"><em>callbacks</em>, </td>
         </tr>
         <tr>
@@ -544,7 +542,7 @@ Protected Member Functions</h2></td></tr>
     <tr><td class="paramname">cfg</td><td>MoQ Client Configuration </td></tr>
     <tr><td class="paramname">transport</td><td><a class="el" href="classquicr_1_1Transport.html" title="Transport interface.">Transport</a> retained by the session. </td></tr>
     <tr><td class="paramname">connection</td><td><a class="el" href="classquicr_1_1Connection.html" title="Transport-independent state and callback dispatch for one connection.">Connection</a> retained by the session. </td></tr>
-    <tr><td class="paramname">callbacks</td><td>Client callbacks retained by the session; may be null. </td></tr>
+    <tr><td class="paramname">callbacks</td><td><a class="el" href="structquicr_1_1Session_1_1Callbacks.html" title="Unified callback interface for client and server session events.">Callbacks</a> retained by the session; may be null. </td></tr>
     <tr><td class="paramname">logger</td><td>Optional logger retained by the session. </td></tr>
   </table>
   </dd>
@@ -552,8 +550,8 @@ Protected Member Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="a4fecdfbd697cf70e3722839ef01e80a4"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a4fecdfbd697cf70e3722839ef01e80a4">&#9670;&nbsp;</a></span>Session() <span class="overload">[3/5]</span></h2>
+<a id="aa4c78356518f913f4908ab99d42cf822"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa4c78356518f913f4908ab99d42cf822">&#9670;&nbsp;</a></span>Session() <span class="overload">[3/5]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -582,7 +580,7 @@ Protected Member Functions</h2></td></tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">std::shared_ptr&lt; <a class="el" href="structquicr_1_1Session_1_1ServerCallbacks.html">ServerCallbacks</a> &gt;&#160;</td>
+          <td class="paramtype">std::shared_ptr&lt; <a class="el" href="structquicr_1_1Session_1_1Callbacks.html">Callbacks</a> &gt;&#160;</td>
           <td class="paramname"><em>callbacks</em>, </td>
         </tr>
         <tr>
@@ -610,7 +608,7 @@ Protected Member Functions</h2></td></tr>
     <tr><td class="paramname">cfg</td><td>MoQ Server Configuration </td></tr>
     <tr><td class="paramname">transport</td><td><a class="el" href="classquicr_1_1Transport.html" title="Transport interface.">Transport</a> retained by the session. </td></tr>
     <tr><td class="paramname">connection</td><td><a class="el" href="classquicr_1_1Connection.html" title="Transport-independent state and callback dispatch for one connection.">Connection</a> retained by the session. </td></tr>
-    <tr><td class="paramname">callbacks</td><td>Server callbacks retained by the session; may be null. </td></tr>
+    <tr><td class="paramname">callbacks</td><td><a class="el" href="structquicr_1_1Session_1_1Callbacks.html" title="Unified callback interface for client and server session events.">Callbacks</a> retained by the session; may be null. </td></tr>
     <tr><td class="paramname">logger</td><td>Optional logger retained by the session. </td></tr>
   </table>
   </dd>
@@ -618,8 +616,8 @@ Protected Member Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="a25bf290c59b712784ca15351fbccaf14"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a25bf290c59b712784ca15351fbccaf14">&#9670;&nbsp;</a></span>Session() <span class="overload">[4/5]</span></h2>
+<a id="a4148dcdd0b6345e572315e54e7489c35"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4148dcdd0b6345e572315e54e7489c35">&#9670;&nbsp;</a></span>Session() <span class="overload">[4/5]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -648,7 +646,7 @@ Protected Member Functions</h2></td></tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">std::shared_ptr&lt; <a class="el" href="structquicr_1_1Session_1_1ClientCallbacks.html">ClientCallbacks</a> &gt;&#160;</td>
+          <td class="paramtype">std::shared_ptr&lt; <a class="el" href="structquicr_1_1Session_1_1Callbacks.html">Callbacks</a> &gt;&#160;</td>
           <td class="paramname"><em>callbacks</em>, </td>
         </tr>
         <tr>
@@ -682,7 +680,7 @@ Protected Member Functions</h2></td></tr>
     <tr><td class="paramname">cfg</td><td>MoQ Instance Client Configuration </td></tr>
     <tr><td class="paramname">transport</td><td><a class="el" href="classquicr_1_1Transport.html" title="Transport interface.">Transport</a> retained by the session. </td></tr>
     <tr><td class="paramname">connection</td><td><a class="el" href="classquicr_1_1Connection.html" title="Transport-independent state and callback dispatch for one connection.">Connection</a> retained by the session. </td></tr>
-    <tr><td class="paramname">callbacks</td><td>Client callbacks retained by the session; may be null. </td></tr>
+    <tr><td class="paramname">callbacks</td><td><a class="el" href="structquicr_1_1Session_1_1Callbacks.html" title="Unified callback interface for client and server session events.">Callbacks</a> retained by the session; may be null. </td></tr>
     <tr><td class="paramname">clock</td><td>Shared pointer to the tick service to use </td></tr>
     <tr><td class="paramname">logger</td><td>Optional logger retained by the session. </td></tr>
   </table>
@@ -691,8 +689,8 @@ Protected Member Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="af8f6422ccf701fcd7aff7ae040ba5a0b"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#af8f6422ccf701fcd7aff7ae040ba5a0b">&#9670;&nbsp;</a></span>Session() <span class="overload">[5/5]</span></h2>
+<a id="a4c6faab35187a0d7207bedd7807fa154"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4c6faab35187a0d7207bedd7807fa154">&#9670;&nbsp;</a></span>Session() <span class="overload">[5/5]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -721,7 +719,7 @@ Protected Member Functions</h2></td></tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">std::shared_ptr&lt; <a class="el" href="structquicr_1_1Session_1_1ServerCallbacks.html">ServerCallbacks</a> &gt;&#160;</td>
+          <td class="paramtype">std::shared_ptr&lt; <a class="el" href="structquicr_1_1Session_1_1Callbacks.html">Callbacks</a> &gt;&#160;</td>
           <td class="paramname"><em>callbacks</em>, </td>
         </tr>
         <tr>
@@ -755,7 +753,7 @@ Protected Member Functions</h2></td></tr>
     <tr><td class="paramname">cfg</td><td>MoQ Server Configuration </td></tr>
     <tr><td class="paramname">transport</td><td><a class="el" href="classquicr_1_1Transport.html" title="Transport interface.">Transport</a> retained by the session. </td></tr>
     <tr><td class="paramname">connection</td><td><a class="el" href="classquicr_1_1Connection.html" title="Transport-independent state and callback dispatch for one connection.">Connection</a> retained by the session. </td></tr>
-    <tr><td class="paramname">callbacks</td><td>Server callbacks retained by the session; may be null. </td></tr>
+    <tr><td class="paramname">callbacks</td><td><a class="el" href="structquicr_1_1Session_1_1Callbacks.html" title="Unified callback interface for client and server session events.">Callbacks</a> retained by the session; may be null. </td></tr>
     <tr><td class="paramname">clock</td><td>Shared pointer to the tick service to use </td></tr>
     <tr><td class="paramname">logger</td><td>Optional logger retained by the session. </td></tr>
   </table>
@@ -953,8 +951,8 @@ Protected Member Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="a9f1f6c8d747a1d81701066a438c48e62"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a9f1f6c8d747a1d81701066a438c48e62">&#9670;&nbsp;</a></span>Create() <span class="overload">[1/2]</span></h2>
+<a id="a62404e3158e5bc60d9eb2b72f8b9c953"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a62404e3158e5bc60d9eb2b72f8b9c953">&#9670;&nbsp;</a></span>Create() <span class="overload">[1/2]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -983,7 +981,7 @@ Protected Member Functions</h2></td></tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">std::shared_ptr&lt; <a class="el" href="structquicr_1_1Session_1_1ClientCallbacks.html">ClientCallbacks</a> &gt;&#160;</td>
+          <td class="paramtype">std::shared_ptr&lt; <a class="el" href="structquicr_1_1Session_1_1Callbacks.html">Callbacks</a> &gt;&#160;</td>
           <td class="paramname"><em>callbacks</em>, </td>
         </tr>
         <tr>
@@ -1017,7 +1015,7 @@ Protected Member Functions</h2></td></tr>
     <tr><td class="paramname">cfg</td><td>MoQ Client Configuration </td></tr>
     <tr><td class="paramname">transport</td><td><a class="el" href="classquicr_1_1Transport.html" title="Transport interface.">Transport</a> retained by the session. </td></tr>
     <tr><td class="paramname">connection</td><td><a class="el" href="classquicr_1_1Connection.html" title="Transport-independent state and callback dispatch for one connection.">Connection</a> retained by the session. </td></tr>
-    <tr><td class="paramname">callbacks</td><td>Client callbacks retained by the session; may be null. </td></tr>
+    <tr><td class="paramname">callbacks</td><td><a class="el" href="structquicr_1_1Session_1_1Callbacks.html" title="Unified callback interface for client and server session events.">Callbacks</a> retained by the session; may be null. </td></tr>
     <tr><td class="paramname">clock</td><td><a class="el" href="classquicr_1_1Clock.html" title="Monotonic microsecond clock abstraction.">Clock</a> retained by the session; must not be null. </td></tr>
     <tr><td class="paramname">logger</td><td>Optional logger retained by the session. </td></tr>
   </table>
@@ -1029,8 +1027,8 @@ Protected Member Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="a4e92a80d931f8580d5dd1a28626f9304"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a4e92a80d931f8580d5dd1a28626f9304">&#9670;&nbsp;</a></span>Create() <span class="overload">[2/2]</span></h2>
+<a id="a31e88551ae9293aae89f84e49a386bb1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a31e88551ae9293aae89f84e49a386bb1">&#9670;&nbsp;</a></span>Create() <span class="overload">[2/2]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -1059,7 +1057,7 @@ Protected Member Functions</h2></td></tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">std::shared_ptr&lt; <a class="el" href="structquicr_1_1Session_1_1ServerCallbacks.html">ServerCallbacks</a> &gt;&#160;</td>
+          <td class="paramtype">std::shared_ptr&lt; <a class="el" href="structquicr_1_1Session_1_1Callbacks.html">Callbacks</a> &gt;&#160;</td>
           <td class="paramname"><em>callbacks</em>, </td>
         </tr>
         <tr>
@@ -1093,7 +1091,7 @@ Protected Member Functions</h2></td></tr>
     <tr><td class="paramname">cfg</td><td>MoQ Server Configuration </td></tr>
     <tr><td class="paramname">transport</td><td><a class="el" href="classquicr_1_1Transport.html" title="Transport interface.">Transport</a> retained by the session. </td></tr>
     <tr><td class="paramname">connection</td><td><a class="el" href="classquicr_1_1Connection.html" title="Transport-independent state and callback dispatch for one connection.">Connection</a> retained by the session. </td></tr>
-    <tr><td class="paramname">callbacks</td><td>Server callbacks retained by the session; may be null. </td></tr>
+    <tr><td class="paramname">callbacks</td><td><a class="el" href="structquicr_1_1Session_1_1Callbacks.html" title="Unified callback interface for client and server session events.">Callbacks</a> retained by the session; may be null. </td></tr>
     <tr><td class="paramname">clock</td><td><a class="el" href="classquicr_1_1Clock.html" title="Monotonic microsecond clock abstraction.">Clock</a> retained by the session; must not be null. </td></tr>
     <tr><td class="paramname">logger</td><td>Optional logger retained by the session. </td></tr>
   </table>

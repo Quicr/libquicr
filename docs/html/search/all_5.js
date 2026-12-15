@@ -1,6 +1,6 @@
 var searchData=
 [
-  ['fetch_5fcancel_5freceived_165',['fetch_cancel_received',['../structquicr__session__server__callbacks.html#a3999bf0bafa23db34ec14b7ff93a93e2',1,'quicr_session_server_callbacks::fetch_cancel_received()'],['../structquicr__session__client__callbacks.html#aecd3fc682c020ed34b9e291aafed2f17',1,'quicr_session_client_callbacks::fetch_cancel_received()']]],
+  ['fetch_5fcancel_5freceived_165',['fetch_cancel_received',['../structquicr__session__callbacks.html#aeacae2638c7d92ebad1de0541e74fd69',1,'quicr_session_callbacks']]],
   ['fetch_5ftrack_5fhandler_2eh_166',['fetch_track_handler.h',['../fetch__track__handler_8h.html',1,'']]],
   ['fetchcancelreceived_167',['FetchCancelReceived',['../structquicr_1_1Session_1_1Callbacks.html#ac6898a0376b29ecd699b600533602088',1,'quicr::Session::Callbacks']]],
   ['fetchendlocation_168',['FetchEndLocation',['../structquicr_1_1messages_1_1FetchEndLocation.html',1,'quicr::messages']]],

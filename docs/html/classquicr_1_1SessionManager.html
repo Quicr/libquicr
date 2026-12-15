@@ -119,12 +119,12 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:abcb39100cfb31a688f71b67c4bd7828d"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1SessionManager.html#abcb39100cfb31a688f71b67c4bd7828d">~SessionManager</a> ()</td></tr>
 <tr class="memdesc:abcb39100cfb31a688f71b67c4bd7828d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Shut down all transports owned by the manager.  <a href="classquicr_1_1SessionManager.html#abcb39100cfb31a688f71b67c4bd7828d">More...</a><br /></td></tr>
 <tr class="separator:abcb39100cfb31a688f71b67c4bd7828d"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:aaed80d57bfe76238b1d7f0785a80bb36"><td class="memItemLeft" align="right" valign="top">std::weak_ptr&lt; <a class="el" href="classquicr_1_1Session.html">Session</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1SessionManager.html#aaed80d57bfe76238b1d7f0785a80bb36">AddTransport</a> (const <a class="el" href="structquicr_1_1ClientConfig.html">ClientConfig</a> &amp;config, std::shared_ptr&lt; <a class="el" href="structquicr_1_1Session_1_1ClientCallbacks.html">Session::ClientCallbacks</a> &gt; callbacks=nullptr)</td></tr>
-<tr class="memdesc:aaed80d57bfe76238b1d7f0785a80bb36"><td class="mdescLeft">&#160;</td><td class="mdescRight">Create a client transport and wait for its session to be established.  <a href="classquicr_1_1SessionManager.html#aaed80d57bfe76238b1d7f0785a80bb36">More...</a><br /></td></tr>
-<tr class="separator:aaed80d57bfe76238b1d7f0785a80bb36"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ad14f422027b6794b61fcd097968683e3"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1SessionManager.html#ad14f422027b6794b61fcd097968683e3">AddTransport</a> (const <a class="el" href="structquicr_1_1ServerConfig.html">ServerConfig</a> &amp;config, std::shared_ptr&lt; <a class="el" href="structquicr_1_1Session_1_1ServerCallbacks.html">Session::ServerCallbacks</a> &gt; callbacks=nullptr)</td></tr>
-<tr class="memdesc:ad14f422027b6794b61fcd097968683e3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Create and start a server transport.  <a href="classquicr_1_1SessionManager.html#ad14f422027b6794b61fcd097968683e3">More...</a><br /></td></tr>
-<tr class="separator:ad14f422027b6794b61fcd097968683e3"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a1924a81b5c2523f7faa4ae5944136eab"><td class="memItemLeft" align="right" valign="top">std::weak_ptr&lt; <a class="el" href="classquicr_1_1Session.html">Session</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1SessionManager.html#a1924a81b5c2523f7faa4ae5944136eab">AddTransport</a> (const <a class="el" href="structquicr_1_1ClientConfig.html">ClientConfig</a> &amp;config, std::shared_ptr&lt; <a class="el" href="structquicr_1_1Session_1_1Callbacks.html">Session::Callbacks</a> &gt; callbacks=nullptr)</td></tr>
+<tr class="memdesc:a1924a81b5c2523f7faa4ae5944136eab"><td class="mdescLeft">&#160;</td><td class="mdescRight">Create a client transport and wait for its session to be established.  <a href="classquicr_1_1SessionManager.html#a1924a81b5c2523f7faa4ae5944136eab">More...</a><br /></td></tr>
+<tr class="separator:a1924a81b5c2523f7faa4ae5944136eab"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a810dfc7315907a366b48b7e7c70dd0e3"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1SessionManager.html#a810dfc7315907a366b48b7e7c70dd0e3">AddTransport</a> (const <a class="el" href="structquicr_1_1ServerConfig.html">ServerConfig</a> &amp;config, std::shared_ptr&lt; <a class="el" href="structquicr_1_1Session_1_1Callbacks.html">Session::Callbacks</a> &gt; callbacks=nullptr)</td></tr>
+<tr class="memdesc:a810dfc7315907a366b48b7e7c70dd0e3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Create and start a server transport.  <a href="classquicr_1_1SessionManager.html#a810dfc7315907a366b48b7e7c70dd0e3">More...</a><br /></td></tr>
+<tr class="separator:a810dfc7315907a366b48b7e7c70dd0e3"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a078d1d3d7069175e82430d4fc12a61c4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1SessionManager.html#a078d1d3d7069175e82430d4fc12a61c4">AddHandler</a> (const std::shared_ptr&lt; <a class="el" href="classquicr_1_1Session.html">Session</a> &gt; &amp;session, std::shared_ptr&lt; <a class="el" href="classquicr_1_1TrackHandler.html">TrackHandler</a> &gt; handler)</td></tr>
 <tr class="memdesc:a078d1d3d7069175e82430d4fc12a61c4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Register a concrete track or namespace handler with a session.  <a href="classquicr_1_1SessionManager.html#a078d1d3d7069175e82430d4fc12a61c4">More...</a><br /></td></tr>
 <tr class="separator:a078d1d3d7069175e82430d4fc12a61c4"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -349,8 +349,8 @@ Public Member Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="aaed80d57bfe76238b1d7f0785a80bb36"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aaed80d57bfe76238b1d7f0785a80bb36">&#9670;&nbsp;</a></span>AddTransport() <span class="overload">[1/2]</span></h2>
+<a id="a1924a81b5c2523f7faa4ae5944136eab"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1924a81b5c2523f7faa4ae5944136eab">&#9670;&nbsp;</a></span>AddTransport() <span class="overload">[1/2]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -364,7 +364,7 @@ Public Member Functions</h2></td></tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">std::shared_ptr&lt; <a class="el" href="structquicr_1_1Session_1_1ClientCallbacks.html">Session::ClientCallbacks</a> &gt;&#160;</td>
+          <td class="paramtype">std::shared_ptr&lt; <a class="el" href="structquicr_1_1Session_1_1Callbacks.html">Session::Callbacks</a> &gt;&#160;</td>
           <td class="paramname"><em>callbacks</em> = <code>nullptr</code>&#160;</td>
         </tr>
         <tr>
@@ -389,8 +389,8 @@ Public Member Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="ad14f422027b6794b61fcd097968683e3"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ad14f422027b6794b61fcd097968683e3">&#9670;&nbsp;</a></span>AddTransport() <span class="overload">[2/2]</span></h2>
+<a id="a810dfc7315907a366b48b7e7c70dd0e3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a810dfc7315907a366b48b7e7c70dd0e3">&#9670;&nbsp;</a></span>AddTransport() <span class="overload">[2/2]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -404,7 +404,7 @@ Public Member Functions</h2></td></tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">std::shared_ptr&lt; <a class="el" href="structquicr_1_1Session_1_1ServerCallbacks.html">Session::ServerCallbacks</a> &gt;&#160;</td>
+          <td class="paramtype">std::shared_ptr&lt; <a class="el" href="structquicr_1_1Session_1_1Callbacks.html">Session::Callbacks</a> &gt;&#160;</td>
           <td class="paramname"><em>callbacks</em> = <code>nullptr</code>&#160;</td>
         </tr>
         <tr>

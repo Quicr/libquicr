@@ -135,6 +135,15 @@ Classes</h2></td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1RequestInfo.html">RequestInfo</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Information pertaining to an active <code>Request</code> object.  <a href="structquicr_1_1RequestInfo.html#details">More...</a><br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1PublishResponse.html">PublishResponse</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Successful application response to an inbound PUBLISH request.  <a href="structquicr_1_1PublishResponse.html#details">More...</a><br /></td></tr>
+<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1SubscribeResponse.html">SubscribeResponse</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Response to a received SUBSCRIBE.  <a href="structquicr_1_1SubscribeResponse.html#details">More...</a><br /></td></tr>
+<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1FetchResponse.html">FetchResponse</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Response to a received MOQT Fetch message.  <a href="structquicr_1_1FetchResponse.html#details">More...</a><br /></td></tr>
+<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Clock.html">Clock</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Monotonic microsecond clock abstraction.  <a href="classquicr_1_1Clock.html#details">More...</a><br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -235,17 +244,8 @@ Classes</h2></td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Reply.html">Reply</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">The reply to a callback, which may be answered immediately or deferred.  <a href="classquicr_1_1Reply.html#details">More...</a><br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1SubscribeResponse.html">SubscribeResponse</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Response to a received SUBSCRIBE.  <a href="structquicr_1_1SubscribeResponse.html#details">More...</a><br /></td></tr>
-<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1FetchResponse.html">FetchResponse</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Response to a received MOQT Fetch message.  <a href="structquicr_1_1FetchResponse.html#details">More...</a><br /></td></tr>
-<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Session.html">Session</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">MoQ <a class="el" href="classquicr_1_1Session.html" title="MoQ Session endpoint supporting connection-explicit operations.">Session</a> endpoint supporting connection-explicit operations.  <a href="classquicr_1_1Session.html#details">More...</a><br /></td></tr>
-<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1PublishResponse.html">PublishResponse</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Successful application response to an inbound PUBLISH request.  <a href="structquicr_1_1PublishResponse.html#details">More...</a><br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1SessionManager.html">SessionManager</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Owns transports and sessions and routes generic track handlers to a session.  <a href="classquicr_1_1SessionManager.html#details">More...</a><br /></td></tr>
@@ -306,6 +306,53 @@ Typedefs</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a name="enum-members"></a>
 Enumerations</h2></td></tr>
+<tr class="memitem:a628ee3e91ccfe1930405fa2623d96c0a"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0a">RequestErrorCode</a> : uint8_t { <br />
+&#160;&#160;<a class="el" href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0aafcd417a134c251034b0d61b07c826394">kInternalError</a> = 1
+, <a class="el" href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0aa33d340699b1cbd18c8c13a164502514a">kUnauthorized</a>
+, <a class="el" href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0aa7f27861ff1d3f550c6aa77150d7edabd">kTimeout</a>
+, <a class="el" href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0aacf1352147c4a48f0403e882668260188">kNotSupported</a>
+, <br />
+&#160;&#160;<a class="el" href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0aa51c5f45c45adcb62bd3c5cec28bbb203">kMalformedAuthToken</a>
+, <a class="el" href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0aa48c50422b1c29cab752a33584ff6e112">kExpiredAuthToken</a>
+, <a class="el" href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0aa428619f5cc217376ae939f57c8dc15ba">kDoesNotExist</a>
+, <a class="el" href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0aa6ab6f82eb5ca31ff76473f45f033181f">kInvalidRange</a>
+, <br />
+&#160;&#160;<a class="el" href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0aaf7afed27531dfb338aa19a725d77995e">kMalformedTrack</a>
+, <a class="el" href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0aaf54ce0a98c362eca3183af5dc043018a">kDuplicateSubscription</a>
+, <a class="el" href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0aac072f415917a1b3ebf9beeaae53e19ce">kUninterested</a>
+, <a class="el" href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0aab0567c69bdad66724c035ea4953d83fd">kPrefixOverlap</a>
+, <br />
+&#160;&#160;<a class="el" href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0aaaf4aefe93c2f045e47c4e2fcbfde25fd">kInvalidJoiningRequestId</a>
+, <a class="el" href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0aa5c48d581fa169cd2d25a74ed834acb4f">kRedirect</a>
+, <a class="el" href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0aa3826524c2ca9f2fd3dec26f15cb5fe83">kGoingAway</a>
+<br />
+ }</td></tr>
+<tr class="memdesc:a628ee3e91ccfe1930405fa2623d96c0a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Why a request was rejected, carried by the error of a <code>Reply</code>.  <a href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0a">More...</a><br /></td></tr>
+<tr class="separator:a628ee3e91ccfe1930405fa2623d96c0a"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a21405367847bb22caf39602b63f151c1"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacequicr.html#a21405367847bb22caf39602b63f151c1">PublishErrorCode</a> : std::uint8_t { <a class="el" href="namespacequicr.html#a21405367847bb22caf39602b63f151c1afcd417a134c251034b0d61b07c826394">kInternalError</a> = 1
+, <a class="el" href="namespacequicr.html#a21405367847bb22caf39602b63f151c1acf1352147c4a48f0403e882668260188">kNotSupported</a>
+, <a class="el" href="namespacequicr.html#a21405367847bb22caf39602b63f151c1a94d644150606feeb2501ae2801a617ed">kNotAuthorized</a>
+, <a class="el" href="namespacequicr.html#a21405367847bb22caf39602b63f151c1acea229a90d55b36e1f03b3d47e62552e">kRejected</a>
+ }</td></tr>
+<tr class="memdesc:a21405367847bb22caf39602b63f151c1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Why a publish was rejected, carried by the error of a <code>Reply</code>.  <a href="namespacequicr.html#a21405367847bb22caf39602b63f151c1">More...</a><br /></td></tr>
+<tr class="separator:a21405367847bb22caf39602b63f151c1"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a059feab29099b199f6eaa2717c9fdb37"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacequicr.html#a059feab29099b199f6eaa2717c9fdb37">PublishNamespaceErrorCode</a> : uint8_t { <a class="el" href="namespacequicr.html#a059feab29099b199f6eaa2717c9fdb37ae69fa9a656f76dd8a4d89f21992b2d3a">kOk</a> = 0
+, <a class="el" href="namespacequicr.html#a059feab29099b199f6eaa2717c9fdb37afcd417a134c251034b0d61b07c826394">kInternalError</a>
+, <a class="el" href="namespacequicr.html#a059feab29099b199f6eaa2717c9fdb37a5c48d581fa169cd2d25a74ed834acb4f">kRedirect</a>
+ }</td></tr>
+<tr class="memdesc:a059feab29099b199f6eaa2717c9fdb37"><td class="mdescLeft">&#160;</td><td class="mdescRight">Why a publish namespace was rejected, carried by the error of a <code>Reply</code>.  <a href="namespacequicr.html#a059feab29099b199f6eaa2717c9fdb37">More...</a><br /></td></tr>
+<tr class="separator:a059feab29099b199f6eaa2717c9fdb37"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a0f08ea5e7fecd892a48562314a273303"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacequicr.html#a0f08ea5e7fecd892a48562314a273303">FetchErrorCode</a> : uint8_t { <br />
+&#160;&#160;<a class="el" href="namespacequicr.html#a0f08ea5e7fecd892a48562314a273303ae69fa9a656f76dd8a4d89f21992b2d3a">kOk</a> = 0
+, <a class="el" href="namespacequicr.html#a0f08ea5e7fecd892a48562314a273303a6ab6f82eb5ca31ff76473f45f033181f">kInvalidRange</a>
+, <a class="el" href="namespacequicr.html#a0f08ea5e7fecd892a48562314a273303ada399a39a66c015047bf13bedacd8639">kNoObjects</a>
+, <a class="el" href="namespacequicr.html#a0f08ea5e7fecd892a48562314a273303afcd417a134c251034b0d61b07c826394">kInternalError</a>
+, <br />
+&#160;&#160;<a class="el" href="namespacequicr.html#a0f08ea5e7fecd892a48562314a273303a5c48d581fa169cd2d25a74ed834acb4f">kRedirect</a>
+<br />
+ }</td></tr>
+<tr class="memdesc:a0f08ea5e7fecd892a48562314a273303"><td class="mdescLeft">&#160;</td><td class="mdescRight">Why a fetch was rejected, carried by the error of a <code>Reply</code>.  <a href="namespacequicr.html#a0f08ea5e7fecd892a48562314a273303">More...</a><br /></td></tr>
+<tr class="separator:a0f08ea5e7fecd892a48562314a273303"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a9b7e9e4fcb27ccceb5ee3f1c9e044664"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacequicr.html#a9b7e9e4fcb27ccceb5ee3f1c9e044664">CongestionControl</a> : std::uint8_t { <a class="el" href="namespacequicr.html#a9b7e9e4fcb27ccceb5ee3f1c9e044664ac3309ae94fd4732976b2623cf4ec896b">kBbr</a>
 , <a class="el" href="namespacequicr.html#a9b7e9e4fcb27ccceb5ee3f1c9e044664a8ba984651b72cb33cbeefa4ac032a9b6">kC4</a>
 , <a class="el" href="namespacequicr.html#a9b7e9e4fcb27ccceb5ee3f1c9e044664a619f9f4e8a88cbb914ba5abbcc356d79">kCubic</a>
@@ -358,53 +405,6 @@ Enumerations</h2></td></tr>
  }</td></tr>
 <tr class="memdesc:a960fb04ec2c5b5aee1ff1b6b125ea4b3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Status of object as reported by the publisher.  <a href="namespacequicr.html#a960fb04ec2c5b5aee1ff1b6b125ea4b3">More...</a><br /></td></tr>
 <tr class="separator:a960fb04ec2c5b5aee1ff1b6b125ea4b3"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a628ee3e91ccfe1930405fa2623d96c0a"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0a">RequestErrorCode</a> : uint8_t { <br />
-&#160;&#160;<a class="el" href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0aafcd417a134c251034b0d61b07c826394">kInternalError</a> = 1
-, <a class="el" href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0aa33d340699b1cbd18c8c13a164502514a">kUnauthorized</a>
-, <a class="el" href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0aa7f27861ff1d3f550c6aa77150d7edabd">kTimeout</a>
-, <a class="el" href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0aacf1352147c4a48f0403e882668260188">kNotSupported</a>
-, <br />
-&#160;&#160;<a class="el" href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0aa51c5f45c45adcb62bd3c5cec28bbb203">kMalformedAuthToken</a>
-, <a class="el" href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0aa48c50422b1c29cab752a33584ff6e112">kExpiredAuthToken</a>
-, <a class="el" href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0aa428619f5cc217376ae939f57c8dc15ba">kDoesNotExist</a>
-, <a class="el" href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0aa6ab6f82eb5ca31ff76473f45f033181f">kInvalidRange</a>
-, <br />
-&#160;&#160;<a class="el" href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0aaf7afed27531dfb338aa19a725d77995e">kMalformedTrack</a>
-, <a class="el" href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0aaf54ce0a98c362eca3183af5dc043018a">kDuplicateSubscription</a>
-, <a class="el" href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0aac072f415917a1b3ebf9beeaae53e19ce">kUninterested</a>
-, <a class="el" href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0aab0567c69bdad66724c035ea4953d83fd">kPrefixOverlap</a>
-, <br />
-&#160;&#160;<a class="el" href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0aaaf4aefe93c2f045e47c4e2fcbfde25fd">kInvalidJoiningRequestId</a>
-, <a class="el" href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0aa5c48d581fa169cd2d25a74ed834acb4f">kRedirect</a>
-, <a class="el" href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0aa3826524c2ca9f2fd3dec26f15cb5fe83">kGoingAway</a>
-<br />
- }</td></tr>
-<tr class="memdesc:a628ee3e91ccfe1930405fa2623d96c0a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Why a request was rejected, carried by the error of a <code>Reply</code>.  <a href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0a">More...</a><br /></td></tr>
-<tr class="separator:a628ee3e91ccfe1930405fa2623d96c0a"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a21405367847bb22caf39602b63f151c1"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacequicr.html#a21405367847bb22caf39602b63f151c1">PublishErrorCode</a> : std::uint8_t { <a class="el" href="namespacequicr.html#a21405367847bb22caf39602b63f151c1afcd417a134c251034b0d61b07c826394">kInternalError</a> = 1
-, <a class="el" href="namespacequicr.html#a21405367847bb22caf39602b63f151c1acf1352147c4a48f0403e882668260188">kNotSupported</a>
-, <a class="el" href="namespacequicr.html#a21405367847bb22caf39602b63f151c1a94d644150606feeb2501ae2801a617ed">kNotAuthorized</a>
-, <a class="el" href="namespacequicr.html#a21405367847bb22caf39602b63f151c1acea229a90d55b36e1f03b3d47e62552e">kRejected</a>
- }</td></tr>
-<tr class="memdesc:a21405367847bb22caf39602b63f151c1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Why a publish was rejected, carried by the error of a <code>Reply</code>.  <a href="namespacequicr.html#a21405367847bb22caf39602b63f151c1">More...</a><br /></td></tr>
-<tr class="separator:a21405367847bb22caf39602b63f151c1"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a059feab29099b199f6eaa2717c9fdb37"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacequicr.html#a059feab29099b199f6eaa2717c9fdb37">PublishNamespaceErrorCode</a> : uint8_t { <a class="el" href="namespacequicr.html#a059feab29099b199f6eaa2717c9fdb37ae69fa9a656f76dd8a4d89f21992b2d3a">kOk</a> = 0
-, <a class="el" href="namespacequicr.html#a059feab29099b199f6eaa2717c9fdb37afcd417a134c251034b0d61b07c826394">kInternalError</a>
-, <a class="el" href="namespacequicr.html#a059feab29099b199f6eaa2717c9fdb37a5c48d581fa169cd2d25a74ed834acb4f">kRedirect</a>
- }</td></tr>
-<tr class="memdesc:a059feab29099b199f6eaa2717c9fdb37"><td class="mdescLeft">&#160;</td><td class="mdescRight">Why a publish namespace was rejected, carried by the error of a <code>Reply</code>.  <a href="namespacequicr.html#a059feab29099b199f6eaa2717c9fdb37">More...</a><br /></td></tr>
-<tr class="separator:a059feab29099b199f6eaa2717c9fdb37"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a0f08ea5e7fecd892a48562314a273303"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacequicr.html#a0f08ea5e7fecd892a48562314a273303">FetchErrorCode</a> : uint8_t { <br />
-&#160;&#160;<a class="el" href="namespacequicr.html#a0f08ea5e7fecd892a48562314a273303ae69fa9a656f76dd8a4d89f21992b2d3a">kOk</a> = 0
-, <a class="el" href="namespacequicr.html#a0f08ea5e7fecd892a48562314a273303a6ab6f82eb5ca31ff76473f45f033181f">kInvalidRange</a>
-, <a class="el" href="namespacequicr.html#a0f08ea5e7fecd892a48562314a273303ada399a39a66c015047bf13bedacd8639">kNoObjects</a>
-, <a class="el" href="namespacequicr.html#a0f08ea5e7fecd892a48562314a273303afcd417a134c251034b0d61b07c826394">kInternalError</a>
-, <br />
-&#160;&#160;<a class="el" href="namespacequicr.html#a0f08ea5e7fecd892a48562314a273303a5c48d581fa169cd2d25a74ed834acb4f">kRedirect</a>
-<br />
- }</td></tr>
-<tr class="memdesc:a0f08ea5e7fecd892a48562314a273303"><td class="mdescLeft">&#160;</td><td class="mdescRight">Why a fetch was rejected, carried by the error of a <code>Reply</code>.  <a href="namespacequicr.html#a0f08ea5e7fecd892a48562314a273303">More...</a><br /></td></tr>
-<tr class="separator:a0f08ea5e7fecd892a48562314a273303"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a657cc1690a396b784866e5fe9a8416ca"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacequicr.html#a657cc1690a396b784866e5fe9a8416ca">AppReasonForClose</a> : uint8_t { <br />
 &#160;&#160;<a class="el" href="namespacequicr.html#a657cc1690a396b784866e5fe9a8416caae033f7151cb68a6eba0551ad2df506eb">kShutdown</a> = 1
 , <a class="el" href="namespacequicr.html#a657cc1690a396b784866e5fe9a8416caa01f83214ff68352c296bd2500c3921f4">kIdleTimeout</a>

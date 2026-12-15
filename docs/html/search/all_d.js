@@ -9,7 +9,7 @@ var searchData=
   ['namespacestr_577',['NamespaceStr',['../structquicr_1_1FullTrackName.html#ac61d3a7e9778f23a41e4a9b989b12481',1,'quicr::FullTrackName']]],
   ['namestr_578',['NameStr',['../structquicr_1_1FullTrackName.html#a68fa78946db08738d2199ff0c76eb75f',1,'quicr::FullTrackName']]],
   ['new_5fgroup_5frequest_5fid_579',['new_group_request_id',['../structquicr_1_1PublishOkAttributes.html#af332c8c7fa4897b0599f70d0e9439888',1,'quicr::PublishOkAttributes::new_group_request_id()'],['../structquicr_1_1SubscribeAttributes.html#a950dd572159dc8454cc63411e5cc23b3',1,'quicr::SubscribeAttributes::new_group_request_id()']]],
-  ['new_5fgroup_5frequested_580',['new_group_requested',['../structquicr__session__server__callbacks.html#a1a8687a2624602a3d28ef386b43655dd',1,'quicr_session_server_callbacks']]],
+  ['new_5fgroup_5frequested_580',['new_group_requested',['../structquicr__session__callbacks.html#a7a1289ed8d16fca24fbec44b1ba37c55',1,'quicr_session_callbacks']]],
   ['new_5fserver_5fsession_581',['new_server_session',['../structquicr__session__manager__callbacks.html#a1cb242b2e88263b2dab5d65b115fca6f',1,'quicr_session_manager_callbacks']]],
-  ['newgrouprequested_582',['NewGroupRequested',['../structquicr_1_1Session_1_1ServerCallbacks.html#afb4435b4bef3aa5e1d0bfb222de68764',1,'quicr::Session::ServerCallbacks']]]
+  ['newgrouprequested_582',['NewGroupRequested',['../structquicr_1_1Session_1_1Callbacks.html#abfbf058d4da6220648b8f64532bb2120',1,'quicr::Session::Callbacks']]]
 ];

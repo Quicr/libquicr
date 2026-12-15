@@ -92,7 +92,6 @@ $(document).ready(function(){initNavTree('session_8h.html',''); initResizable();
 <div class="textblock"><code>#include &quot;<a class="el" href="attributes_8h_source.html">quicr/attributes.h</a>&quot;</code><br />
 <code>#include &quot;<a class="el" href="config_8h_source.html">quicr/config.h</a>&quot;</code><br />
 <code>#include &quot;<a class="el" href="connection_8h_source.html">quicr/connection.h</a>&quot;</code><br />
-<code>#include &quot;<a class="el" href="stream__buffer_8h_source.html">quicr/containers/stream_buffer.h</a>&quot;</code><br />
 <code>#include &quot;<a class="el" href="errors_8h_source.html">quicr/errors.h</a>&quot;</code><br />
 <code>#include &quot;<a class="el" href="fetch__track__handler_8h_source.html">quicr/handlers/fetch_track_handler.h</a>&quot;</code><br />
 <code>#include &quot;<a class="el" href="forwarding__subscribe__track__handler_8h_source.html">quicr/handlers/forwarding_subscribe_track_handler.h</a>&quot;</code><br />
@@ -103,7 +102,6 @@ $(document).ready(function(){initNavTree('session_8h.html',''); initResizable();
 <code>#include &quot;<a class="el" href="subscribe__track__handler_8h_source.html">quicr/handlers/subscribe_track_handler.h</a>&quot;</code><br />
 <code>#include &quot;<a class="el" href="track__status__handler_8h_source.html">quicr/handlers/track_status_handler.h</a>&quot;</code><br />
 <code>#include &quot;<a class="el" href="message_8h_source.html">quicr/messages/message.h</a>&quot;</code><br />
-<code>#include &quot;<a class="el" href="message__serialisation_8h_source.html">quicr/messages/message_serialisation.h</a>&quot;</code><br />
 <code>#include &quot;<a class="el" href="metrics_8h_source.html">quicr/metrics.h</a>&quot;</code><br />
 <code>#include &quot;<a class="el" href="transport_8h_source.html">quicr/transport.h</a>&quot;</code><br />
 <code>#include &lt;atomic&gt;</code><br />
@@ -118,17 +116,18 @@ $(document).ready(function(){initNavTree('session_8h.html',''); initResizable();
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a name="nested-classes"></a>
 Classes</h2></td></tr>
-<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1SubscribeResponse.html">quicr::SubscribeResponse</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Response to a received SUBSCRIBE.  <a href="structquicr_1_1SubscribeResponse.html#details">More...</a><br /></td></tr>
-<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1FetchResponse.html">quicr::FetchResponse</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Response to a received MOQT Fetch message.  <a href="structquicr_1_1FetchResponse.html#details">More...</a><br /></td></tr>
-<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1Session.html">quicr::Session</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">MoQ <a class="el" href="classquicr_1_1Session.html" title="MoQ Session endpoint supporting connection-explicit operations.">Session</a> endpoint supporting connection-explicit operations.  <a href="classquicr_1_1Session.html#details">More...</a><br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1Session_1_1Callbacks.html">quicr::Session::Callbacks</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Unified callback interface for client and server session events.  <a href="structquicr_1_1Session_1_1Callbacks.html#details">More...</a><br /></td></tr>
+<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1Session_1_1ConnectionRemoteInfo.html">quicr::Session::ConnectionRemoteInfo</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="classquicr_1_1Connection.html" title="Transport-independent state and callback dispatch for one connection.">Connection</a> remote information.  <a href="structquicr_1_1Session_1_1ConnectionRemoteInfo.html#details">More...</a><br /></td></tr>
+<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1Session_1_1ClientCallbacks.html">quicr::Session::ClientCallbacks</a></td></tr>
+<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1Session_1_1ServerCallbacks.html">quicr::Session::ServerCallbacks</a></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a name="namespaces"></a>

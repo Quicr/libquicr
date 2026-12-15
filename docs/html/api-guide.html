@@ -200,7 +200,7 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 <p>Session and transport code synchronize their own connection state, but <code>std::shared_ptr</code> only manages lifetime. It does not make handler state safe for concurrent mutation. Serialize operations on the same handler, especially publishing, subgroup completion, pause/resume, property changes, and teardown.</p>
 <p>Session and handler callbacks run on the transport notification thread. Return quickly: slow callbacks delay receive processing and later callbacks, and metrics notifications may be skipped under backlog. Use <code>Reply::Defer()</code> for a request decision that must perform slow work.</p>
 <h2 id="session-callbacks-and-replies">Session callbacks and replies</h2>
-<p>Client applications derive from <code>quicr::Session::ClientCallbacks</code>. Server applications derive from <code>quicr::Session::ServerCallbacks</code>. Both inherit the common <code>Session::Callbacks</code> interface.</p>
+<p>Applications derive from <code>quicr::Session::Callbacks</code>. The session mode determines which callbacks can be invoked.</p>
 <p>Notification callbacks return <code>void</code>, for example:</p>
 <ul>
 <li><code>StatusChanged()</code>;</li>
@@ -258,7 +258,7 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 <p>Each deferred reply starts a detached thread and resolves once. Capture owned state, not temporary references. An exception escaping the action is swallowed and leaves the request unanswered until the peer times it out.</p>
 <h2 id="creating-a-client-session">Creating a client session</h2>
 <p>Create a <code>ClientConfig</code>, callback object, and <code>SessionManager</code>, then call <code>AddTransport()</code>:</p>
-<div class="sourceCode" id="cb5"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true"></a><span class="kw">class</span> ClientEvents : <span class="kw">public</span> quicr::Session::ClientCallbacks</span>
+<div class="sourceCode" id="cb5"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true"></a><span class="kw">class</span> ClientEvents : <span class="kw">public</span> quicr::Session::Callbacks</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true"></a>{</span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true"></a>  <span class="kw">public</span>:</span>
 <span id="cb5-4"><a href="#cb5-4" aria-hidden="true"></a>    <span class="dt">void</span> StatusChanged(</span>
@@ -380,7 +380,7 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 <p>The current sender ignores the supplied <code>SubscribeAttributes</code>, and received TRACK_STATUS responses are not exposed back to the requesting application.</p>
 <p><code>SessionManager::AddHandler(session, handler)</code> and <code>RemoveHandler()</code> are type-dispatching conveniences for the corresponding publish, subscribe, namespace, and fetch session methods.</p>
 <h2 id="creating-a-server">Creating a server</h2>
-<p>Server mode uses <code>ServerConfig</code>, <code>Session::ServerCallbacks</code>, and optional <code>SessionManager::Callbacks</code>:</p>
+<p>Server mode uses <code>ServerConfig</code>, <code>Session::Callbacks</code>, and optional <code>SessionManager::Callbacks</code>:</p>
 <div class="sourceCode" id="cb10"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true"></a><span class="kw">class</span> ManagerEvents : <span class="kw">public</span> quicr::SessionManager::Callbacks</span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true"></a>{</span>
 <span id="cb10-3"><a href="#cb10-3" aria-hidden="true"></a>  <span class="kw">public</span>:</span>
@@ -403,7 +403,7 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 <span id="cb10-20"><a href="#cb10-20" aria-hidden="true"></a>quicr::SessionManager manager(manager_callbacks);</span>
 <span id="cb10-21"><a href="#cb10-21" aria-hidden="true"></a>manager.AddTransport(config, session_callbacks);</span></code></pre></div>
 <p>Certificate and key material remain external files; do not embed either in source code. Validate deployed certificates for validity dates, key strength, signature algorithm, hostname/SAN, and intended trust model.</p>
-<p><code>ServerCallbacks</code> answers incoming SETUP, SUBSCRIBE, PUBLISH, NAMESPACE, FETCH, and teardown requests. A server-mode session supplies protocol mechanics for one connection; cross-session relay routing remains application policy.</p>
+<p>The server’s <code>Session::Callbacks</code> implementation answers incoming SETUP, SUBSCRIBE, PUBLISH, NAMESPACE, FETCH, and teardown requests. A server-mode session supplies protocol mechanics for one connection; cross-session relay routing remains application policy.</p>
 <p>For relay use:</p>
 <ul>
 <li>accept a subscriber’s <code>SubscribeReceived()</code> request;</li>

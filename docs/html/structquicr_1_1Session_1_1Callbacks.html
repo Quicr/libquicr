@@ -90,25 +90,24 @@ $(document).ready(function(){initNavTree('structquicr_1_1Session_1_1Callbacks.ht
 </div><!--header-->
 <div class="contents">
 
-<p>Callback interface for session events common to both client and server mode.  
+<p>Unified callback interface for client and server session events.  
  <a href="structquicr_1_1Session_1_1Callbacks.html#details">More...</a></p>
 
-<p><code>#include &lt;<a class="el" href="session__callbacks_8h_source.html">session_callbacks.h</a>&gt;</code></p>
+<p><code>#include &lt;<a class="el" href="session_8h_source.html">session.h</a>&gt;</code></p>
 <div class="dynheader">
 Inheritance diagram for quicr::Session::Callbacks:</div>
 <div class="dyncontent">
  <div class="center">
   <img src="structquicr_1_1Session_1_1Callbacks.png" usemap="#quicr::Session::Callbacks_map" alt=""/>
   <map id="quicr::Session::Callbacks_map" name="quicr::Session::Callbacks_map">
-<area href="structquicr_1_1Session_1_1ClientCallbacks.html" title="Callback interface for session events specific to client mode." alt="quicr::Session::ClientCallbacks" shape="rect" coords="0,56,190,80"/>
-<area href="structquicr_1_1Session_1_1ServerCallbacks.html" title="Callback interface for session events specific to server mode." alt="quicr::Session::ServerCallbacks" shape="rect" coords="200,56,390,80"/>
+<area href="structquicr_1_1Session_1_1ClientCallbacks.html" alt="quicr::Session::ClientCallbacks" shape="rect" coords="0,56,190,80"/>
+<area href="structquicr_1_1Session_1_1ServerCallbacks.html" alt="quicr::Session::ServerCallbacks" shape="rect" coords="200,56,390,80"/>
   </map>
 </div></div>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
 <tr class="memitem:ac46ab43090a52d86cad87f2a49cfa152"><td class="memItemLeft" align="right" valign="top">virtual&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1Session_1_1Callbacks.html#ac46ab43090a52d86cad87f2a49cfa152">~Callbacks</a> ()=default</td></tr>
-<tr class="memdesc:ac46ab43090a52d86cad87f2a49cfa152"><td class="mdescLeft">&#160;</td><td class="mdescRight">Destroy the callback interface.  <a href="structquicr_1_1Session_1_1Callbacks.html#ac46ab43090a52d86cad87f2a49cfa152">More...</a><br /></td></tr>
 <tr class="separator:ac46ab43090a52d86cad87f2a49cfa152"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a47c5c4100bf0c3b32652384ba6c2f54a"><td class="memItemLeft" align="right" valign="top">virtual <a class="el" href="classquicr_1_1Expected.html">Expected</a>&lt; void, <a class="el" href="structquicr_1_1Error.html">Error</a>&lt; <a class="el" href="namespacequicr.html#afa08da627c4aa379f61774da6ba93b61">ErrorCode</a> &gt; &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1Session_1_1Callbacks.html#a47c5c4100bf0c3b32652384ba6c2f54a">SetupReceived</a> (const std::shared_ptr&lt; <a class="el" href="classquicr_1_1Session.html">Session</a> &gt; &amp;session, const <a class="el" href="structquicr_1_1SetupAttributes.html">SetupAttributes</a> &amp;setup_attributes)</td></tr>
 <tr class="memdesc:a47c5c4100bf0c3b32652384ba6c2f54a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Callback on receipt of the peer's SETUP message.  <a href="structquicr_1_1Session_1_1Callbacks.html#a47c5c4100bf0c3b32652384ba6c2f54a">More...</a><br /></td></tr>
@@ -143,14 +142,53 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a2fb4deb13ebad511ec99a66663066d7e"><td class="memItemLeft" align="right" valign="top">virtual <a class="el" href="classquicr_1_1Reply.html">Reply</a>&lt; <a class="el" href="structquicr_1_1SubscribeResponse.html">SubscribeResponse</a>, <a class="el" href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0a">RequestErrorCode</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1Session_1_1Callbacks.html#a2fb4deb13ebad511ec99a66663066d7e">SubscribeReceived</a> (const std::shared_ptr&lt; <a class="el" href="classquicr_1_1Session.html">Session</a> &gt; &amp;session, const <a class="el" href="structquicr_1_1RequestInfo.html">RequestInfo</a> &amp;request, const <a class="el" href="structquicr_1_1FullTrackName.html">FullTrackName</a> &amp;track_full_name, const <a class="el" href="structquicr_1_1SubscribeAttributes.html">SubscribeAttributes</a> &amp;subscribe_attributes)</td></tr>
 <tr class="memdesc:a2fb4deb13ebad511ec99a66663066d7e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Callback notification for a new subscribe received.  <a href="structquicr_1_1Session_1_1Callbacks.html#a2fb4deb13ebad511ec99a66663066d7e">More...</a><br /></td></tr>
 <tr class="separator:a2fb4deb13ebad511ec99a66663066d7e"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a53c0b8beab76d18a8451f292dd6c1659"><td class="memItemLeft" align="right" valign="top">virtual <a class="el" href="classquicr_1_1Reply.html">Reply</a>&lt; std::vector&lt; <a class="el" href="classquicr_1_1TrackNamespace.html">TrackNamespace</a> &gt;, <a class="el" href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0a">RequestErrorCode</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1Session_1_1Callbacks.html#a53c0b8beab76d18a8451f292dd6c1659">SubscribeNamespaceReceived</a> (const std::shared_ptr&lt; <a class="el" href="classquicr_1_1Session.html">Session</a> &gt; &amp;session, const <a class="el" href="classquicr_1_1TrackNamespace.html">TrackNamespace</a> &amp;prefix_namespace, const <a class="el" href="structquicr_1_1SubscribeNamespaceAttributes.html">SubscribeNamespaceAttributes</a> &amp;attributes)</td></tr>
+<tr class="memdesc:a53c0b8beab76d18a8451f292dd6c1659"><td class="mdescLeft">&#160;</td><td class="mdescRight">Callback notification for new subscribe namespace received.  <a href="structquicr_1_1Session_1_1Callbacks.html#a53c0b8beab76d18a8451f292dd6c1659">More...</a><br /></td></tr>
+<tr class="separator:a53c0b8beab76d18a8451f292dd6c1659"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a24b1f5ba6d8893c0f1bd3a22fe65b8f3"><td class="memItemLeft" align="right" valign="top">virtual <a class="el" href="classquicr_1_1Reply.html">Reply</a>&lt; void, <a class="el" href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0a">RequestErrorCode</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1Session_1_1Callbacks.html#a24b1f5ba6d8893c0f1bd3a22fe65b8f3">SubscribeTracksReceived</a> (const std::shared_ptr&lt; <a class="el" href="classquicr_1_1Session.html">Session</a> &gt; &amp;session, const <a class="el" href="classquicr_1_1TrackNamespace.html">TrackNamespace</a> &amp;prefix_namespace, const <a class="el" href="structquicr_1_1SubscribeNamespaceAttributes.html">SubscribeNamespaceAttributes</a> &amp;attributes)</td></tr>
+<tr class="memdesc:a24b1f5ba6d8893c0f1bd3a22fe65b8f3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Callback notification for new subscribe tracks received.  <a href="structquicr_1_1Session_1_1Callbacks.html#a24b1f5ba6d8893c0f1bd3a22fe65b8f3">More...</a><br /></td></tr>
+<tr class="separator:a24b1f5ba6d8893c0f1bd3a22fe65b8f3"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:abfbf058d4da6220648b8f64532bb2120"><td class="memItemLeft" align="right" valign="top">virtual <a class="el" href="classquicr_1_1Reply.html">Reply</a>&lt; void, <a class="el" href="namespacequicr.html#afa08da627c4aa379f61774da6ba93b61">ErrorCode</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1Session_1_1Callbacks.html#abfbf058d4da6220648b8f64532bb2120">NewGroupRequested</a> (const <a class="el" href="structquicr_1_1FullTrackName.html">FullTrackName</a> &amp;track_full_name, std::uint64_t group_id)</td></tr>
+<tr class="memdesc:abfbf058d4da6220648b8f64532bb2120"><td class="mdescLeft">&#160;</td><td class="mdescRight">New group requested received by a subscription.  <a href="structquicr_1_1Session_1_1Callbacks.html#abfbf058d4da6220648b8f64532bb2120">More...</a><br /></td></tr>
+<tr class="separator:abfbf058d4da6220648b8f64532bb2120"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ac0ed5c711dc8feb83a45585f2e7d23d1"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1Session_1_1Callbacks.html#ac0ed5c711dc8feb83a45585f2e7d23d1">PublishNamespaceDoneReceived</a> (const std::shared_ptr&lt; <a class="el" href="classquicr_1_1Session.html">Session</a> &gt; &amp;session, const <a class="el" href="structquicr_1_1RequestInfo.html">RequestInfo</a> &amp;request)</td></tr>
+<tr class="memdesc:ac0ed5c711dc8feb83a45585f2e7d23d1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Callback notification for publish namespace done received.  <a href="structquicr_1_1Session_1_1Callbacks.html#ac0ed5c711dc8feb83a45585f2e7d23d1">More...</a><br /></td></tr>
+<tr class="separator:ac0ed5c711dc8feb83a45585f2e7d23d1"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ae577e8e03b19b69f02872a078c59afb8"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1Session_1_1Callbacks.html#ae577e8e03b19b69f02872a078c59afb8">UnsubscribeNamespaceReceived</a> (const std::shared_ptr&lt; <a class="el" href="classquicr_1_1Session.html">Session</a> &gt; &amp;session, const <a class="el" href="classquicr_1_1TrackNamespace.html">TrackNamespace</a> &amp;prefix_namespace)</td></tr>
+<tr class="memdesc:ae577e8e03b19b69f02872a078c59afb8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Callback notification for unsubscribe namespace received.  <a href="structquicr_1_1Session_1_1Callbacks.html#ae577e8e03b19b69f02872a078c59afb8">More...</a><br /></td></tr>
+<tr class="separator:ae577e8e03b19b69f02872a078c59afb8"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ab95243562b61645cf773ba1c88868488"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1Session_1_1Callbacks.html#ab95243562b61645cf773ba1c88868488">UnsubscribeReceived</a> (const std::shared_ptr&lt; <a class="el" href="classquicr_1_1Session.html">Session</a> &gt; &amp;session, const <a class="el" href="structquicr_1_1RequestInfo.html">RequestInfo</a> &amp;request)</td></tr>
+<tr class="memdesc:ab95243562b61645cf773ba1c88868488"><td class="mdescLeft">&#160;</td><td class="mdescRight">Callback notification on unsubscribe received.  <a href="structquicr_1_1Session_1_1Callbacks.html#ab95243562b61645cf773ba1c88868488">More...</a><br /></td></tr>
+<tr class="separator:ab95243562b61645cf773ba1c88868488"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a502f34bcb22503caa2e4e2eb7d6ad657"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1Session_1_1Callbacks.html#a502f34bcb22503caa2e4e2eb7d6ad657">PublishDoneReceived</a> (const std::shared_ptr&lt; <a class="el" href="classquicr_1_1Session.html">Session</a> &gt; &amp;session, const <a class="el" href="structquicr_1_1RequestInfo.html">RequestInfo</a> &amp;request)</td></tr>
+<tr class="memdesc:a502f34bcb22503caa2e4e2eb7d6ad657"><td class="mdescLeft">&#160;</td><td class="mdescRight">Callback notification on publish done received.  <a href="structquicr_1_1Session_1_1Callbacks.html#a502f34bcb22503caa2e4e2eb7d6ad657">More...</a><br /></td></tr>
+<tr class="separator:a502f34bcb22503caa2e4e2eb7d6ad657"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>Callback interface for session events common to both client and server mode. </p>
-<p><a class="el" href="structquicr_1_1Session_1_1Callbacks.html" title="Callback interface for session events common to both client and server mode.">Callbacks</a> that answer an inbound request return a <code><a class="el" href="classquicr_1_1Reply.html" title="The reply to a callback, which may be answered immediately or deferred.">Reply</a></code>, which carries either the response or a reason code for rejecting it. The session sends the protocol message from that reply and correlates it with the request itself, so there is nothing further for the application to call and no request identifier for it to keep.</p>
-<p>Return a value to accept, or an <code><a class="el" href="classquicr_1_1Unexpected.html" title="Wrapper that explicitly marks a value as an error.">Unexpected</a>&lt;<a class="el" href="structquicr_1_1Error.html" title="A rejected result, holding why the request was rejected.">Error</a>&lt;E&gt;&gt;</code> holding a reason code, optional reason string, and optional redirect to reject. A <code><a class="el" href="classquicr_1_1Reply.html" title="The reply to a callback, which may be answered immediately or deferred.">Reply</a>&lt;void, E&gt;</code> accepts by returning <code>{}</code>.</p>
-<p>An answer that cannot be given straight away is deferred with <code><a class="el" href="classquicr_1_1Reply.html#a08b6949716b3fe88d1d4653f7ffd3887" title="Construct a reply whose producer may complete asynchronously.">Reply::Defer()</a></code>. Its producer is called on the session's message-handling thread and must start, rather than perform, slow work there. When that work completes, invoking the supplied completion callback marshals the response back to the transport notification thread.</p>
-<p><a class="el" href="structquicr_1_1Session_1_1Callbacks.html" title="Callback interface for session events common to both client and server mode.">Callbacks</a> are invoked on the transport notify thread, which also carries stream and connection events, so an immediate reply must return promptly; anything slow belongs in a deferred one. Each reply is answered exactly once. The transport catches exceptions that escape the producer while it is invoked or the continuation after it is queued; either case can leave the request unanswered until the peer times it out. Exceptions on an application-created worker thread remain the application's responsibility.</p>
-<p>A callback that is not overridden keeps its default, given per method below. </p>
+<div class="textblock"><p>Unified callback interface for client and server session events. </p>
+<p><a class="el" href="classquicr_1_1Session.html" title="MoQ Session endpoint supporting connection-explicit operations.">Session</a> mode determines which callbacks can be invoked. </p><pre class="fragment"> Callbacks that answer an inbound request return a `Reply`, which carries either the response
+ or a reason code for rejecting it. The session sends the protocol message from that reply and
+ correlates it with the request itself, so there is nothing further for the application to call
+ and no request identifier for it to keep.
+
+ Return a value to accept, or an `Unexpected&lt;Error&lt;E&gt;&gt;` holding a reason code, optional reason
+ string, and optional redirect to reject. A `Reply&lt;void, E&gt;` accepts by returning `{}`.
+
+ An answer that cannot be given straight away is deferred with `Reply::Defer()`. Its producer is
+ called on the session's message-handling thread and must start, rather than perform, slow work there.
+ When that work completes, invoking the supplied completion callback marshals the response back to the
+ transport notification thread.
+
+ Callbacks are invoked on the transport notify thread, which also carries stream and connection
+ events, so an immediate reply must return promptly; anything slow belongs in a deferred one. Each
+ reply is answered exactly once. The transport catches exceptions that escape the producer while it
+ is invoked or the continuation after it is queued; either case can leave the request unanswered until
+ the peer times it out. Exceptions on an application-created worker thread remain the application's
+ responsibility.
+
+ A callback that is not overridden keeps its default, given per method below.
+</pre> <dl class="section examples"><dt>Examples</dt><dd><a class="el" href="simple_publish_2main_8cpp-example.html#_a0">simple_publish/main.cpp</a>, and <a class="el" href="simple_subscribe_2main_8cpp-example.html#_a0">simple_subscribe/main.cpp</a>.</dd>
+</dl>
 </div><h2 class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="ac46ab43090a52d86cad87f2a49cfa152"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ac46ab43090a52d86cad87f2a49cfa152">&#9670;&nbsp;</a></span>~Callbacks()</h2>
@@ -174,8 +212,6 @@ Public Member Functions</h2></td></tr>
   </tr>
 </table>
 </div><div class="memdoc">
-
-<p>Destroy the callback interface. </p>
 
 </div>
 </div>
@@ -333,6 +369,53 @@ Public Member Functions</h2></td></tr>
 
 </div>
 </div>
+<a id="abfbf058d4da6220648b8f64532bb2120"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abfbf058d4da6220648b8f64532bb2120">&#9670;&nbsp;</a></span>NewGroupRequested()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual <a class="el" href="classquicr_1_1Reply.html">Reply</a>&lt;void, <a class="el" href="namespacequicr.html#afa08da627c4aa379f61774da6ba93b61">ErrorCode</a>&gt; quicr::Session::Callbacks::NewGroupRequested </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="structquicr_1_1FullTrackName.html">FullTrackName</a> &amp;&#160;</td>
+          <td class="paramname"><em>track_full_name</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::uint64_t&#160;</td>
+          <td class="paramname"><em>group_id</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>New group requested received by a subscription. </p>
+<p>Server mode only.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">track_full_name</td><td>Track full name </td></tr>
+    <tr><td class="paramname">group_id</td><td>Group ID requested — should be plus one of current group or zero </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>Immediate or deferred acknowledgment, or rejection reason. </dd></dl>
+
+</div>
+</div>
 <a id="a2ba5531e39e38f31c8227293e9c76431"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a2ba5531e39e38f31c8227293e9c76431">&#9670;&nbsp;</a></span>OnStreamClosed()</h2>
 
@@ -371,12 +454,103 @@ Public Member Functions</h2></td></tr>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">stream_id</td><td>Identifier of the closed stream. </td></tr>
-    <tr><td class="paramname">flag</td><td>Event that closed the stream direction. </td></tr>
+    <tr><td class="paramname">flag</td><td>Event that closed the stream direction.</td></tr>
+  </table>
+  </dd>
+</dl>
+<p>TODO: Replace with notion of Subgroup ending instead </p>
+
+</div>
+</div>
+<a id="a502f34bcb22503caa2e4e2eb7d6ad657"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a502f34bcb22503caa2e4e2eb7d6ad657">&#9670;&nbsp;</a></span>PublishDoneReceived()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual void quicr::Session::Callbacks::PublishDoneReceived </td>
+          <td>(</td>
+          <td class="paramtype">const std::shared_ptr&lt; <a class="el" href="classquicr_1_1Session.html">Session</a> &gt; &amp;&#160;</td>
+          <td class="paramname"><em>session</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="structquicr_1_1RequestInfo.html">RequestInfo</a> &amp;&#160;</td>
+          <td class="paramname"><em>request</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Callback notification on publish done received. </p>
+<p>Server mode only.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">session</td><td><a class="el" href="classquicr_1_1Session.html" title="MoQ Session endpoint supporting connection-explicit operations.">Session</a> that received the notification. </td></tr>
+    <tr><td class="paramname">request</td><td>Request info received. </td></tr>
   </table>
   </dd>
 </dl>
 
-<p>Reimplemented in <a class="el" href="structquicr_1_1Session_1_1ServerCallbacks.html#a980e77e63750146c240c03ae609934fd">quicr::Session::ServerCallbacks</a>.</p>
+</div>
+</div>
+<a id="ac0ed5c711dc8feb83a45585f2e7d23d1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac0ed5c711dc8feb83a45585f2e7d23d1">&#9670;&nbsp;</a></span>PublishNamespaceDoneReceived()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual void quicr::Session::Callbacks::PublishNamespaceDoneReceived </td>
+          <td>(</td>
+          <td class="paramtype">const std::shared_ptr&lt; <a class="el" href="classquicr_1_1Session.html">Session</a> &gt; &amp;&#160;</td>
+          <td class="paramname"><em>session</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="structquicr_1_1RequestInfo.html">RequestInfo</a> &amp;&#160;</td>
+          <td class="paramname"><em>request</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Callback notification for publish namespace done received. </p>
+<p>Server mode only. The callback will indicate that publish namespace done has been received. The app is responsible for forwarding a copy of the publish namespace done message to the subscribe namespace connections whose prefix matches.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">session</td><td><a class="el" href="classquicr_1_1Session.html" title="MoQ Session endpoint supporting connection-explicit operations.">Session</a> that received the notification. </td></tr>
+    <tr><td class="paramname">request</td><td>Request info received. </td></tr>
+  </table>
+  </dd>
+</dl>
 
 </div>
 </div>
@@ -424,8 +598,8 @@ Public Member Functions</h2></td></tr>
 <p>Client mode only. Called when a PUBLISH_NAMESPACE is received for a subscribed prefix.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">session</td><td><a class="el" href="classquicr_1_1Session.html" title="MoQ Session endpoint supporting connection-explicit operations.">Session</a> that received the request. </td></tr>
     <tr><td class="paramname">track_namespace</td><td>Track namespace </td></tr>
+    <tr><td class="paramname">session</td><td><a class="el" href="classquicr_1_1Session.html" title="MoQ Session endpoint supporting connection-explicit operations.">Session</a> that received the request. </td></tr>
     <tr><td class="paramname">publish_namespace_attributes</td><td>Publish announce attributes received </td></tr>
   </table>
   </dd>
@@ -651,6 +825,60 @@ Public Member Functions</h2></td></tr>
 
 </div>
 </div>
+<a id="a53c0b8beab76d18a8451f292dd6c1659"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a53c0b8beab76d18a8451f292dd6c1659">&#9670;&nbsp;</a></span>SubscribeNamespaceReceived()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual <a class="el" href="classquicr_1_1Reply.html">Reply</a>&lt;std::vector&lt;<a class="el" href="classquicr_1_1TrackNamespace.html">TrackNamespace</a>&gt;, <a class="el" href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0a">RequestErrorCode</a>&gt; quicr::Session::Callbacks::SubscribeNamespaceReceived </td>
+          <td>(</td>
+          <td class="paramtype">const std::shared_ptr&lt; <a class="el" href="classquicr_1_1Session.html">Session</a> &gt; &amp;&#160;</td>
+          <td class="paramname"><em>session</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="classquicr_1_1TrackNamespace.html">TrackNamespace</a> &amp;&#160;</td>
+          <td class="paramname"><em>prefix_namespace</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="structquicr_1_1SubscribeNamespaceAttributes.html">SubscribeNamespaceAttributes</a> &amp;&#160;</td>
+          <td class="paramname"><em>attributes</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Callback notification for new subscribe namespace received. </p>
+<p>Server mode only. For an accepted reply, the session sends REQUEST_OK followed by a NAMESPACE message for each returned matching namespace. Defaults to accepting with none.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">prefix_namespace</td><td>Track namespace prefix </td></tr>
+    <tr><td class="paramname">session</td><td><a class="el" href="classquicr_1_1Session.html" title="MoQ Session endpoint supporting connection-explicit operations.">Session</a> that received the request. </td></tr>
+    <tr><td class="paramname">attributes</td><td>Attributes received </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>Immediate or deferred list of already-active matching namespaces, or rejection reason. </dd></dl>
+
+</div>
+</div>
 <a id="a2fb4deb13ebad511ec99a66663066d7e"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a2fb4deb13ebad511ec99a66663066d7e">&#9670;&nbsp;</a></span>SubscribeReceived()</h2>
 
@@ -712,6 +940,60 @@ Public Member Functions</h2></td></tr>
 
 </div>
 </div>
+<a id="a24b1f5ba6d8893c0f1bd3a22fe65b8f3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a24b1f5ba6d8893c0f1bd3a22fe65b8f3">&#9670;&nbsp;</a></span>SubscribeTracksReceived()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual <a class="el" href="classquicr_1_1Reply.html">Reply</a>&lt;void, <a class="el" href="namespacequicr.html#a628ee3e91ccfe1930405fa2623d96c0a">RequestErrorCode</a>&gt; quicr::Session::Callbacks::SubscribeTracksReceived </td>
+          <td>(</td>
+          <td class="paramtype">const std::shared_ptr&lt; <a class="el" href="classquicr_1_1Session.html">Session</a> &gt; &amp;&#160;</td>
+          <td class="paramname"><em>session</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="classquicr_1_1TrackNamespace.html">TrackNamespace</a> &amp;&#160;</td>
+          <td class="paramname"><em>prefix_namespace</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="structquicr_1_1SubscribeNamespaceAttributes.html">SubscribeNamespaceAttributes</a> &amp;&#160;</td>
+          <td class="paramname"><em>attributes</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Callback notification for new subscribe tracks received. </p>
+<p>Server mode only. The session sends REQUEST_OK for an accepted reply. Relay implementations are responsible for routing matching track publications. Defaults to accepting.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">prefix_namespace</td><td>Track namespace prefix </td></tr>
+    <tr><td class="paramname">session</td><td><a class="el" href="classquicr_1_1Session.html" title="MoQ Session endpoint supporting connection-explicit operations.">Session</a> that received the request. </td></tr>
+    <tr><td class="paramname">attributes</td><td>Attributes received </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>Immediate or deferred acceptance value, or rejection reason. </dd></dl>
+
+</div>
+</div>
 <a id="ab91321513b0d8b88f4e977ee1621bed3"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ab91321513b0d8b88f4e977ee1621bed3">&#9670;&nbsp;</a></span>TrackStatusReceived()</h2>
 
@@ -750,8 +1032,8 @@ Public Member Functions</h2></td></tr>
 <p>Defaults to accepting with an empty <code><a class="el" href="structquicr_1_1TrackStatusResponse.html" title="Response to a received TRACK_STATUS.">TrackStatusResponse</a></code>.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">session</td><td><a class="el" href="classquicr_1_1Session.html" title="MoQ Session endpoint supporting connection-explicit operations.">Session</a> that received the query. </td></tr>
     <tr><td class="paramname">track_full_name</td><td>Track full name </td></tr>
+    <tr><td class="paramname">session</td><td><a class="el" href="classquicr_1_1Session.html" title="MoQ Session endpoint supporting connection-explicit operations.">Session</a> that received the query. </td></tr>
   </table>
   </dd>
 </dl>
@@ -759,8 +1041,100 @@ Public Member Functions</h2></td></tr>
 
 </div>
 </div>
+<a id="ae577e8e03b19b69f02872a078c59afb8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae577e8e03b19b69f02872a078c59afb8">&#9670;&nbsp;</a></span>UnsubscribeNamespaceReceived()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual void quicr::Session::Callbacks::UnsubscribeNamespaceReceived </td>
+          <td>(</td>
+          <td class="paramtype">const std::shared_ptr&lt; <a class="el" href="classquicr_1_1Session.html">Session</a> &gt; &amp;&#160;</td>
+          <td class="paramname"><em>session</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="classquicr_1_1TrackNamespace.html">TrackNamespace</a> &amp;&#160;</td>
+          <td class="paramname"><em>prefix_namespace</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Callback notification for unsubscribe namespace received. </p>
+<p>Server mode only.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">prefix_namespace</td><td>Prefix namespace </td></tr>
+    <tr><td class="paramname">session</td><td><a class="el" href="classquicr_1_1Session.html" title="MoQ Session endpoint supporting connection-explicit operations.">Session</a> that received the request. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="ab95243562b61645cf773ba1c88868488"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab95243562b61645cf773ba1c88868488">&#9670;&nbsp;</a></span>UnsubscribeReceived()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual void quicr::Session::Callbacks::UnsubscribeReceived </td>
+          <td>(</td>
+          <td class="paramtype">const std::shared_ptr&lt; <a class="el" href="classquicr_1_1Session.html">Session</a> &gt; &amp;&#160;</td>
+          <td class="paramname"><em>session</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="structquicr_1_1RequestInfo.html">RequestInfo</a> &amp;&#160;</td>
+          <td class="paramname"><em>request</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Callback notification on unsubscribe received. </p>
+<p>Server mode only.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">session</td><td><a class="el" href="classquicr_1_1Session.html" title="MoQ Session endpoint supporting connection-explicit operations.">Session</a> that received the request. </td></tr>
+    <tr><td class="paramname">request</td><td>Request info received. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
 <hr/>The documentation for this struct was generated from the following file:<ul>
-<li>include/quicr/<a class="el" href="session__callbacks_8h_source.html">session_callbacks.h</a></li>
+<li>include/quicr/<a class="el" href="session_8h_source.html">session.h</a></li>
 </ul>
 </div><!-- contents -->
 </div><!-- doc-content -->
