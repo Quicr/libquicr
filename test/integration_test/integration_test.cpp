@@ -364,7 +364,7 @@ MakeTestServer(quicr::SessionManager& session_mgr,
     // The same callbacks instance is used by every session accepted on this listening
     // transport, so relaying between two different client connections (e.g. a publisher and
     // a subscriber on separate connections) works the same way a real relay would.
-    auto server = std::make_shared<TestServer>();
+    auto server = TestServer::Create();
 
     session_mgr.AddTransport(server_config, server);
 
@@ -377,7 +377,7 @@ MakeTestClient(quicr::SessionManager& session_mgr,
                const std::optional<std::string>& qlog_path = std::nullopt,
                const std::string& protocol_scheme = "moq",
                const std::optional<std::uint64_t> metrics_sample_ms = std::nullopt,
-               std::shared_ptr<TestClient> callbacks = std::make_shared<TestClient>(),
+               std::shared_ptr<TestClient> callbacks = TestClient::Create(),
                std::optional<std::uint16_t> server_port = std::nullopt,
                std::optional<std::size_t> max_connections = std::nullopt)
 {
@@ -766,7 +766,7 @@ TEST_CASE("Integration - Connection")
         server->SetSetupReceivedPromise(std::move(client_attributes));
         std::promise<SetupAttributes> recv_attributes;
         auto future = recv_attributes.get_future();
-        auto callbacks = std::make_shared<TestClient>();
+        auto callbacks = TestClient::Create();
         callbacks->SetConnectedPromise(std::move(recv_attributes));
         auto [session, _] =
           MakeTestClient(session_mgr, false, std::nullopt, protocol_scheme, std::nullopt, std::move(callbacks));
@@ -860,7 +860,7 @@ TestTlsTrustRoots(const std::string& scheme)
     auto session_mgr = MakeTestSessionManager();
     auto server_config = MakeTestServerConfig(std::nullopt, scheme == "qmux");
     server_config.transport_config.tls_cert_filename = server_cert;
-    auto server = std::make_shared<TestServer>();
+    auto server = TestServer::Create();
     std::promise<SetupAttributes> server_setup_promise;
     auto server_setup = server_setup_promise.get_future();
     server->SetSetupReceivedPromise(std::move(server_setup_promise));
@@ -868,7 +868,7 @@ TestTlsTrustRoots(const std::string& scheme)
 
     auto client_config = MakeTestClientConfig(scheme, host);
     client_config.transport_config.tls_root_trust_filename = roots;
-    auto callbacks = std::make_shared<TestClient>();
+    auto callbacks = TestClient::Create();
     std::promise<SetupAttributes> client_setup_promise;
     auto client_setup = client_setup_promise.get_future();
     callbacks->SetConnectedPromise(std::move(client_setup_promise));
@@ -922,7 +922,7 @@ TEST_CASE("Integration - TLS trust root on server is rejected")
     auto session_mgr = MakeTestSessionManager();
     auto server_config = MakeTestServerConfig();
     server_config.transport_config.tls_root_trust_filename = "server-cert.pem";
-    CHECK_THROWS_AS(session_mgr.AddTransport(server_config, std::make_shared<TestServer>()), std::runtime_error);
+    CHECK_THROWS_AS(session_mgr.AddTransport(server_config, TestServer::Create()), std::runtime_error);
 }
 
 TEST_CASE("Integration - Server SETUP can arrive before client transport ready")
@@ -932,7 +932,7 @@ TEST_CASE("Integration - Server SETUP can arrive before client transport ready")
 
     std::promise<SetupAttributes> recv_attributes;
     auto setup_received = recv_attributes.get_future();
-    auto callbacks = std::make_shared<TestClient>();
+    auto callbacks = TestClient::Create();
     callbacks->SetConnectedPromise(std::move(recv_attributes));
 
     ClientConfig config;
@@ -1127,14 +1127,8 @@ TEST_CASE("Integration - GOAWAY migration")
         auto old_server_session_future = old_server_session_promise.get_future();
         old_relay->SetSessionEstablishedPromise(std::move(old_server_session_promise));
 
-        const auto client = MakeTestClient(session_mgr,
-                                           true,
-                                           std::nullopt,
-                                           protocol_scheme,
-                                           std::nullopt,
-                                           std::make_shared<TestClient>(),
-                                           old_relay_port,
-                                           2);
+        const auto client = MakeTestClient(
+          session_mgr, true, std::nullopt, protocol_scheme, std::nullopt, TestClient::Create(), old_relay_port, 2);
 
         const auto& original_session = client.first;
         REQUIRE(old_server_session_future.wait_for(kDefaultTimeout) == std::future_status::ready);
@@ -1252,8 +1246,8 @@ TEST_CASE("Integration - QMUX GOAWAY keeps the session on its connection")
     auto old_server_session_future = old_server_session_promise.get_future();
     old_relay->SetSessionEstablishedPromise(std::move(old_server_session_promise));
 
-    const auto [session, callbacks] = MakeTestClient(
-      session_mgr, true, std::nullopt, "qmux", std::nullopt, std::make_shared<TestClient>(), old_relay_port, 2);
+    const auto [session, callbacks] =
+      MakeTestClient(session_mgr, true, std::nullopt, "qmux", std::nullopt, TestClient::Create(), old_relay_port, 2);
     REQUIRE(old_server_session_future.wait_for(kDefaultTimeout) == std::future_status::ready);
     const auto old_server_session = old_server_session_future.get();
 
@@ -1301,14 +1295,8 @@ TEST_CASE("Integration - request GOAWAY migrates part of a session")
         auto old_server_session_future = old_server_session_promise.get_future();
         old_relay->SetSessionEstablishedPromise(std::move(old_server_session_promise));
 
-        const auto client = MakeTestClient(session_mgr,
-                                           true,
-                                           std::nullopt,
-                                           protocol_scheme,
-                                           std::nullopt,
-                                           std::make_shared<TestClient>(),
-                                           old_relay_port,
-                                           2);
+        const auto client = MakeTestClient(
+          session_mgr, true, std::nullopt, protocol_scheme, std::nullopt, TestClient::Create(), old_relay_port, 2);
         const auto& session = client.first;
         const auto old_connection = session->GetDefaultConnection();
         REQUIRE(old_connection != nullptr);
@@ -1429,8 +1417,8 @@ TEST_CASE("Integration - REQUEST_ERROR redirect migration")
     auto new_subscribe_future = new_subscribe_promise.get_future();
     new_relay->SetSubscribePromise(std::move(new_subscribe_promise));
 
-    auto [session, callbacks] = MakeTestClient(
-      session_mgr, true, std::nullopt, "moq", std::nullopt, std::make_shared<TestClient>(), old_relay_port, 2);
+    auto [session, callbacks] =
+      MakeTestClient(session_mgr, true, std::nullopt, "moq", std::nullopt, TestClient::Create(), old_relay_port, 2);
     const auto old_connection = session->GetDefaultConnection();
     REQUIRE(old_connection != nullptr);
 
@@ -1793,7 +1781,7 @@ TEST_CASE("Integration - Queued objects that expire are counted as expired")
     auto client_config = MakeTestClientConfig("moq");
     client_config.transport_config.metrics_sample_ms = kMetricsTestIntervalMs;
     client_config.transport_config.time_queue_bucket_interval = 1;
-    const auto publisher = session_mgr.AddTransport(client_config, std::make_shared<TestClient>()).lock();
+    const auto publisher = session_mgr.AddTransport(client_config, TestClient::Create()).lock();
     REQUIRE(publisher != nullptr);
     REQUIRE(WaitFor([&] { return publisher->GetStatus() == Session::Status::kReady; }));
 
@@ -1971,7 +1959,13 @@ TEST_CASE("Integration - Unsubscribe resets the subscribe request stream")
             data_streams.push_back(data_stream);
         }
 
-        // Unsubscribe.
+        // Pausing must not prevent cancellation and detachment of the request.
+        handler->Pause();
+        REQUIRE_EQ(handler->GetStatus(), SubscribeTrackHandler::Status::kPaused);
+        CHECK_NOTHROW(session->UnsubscribeTrack(handler));
+        CHECK_FALSE(handler->GetRequestId().has_value());
+        CHECK_FALSE(handler->GetReceivedTrackAlias().has_value());
+        CHECK_EQ(handler->GetStatus(), SubscribeTrackHandler::Status::kNotSubscribed);
         CHECK_NOTHROW(session->UnsubscribeTrack(handler));
 
         // The peer should see that we closed our SUBSCRIBE request stream with RESET.
@@ -1979,16 +1973,20 @@ TEST_CASE("Integration - Unsubscribe resets the subscribe request stream")
         CHECK(server->WasStreamReset(request_stream_id) == true);
 
         // We should see that the peer RESET their side in response.
-        REQUIRE(WaitFor([&]() { return callbacks->CheckStreamState(request_stream_id).has_value(); }));
-        CHECK(callbacks->CheckStreamState(request_stream_id)->contains(StreamClosedFlag::kReset));
+        REQUIRE(WaitFor([&] {
+            const auto flags = callbacks->CheckStreamState(request_stream_id);
+            return flags && flags->contains(StreamClosedFlag::kReset);
+        }));
 
         CHECK(WaitFor([&] { return !request_stream->IsOpen(); }));
         for (const auto& data_stream : data_streams) {
             const auto data_stream_id = data_stream->GetStreamId();
             CAPTURE(data_stream_id);
-            // Accept FIN or RESET for now. A follow-up PR will require RESET on cancellation,
-            // as specified by draft-18 section 5.1.1.
-            REQUIRE(WaitFor([&] { return callbacks->CheckStreamState(data_stream_id).has_value(); }));
+            // Draft-18 §5.1.1 requires RESET for each open subgroup after STOP_SENDING.
+            REQUIRE(WaitFor([&] {
+                const auto flags = callbacks->CheckStreamState(data_stream_id);
+                return flags && flags->contains(StreamClosedFlag::kReset);
+            }));
             CHECK(WaitFor([&] { return !data_stream->IsOpen(); }));
             CHECK(WaitFor([&] { return connection->GetStream(data_stream_id) == nullptr; }));
         }
@@ -2015,7 +2013,58 @@ TEST_CASE("Integration - Unsubscribe resets the subscribe request stream")
     }
 }
 
-TEST_CASE("Integration - CloseRequestHandler UnsubscribeReceived when client UnsubscribeTrack")
+TEST_CASE("Integration - Unsubscribe cancels a publisher-initiated subscription")
+{
+    auto session_mgr = MakeTestSessionManager();
+    auto server = MakeTestServer(session_mgr, true);
+
+    auto test_unsubscribe = [&](const std::string& protocol_scheme) {
+        const auto client = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
+        const auto& session = client.first;
+        const auto& callbacks = client.second;
+
+        const FullTrackName ftn{ TrackNamespace(std::vector<std::string>{ "unsubscribe", "publish" }), { 1 } };
+        const auto publisher = TestPublishTrackHandler::Create(ftn, TrackMode::kStream, 1, 1, 5000, { 0, 0 });
+        CHECK_NOTHROW(session->PublishTrack(publisher));
+        REQUIRE(WaitFor([&] { return publisher->GetStatus() == PublishTrackHandler::Status::kOk; }));
+        const auto request_stream_ids = GetOpenRequestStreamIds(session);
+        REQUIRE(request_stream_ids.size() == 1);
+        const auto request_stream_id = *request_stream_ids.begin();
+
+        const auto subscriber = server->GetPublisherSubscribeHandler(TrackHash(ftn).track_fullname_hash);
+        REQUIRE(subscriber != nullptr);
+        const auto server_session = subscriber->GetSession().lock();
+        REQUIRE(server_session != nullptr);
+
+        // Draft-18 §5.1: the subscriber terminates a PUBLISH-initiated subscription with STOP_SENDING too.
+        CHECK_NOTHROW(server_session->UnsubscribeTrack(subscriber));
+        CHECK_FALSE(subscriber->GetRequestId().has_value());
+        CHECK_FALSE(subscriber->GetReceivedTrackAlias().has_value());
+        CHECK_EQ(subscriber->GetStatus(), SubscribeTrackHandler::Status::kNotSubscribed);
+
+        REQUIRE(WaitFor([&] {
+            const auto flags = callbacks->CheckStreamState(request_stream_id);
+            return flags && flags->contains(StreamClosedFlag::kStopSending);
+        }));
+        CHECK(WaitFor([&] { return publisher->GetStatus() == PublishTrackHandler::Status::kUnsubscribed; }));
+        CHECK(WaitFor([&] { return GetOpenRequestStreamIds(session).empty(); }));
+    };
+
+    SUBCASE("Raw QUIC")
+    {
+        test_unsubscribe("moq");
+    }
+    SUBCASE("WebTransport")
+    {
+        test_unsubscribe("https");
+    }
+    SUBCASE("QMUX")
+    {
+        test_unsubscribe("qmux");
+    }
+}
+
+TEST_CASE("Integration - UnsubscribeReceived when client UnsubscribeTrack")
 {
     auto session_mgr = MakeTestSessionManager();
     auto server = MakeTestServer(session_mgr);
@@ -2337,6 +2386,8 @@ TEST_CASE("Integration - Publish namespace done resets the request stream")
 
         // Done.
         CHECK_NOTHROW(session->PublishNamespaceDone(handler));
+        CHECK_EQ(handler->GetStatus(), PublishNamespaceHandler::Status::kNotPublished);
+        CHECK_FALSE(handler->GetRequestId().has_value());
 
         // Request stream reset.
         REQUIRE(WaitFor([&]() { return server->WasStreamReset(request_stream_id).has_value(); }));

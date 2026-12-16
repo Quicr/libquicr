@@ -6,7 +6,7 @@
 #include "quicr/handlers/publish_track_handler.h"
 #include "quicr/handlers/subscribe_track_handler.h"
 #include "quicr/log.h"
-#include "quicr/session_callbacks.h"
+#include "quicr/session.h"
 #include "stream.h"
 
 #include <functional>
@@ -42,6 +42,8 @@ namespace quicr_test {
             std::lock_guard lock(mutex_);
             pub_handler_ = pub_handler;
         }
+
+        using quicr::TrackHandler::GetSession;
 
         void ObjectReceived(const quicr::ObjectHeaders& object_headers,
                             quicr::BytesSpan data,
@@ -158,10 +160,12 @@ namespace quicr_test {
     };
 
     class TestServer final
-      : public quicr::Session::ServerCallbacks
+      : public quicr::Session::Callbacks
       , public std::enable_shared_from_this<TestServer>
     {
       public:
+        static std::shared_ptr<TestServer> Create() { return std::make_shared<TestServer>(); }
+
         void SetSetupReceivedPromise(std::promise<quicr::SetupAttributes> promise)
         {
             std::lock_guard lock(state_mutex_);
@@ -338,7 +342,7 @@ namespace quicr_test {
         void SetUnsubscribePromise(std::promise<void> promise) { unsubscribe_promise_ = std::move(promise); }
 
         // UnsubscribeReceived(const std::shared_ptr<quicr::Session>& session,) server callback from
-        // CloseRequestHandler().
+        // OnRemoteRequestClose().
         void SetUnsubscribeReceivedPromise(std::promise<UnsubscribeReceivedDetails> promise)
         {
             unsubscribe_received_promise_ = std::move(promise);

@@ -95,9 +95,8 @@ request decision that must perform slow work.
 
 ## Session callbacks and replies
 
-Client applications derive from `quicr::Session::ClientCallbacks`. Server
-applications derive from `quicr::Session::ServerCallbacks`. Both inherit the
-common `Session::Callbacks` interface.
+Applications derive from `quicr::Session::Callbacks`. The
+session mode determines which callbacks can be invoked.
 
 Notification callbacks return `void`, for example:
 
@@ -107,7 +106,8 @@ Notification callbacks return `void`, for example:
 - handler `ObjectReceived()` and `StatusChanged()` callbacks.
 
 Callbacks that answer a peer request return `quicr::Reply<T, E>`. Return a value
-to accept or an `Unexpected<Error<E>>` to reject:
+to accept or an `Unexpected<Error<E>>` to reject. The session answers a
+rejection with REQUEST_ERROR and closes the request stream with FIN:
 
 ```cpp
 quicr::Reply<quicr::SubscribeResponse, quicr::RequestErrorCode>
@@ -176,7 +176,8 @@ SubscribeReply SubscribeReceived(
 
 Each deferred reply starts a detached thread and resolves once. Capture owned
 state, not temporary references. An exception escaping the action is swallowed
-and leaves the request unanswered until the peer times it out.
+and leaves the request unanswered until the peer times it out. If the peer
+cancels the request before the reply resolves, the result is discarded.
 
 ## Creating a client session
 
@@ -184,7 +185,7 @@ Create a `ClientConfig`, callback object, and `SessionManager`, then call
 `AddTransport()`:
 
 ```cpp
-class ClientEvents : public quicr::Session::ClientCallbacks
+class ClientEvents : public quicr::Session::Callbacks
 {
   public:
     void StatusChanged(
@@ -355,6 +356,13 @@ session->SubscribeNamespace(namespaces);
 
 Use `UnsubscribeNamespace(handler)` to end either mode.
 
+## Ending requests
+
+`UnsubscribeTrack()`, `PublishNamespaceDone()`, and `UnsubscribeNamespace()`
+cancel their request whether it is pending or established: the session resets
+the request stream and unbinds the handler.
+Calling them again has no effect.
+
 ## Track status
 
 `RequestTrackStatus(full_track_name, attributes)` sends a status request on the
@@ -371,7 +379,7 @@ namespace, and fetch session methods.
 
 ## Creating a server
 
-Server mode uses `ServerConfig`, `Session::ServerCallbacks`, and optional
+Server mode uses `ServerConfig`, `Session::Callbacks`, and optional
 `SessionManager::Callbacks`:
 
 ```cpp
@@ -402,9 +410,10 @@ Certificate and key material remain external files; do not embed either in
 source code. Validate deployed certificates for validity dates, key strength,
 signature algorithm, hostname/SAN, and intended trust model.
 
-`ServerCallbacks` answers incoming SETUP, SUBSCRIBE, PUBLISH, NAMESPACE, FETCH,
-and teardown requests. A server-mode session supplies protocol mechanics for one
-connection; cross-session relay routing remains application policy.
+The server's `Session::Callbacks` implementation answers incoming SETUP,
+SUBSCRIBE, PUBLISH, NAMESPACE, FETCH, and teardown requests. A server-mode
+session supplies protocol mechanics for one connection; cross-session relay
+routing remains application policy.
 
 For relay use:
 

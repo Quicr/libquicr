@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 
 #include <quicr/handlers/publish_track_handler.h>
-#include <quicr/session_callbacks.h>
+#include <quicr/session.h>
 #include <quicr/session_manager.h>
 
 #include <csignal>
@@ -10,7 +10,7 @@
 #include <iostream>
 #include <string>
 
-class SimpleClientCallbacks : public quicr::Session::ClientCallbacks
+class SimpleClientCallbacks : public quicr::Session::Callbacks
 {
     struct Private
     {
