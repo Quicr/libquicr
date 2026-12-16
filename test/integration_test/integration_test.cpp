@@ -366,7 +366,7 @@ MakeTestServer(quicr::SessionManager& session_mgr,
     // a subscriber on separate connections) works the same way a real relay would.
     auto server = TestServer::Create();
 
-    session_mgr.AddTransport(server_config, server);
+    session_mgr.Listen(server_config, server);
 
     return server;
 }
@@ -393,7 +393,7 @@ MakeTestClient(quicr::SessionManager& session_mgr,
         client_config.transport_config.quic_qlog_path = *qlog_path;
     }
 
-    auto w_session = session_mgr.AddTransport(client_config, callbacks);
+    auto w_session = session_mgr.Connect(client_config, callbacks);
     auto session = w_session.lock();
     REQUIRE(session != nullptr);
     if (connect) {
@@ -864,7 +864,7 @@ TestTlsTrustRoots(const std::string& scheme)
     std::promise<SetupAttributes> server_setup_promise;
     auto server_setup = server_setup_promise.get_future();
     server->SetSetupReceivedPromise(std::move(server_setup_promise));
-    session_mgr.AddTransport(server_config, server);
+    session_mgr.Listen(server_config, server);
 
     auto client_config = MakeTestClientConfig(scheme, host);
     client_config.transport_config.tls_root_trust_filename = roots;
@@ -874,11 +874,11 @@ TestTlsTrustRoots(const std::string& scheme)
     callbacks->SetConnectedPromise(std::move(client_setup_promise));
 
     if (expected == Outcome::kInvalidConfig) {
-        CHECK_THROWS_AS(session_mgr.AddTransport(client_config, callbacks), std::runtime_error);
+        CHECK_THROWS_AS(session_mgr.Connect(client_config, callbacks), std::runtime_error);
         return;
     }
 
-    auto session = session_mgr.AddTransport(client_config, callbacks).lock();
+    auto session = session_mgr.Connect(client_config, callbacks).lock();
     if (expected == Outcome::kConnects) {
         REQUIRE(session != nullptr);
         REQUIRE(client_setup.wait_for(kDefaultTimeout) == std::future_status::ready);
@@ -922,7 +922,37 @@ TEST_CASE("Integration - TLS trust root on server is rejected")
     auto session_mgr = MakeTestSessionManager();
     auto server_config = MakeTestServerConfig();
     server_config.transport_config.tls_root_trust_filename = "server-cert.pem";
-    CHECK_THROWS_AS(session_mgr.AddTransport(server_config, TestServer::Create()), std::runtime_error);
+    CHECK_THROWS_AS(session_mgr.Listen(server_config, TestServer::Create()), std::runtime_error);
+}
+
+TEST_CASE("Integration - Session manager removes closed sessions and can reconnect")
+{
+    auto server_mgr = MakeTestSessionManager();
+    auto server = MakeTestServer(server_mgr);
+    auto client_mgr = MakeTestSessionManager();
+    CHECK(client_mgr.GetSessions().empty());
+
+    for (int attempt = 0; attempt < 2; ++attempt) {
+        const auto [session, callbacks] = MakeTestClient(client_mgr);
+        REQUIRE(session->GetStatus() == Session::Status::kReady);
+
+        const auto sessions = client_mgr.GetSessions();
+        REQUIRE(sessions.size() == 1);
+        CHECK(sessions.front().lock() == session);
+        std::shared_ptr<Session> accepted;
+        REQUIRE(WaitFor([&] {
+            const auto server_sessions = server_mgr.GetSessions();
+            if (server_sessions.size() == 1) {
+                accepted = server_sessions.front().lock();
+            }
+            return accepted && accepted->GetStatus() == Session::Status::kReady;
+        }));
+
+        session->Disconnect();
+        REQUIRE(WaitFor([&] { return client_mgr.GetSessions().empty(); }));
+        accepted->Disconnect();
+        REQUIRE(WaitFor([&] { return server_mgr.GetSessions().empty(); }));
+    }
 }
 
 TEST_CASE("Integration - Server SETUP can arrive before client transport ready")
@@ -1771,7 +1801,7 @@ TEST_CASE("Integration - Queued objects that expire are counted as expired")
     auto client_config = MakeTestClientConfig("moq");
     client_config.transport_config.metrics_sample_ms = kMetricsTestIntervalMs;
     client_config.transport_config.time_queue_bucket_interval = 1;
-    const auto publisher = session_mgr.AddTransport(client_config, TestClient::Create()).lock();
+    const auto publisher = session_mgr.Connect(client_config, TestClient::Create()).lock();
     REQUIRE(publisher != nullptr);
     REQUIRE(WaitFor([&] { return publisher->GetStatus() == Session::Status::kReady; }));
 
@@ -3263,7 +3293,7 @@ TEST_CASE("Integration - Fetch object roundtrip")
 
         auto fetch_handler = TestFetchTrackHandler::Create(ftn, 4, { 100, 0 }, { 103, std::nullopt });
 
-        session_mgr.AddHandler(session, fetch_handler);
+        session->FetchTrack(fetch_handler);
 
         REQUIRE(WaitFor([&fetch_handler]() { return fetch_handler->GetStatus() == FetchTrackHandler::Status::kOk; }));
 
@@ -3290,7 +3320,7 @@ TEST_CASE("Integration - Fetch object roundtrip")
             CHECK_EQ(received.payload, expected.payload);
         }
 
-        session_mgr.RemoveHandler(session, fetch_handler);
+        session->CancelFetchTrack(fetch_handler);
         CHECK_FALSE(fetch_handler->IsRegistered());
     };
 
@@ -4674,13 +4704,13 @@ TEST_CASE("Integration - Track Status")
         CHECK_FALSE(handler->GetResponse().has_value());
         CHECK_FALSE(handler->GetError().has_value());
 
-        session_mgr.AddHandler(subscriber, handler);
+        subscriber->RequestTrackStatus(handler);
         CHECK(handler->IsRegistered());
         REQUIRE(WaitFor([&] { return handler->GetStatus() == TrackStatusHandler::Status::kOk; }));
         REQUIRE(handler->GetResponse().has_value());
         CHECK(handler->GetResponse().value() == expected);
         CHECK_FALSE(handler->GetError().has_value());
-        session_mgr.RemoveHandler(subscriber, handler);
+        subscriber->CancelTrackStatus(handler);
         CHECK_FALSE(handler->IsRegistered());
 
         REQUIRE(WaitFor(
@@ -4716,7 +4746,7 @@ TEST_CASE("Integration - Deferred TRACK_STATUS response")
     auto [subscriber, _] = MakeTestClient(session_mgr);
     const auto handler =
       TrackStatusHandler::Create({ TrackNamespace(std::vector<std::string>{ "track", "status" }), { 1 } });
-    session_mgr.AddHandler(subscriber, handler);
+    subscriber->RequestTrackStatus(handler);
 
     REQUIRE(WaitFor([&] { return server->HasDeferredTrackStatusReply(); }));
     REQUIRE(WaitFor([&] { return !server->GetClosedStreamIds().empty(); }));

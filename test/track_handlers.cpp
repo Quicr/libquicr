@@ -373,7 +373,7 @@ class TestTransport : public quicr::Transport
     std::vector<std::function<void()>> deferred_replies_;
 };
 
-class DeferredPublishCallbacks : public quicr::Session::ClientCallbacks
+class DeferredPublishCallbacks : public quicr::Session::Callbacks
 {
   public:
     using PublishReply = quicr::Reply<const quicr::PublishResponse, quicr::PublishErrorCode>;
@@ -394,7 +394,7 @@ class DeferredPublishCallbacks : public quicr::Session::ClientCallbacks
     PublishReply::CompletionType publish_completion;
 };
 
-class BindingPublishCallbacks : public quicr::Session::ClientCallbacks
+class BindingPublishCallbacks : public quicr::Session::Callbacks
 {
   public:
     quicr::Reply<const quicr::PublishResponse, quicr::PublishErrorCode> PublishReceived(
@@ -415,7 +415,7 @@ class BindingPublishCallbacks : public quicr::Session::ClientCallbacks
     bool new_group_requested = false;
 };
 
-class AcceptSubscribeCallbacks : public quicr::Session::ServerCallbacks
+class AcceptSubscribeCallbacks : public quicr::Session::Callbacks
 {
   public:
     quicr::Reply<quicr::SubscribeResponse, quicr::RequestErrorCode> SubscribeReceived(
@@ -448,7 +448,7 @@ class TestStreamPublishTrackHandler : public quicr::PublishTrackHandler
 
 static std::shared_ptr<quicr::Session>
 CreateTestSession(const std::shared_ptr<TestTransport>& transport,
-                  std::shared_ptr<quicr::Session::ClientCallbacks> callbacks = nullptr)
+                  std::shared_ptr<quicr::Session::Callbacks> callbacks = nullptr)
 {
     quicr::ClientConfig config;
     config.connect_uri = "moq://localhost:4443";
@@ -465,7 +465,7 @@ CreateTestSession(const std::shared_ptr<TestTransport>& transport,
 
 static std::shared_ptr<quicr::Session>
 CreateTestServerSession(const std::shared_ptr<TestTransport>& transport,
-                        std::shared_ptr<quicr::Session::ServerCallbacks> callbacks)
+                        std::shared_ptr<quicr::Session::Callbacks> callbacks)
 {
     auto session = quicr::Session::Create(
       quicr::ServerConfig{}, transport, std::make_shared<TestConnection>(), std::move(callbacks), nullptr);
