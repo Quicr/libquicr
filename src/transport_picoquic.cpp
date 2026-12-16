@@ -440,9 +440,9 @@ try {
         case picoquic_packet_loop_ready: {
             const char* tx_method = picoquic_tx_method_to_string(picoquic_tx_method_sendmsg);
             const char* tx_reason = "";
-            if (shard->quic_network_thread_ctx != nullptr) {
-                tx_method = picoquic_tx_method_to_string(shard->quic_network_thread_ctx->tx_method);
-                tx_reason = shard->quic_network_thread_ctx->tx_method_reason;
+            if (const auto* thread_ctx = picoquic_get_thread_ctx(quic)) {
+                tx_method = picoquic_tx_method_to_string(thread_ctx->tx_method);
+                tx_reason = thread_ctx->tx_method_reason;
             }
             if (tx_reason != nullptr && tx_reason[0] != '\0') {
                 QUICR_LOGGER_INFO(transport->logger,
