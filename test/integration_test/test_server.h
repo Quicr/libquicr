@@ -43,6 +43,8 @@ namespace quicr_test {
             pub_handler_ = pub_handler;
         }
 
+        using quicr::TrackHandler::GetSession;
+
         void ObjectReceived(const quicr::ObjectHeaders& object_headers,
                             quicr::BytesSpan data,
                             std::optional<quicr::messages::StreamHeaderProperties> stream_mode = std::nullopt) override
@@ -334,7 +336,7 @@ namespace quicr_test {
         void SetUnsubscribePromise(std::promise<void> promise) { unsubscribe_promise_ = std::move(promise); }
 
         // UnsubscribeReceived(const std::shared_ptr<quicr::Session>& session,) server callback from
-        // CloseRequestHandler().
+        // OnRemoteRequestClose().
         void SetUnsubscribeReceivedPromise(std::promise<UnsubscribeReceivedDetails> promise)
         {
             unsubscribe_received_promise_ = std::move(promise);
