@@ -1,11 +1,5 @@
 var NAVTREEINDEX9 =
 {
-"structquicr_1_1Session_1_1ServerCallbacks.html#a2ba5531e39e38f31c8227293e9c76431":[2,0,0,50,3,5],
-"structquicr_1_1Session_1_1ServerCallbacks.html#a2fb4deb13ebad511ec99a66663066d7e":[2,0,0,50,3,14],
-"structquicr_1_1Session_1_1ServerCallbacks.html#a47c5c4100bf0c3b32652384ba6c2f54a":[2,0,0,50,3,10],
-"structquicr_1_1Session_1_1ServerCallbacks.html#a502f34bcb22503caa2e4e2eb7d6ad657":[2,0,0,50,3,6],
-"structquicr_1_1Session_1_1ServerCallbacks.html#a53c0b8beab76d18a8451f292dd6c1659":[2,0,0,50,3,13],
-"structquicr_1_1Session_1_1ServerCallbacks.html#a6c74ecfcf440961f5c77dd4ade63510a":[2,0,0,50,3,2],
 "structquicr_1_1Session_1_1ServerCallbacks.html#a80cb3cc58e61dd87c0c61e58cf4291fe":[2,0,0,50,3,9],
 "structquicr_1_1Session_1_1ServerCallbacks.html#ab91321513b0d8b88f4e977ee1621bed3":[2,0,0,50,3,16],
 "structquicr_1_1Session_1_1ServerCallbacks.html#ab95243562b61645cf773ba1c88868488":[2,0,0,50,3,18],
@@ -249,5 +243,11 @@ var NAVTREEINDEX9 =
 "structquicr__byte__span.html#a917a4dd6cc704dc7cefa2e9848940156":[2,0,2,1],
 "structquicr__client__config.html":[2,0,3],
 "structquicr__client__config.html#a173ac4df9af86da28272cb60d9e47a59":[2,0,3,2],
-"structquicr__client__config.html#a514520fc0783b59b7729d960b7b37404":[2,0,3,3]
+"structquicr__client__config.html#a514520fc0783b59b7729d960b7b37404":[2,0,3,3],
+"structquicr__client__config.html#a5d5cafbbfde2617af111ca3f8de98238":[2,0,3,1],
+"structquicr__client__config.html#a726a78a696b4cf5360247a428e9376d7":[2,0,3,4],
+"structquicr__client__config.html#ad1f388ae675645a83d53bf2ce3f5e936":[2,0,3,0],
+"structquicr__connection__metrics.html":[2,0,4],
+"structquicr__connection__metrics.html#a0620d2ff41313b5215f6c7ee5e92617f":[2,0,4,8],
+"structquicr__connection__metrics.html#a99771d1570b0606e6d014778511bb9f5":[2,0,4,3]
 };

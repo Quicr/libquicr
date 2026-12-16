@@ -209,9 +209,6 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a53d84692ed2c7cb1c5a7076ff927526e"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1SubscribeTrackHandler.html#a53d84692ed2c7cb1c5a7076ff927526e">RequestNewGroup</a> (uint64_t group_id=0)</td></tr>
 <tr class="memdesc:a53d84692ed2c7cb1c5a7076ff927526e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Generate a new group request for this subscription.  <a href="classquicr_1_1SubscribeTrackHandler.html#a53d84692ed2c7cb1c5a7076ff927526e">More...</a><br /></td></tr>
 <tr class="separator:a53d84692ed2c7cb1c5a7076ff927526e"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a92350c14ecfccbacb8054d0ae2c4d99f"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1SubscribeTrackHandler.html#a92350c14ecfccbacb8054d0ae2c4d99f">SupportNewGroupRequest</a> (bool is_supported) noexcept</td></tr>
-<tr class="memdesc:a92350c14ecfccbacb8054d0ae2c4d99f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Indicate if subscribe handler should send new group requests or not.  <a href="classquicr_1_1SubscribeTrackHandler.html#a92350c14ecfccbacb8054d0ae2c4d99f">More...</a><br /></td></tr>
-<tr class="separator:a92350c14ecfccbacb8054d0ae2c4d99f"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a0c30306bbe5ec2b46745b4d6eccc2b5d"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1SubscribeTrackHandler.html#a0c30306bbe5ec2b46745b4d6eccc2b5d">IsNewGroupRequestSupported</a> () const noexcept</td></tr>
 <tr class="memdesc:a0c30306bbe5ec2b46745b4d6eccc2b5d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Indicate if subscribe handler can send new group requests or not.  <a href="classquicr_1_1SubscribeTrackHandler.html#a0c30306bbe5ec2b46745b4d6eccc2b5d">More...</a><br /></td></tr>
 <tr class="separator:a0c30306bbe5ec2b46745b4d6eccc2b5d"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -1501,7 +1498,7 @@ template&lt;typename T &gt; </div>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>True when the request update is sent; false unless status is <code>kOk</code> or <code>kPaused</code>, new-group requests are enabled, and both the session and request stream are available.</dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>True when the request update is sent; false unless status is <code>kOk</code> or <code>kPaused</code>, new-group requests are supported, and both the session and request stream are available.</dd></dl>
 <dl class="exception"><dt>Exceptions</dt><dd>
   <table class="exception">
     <tr><td class="paramname">std::runtime_error</td><td>If the handler was not registered to a session. </td></tr>
@@ -2212,41 +2209,6 @@ template&lt;typename T &gt; </div>
   </table>
   </dd>
 </dl>
-
-</div>
-</div>
-<a id="a92350c14ecfccbacb8054d0ae2c4d99f"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a92350c14ecfccbacb8054d0ae2c4d99f">&#9670;&nbsp;</a></span>SupportNewGroupRequest()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">void quicr::SubscribeTrackHandler::SupportNewGroupRequest </td>
-          <td>(</td>
-          <td class="paramtype">bool&#160;</td>
-          <td class="paramname"><em>is_supported</em></td><td>)</td>
-          <td></td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">noexcept</span><span class="mlabel">inherited</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Indicate if subscribe handler should send new group requests or not. </p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">is_supported</td><td>True to send new group requests, False to disable sending </td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section note"><dt>Note</dt><dd>This changes local capability only and sends no control message. </dd></dl>
 
 </div>
 </div>

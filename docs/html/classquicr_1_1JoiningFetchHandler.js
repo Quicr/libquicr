@@ -68,7 +68,6 @@ var classquicr_1_1JoiningFetchHandler =
     [ "SetTrackAlias", "classquicr_1_1JoiningFetchHandler.html#a7ad184a97025455a85815441d819a953", null ],
     [ "StatusChanged", "classquicr_1_1JoiningFetchHandler.html#ab4345fe9c3df1b7a926289279a1677b7", null ],
     [ "SubgroupEnded", "classquicr_1_1JoiningFetchHandler.html#a4fb4eac7b72f5ca47f317d369b09d17a", null ],
-    [ "SupportNewGroupRequest", "classquicr_1_1JoiningFetchHandler.html#a92350c14ecfccbacb8054d0ae2c4d99f", null ],
     [ "Session", "classquicr_1_1JoiningFetchHandler.html#afbdd63a566878ce30072e785ca7e7740", null ],
     [ "binding_operation_mutex_", "classquicr_1_1JoiningFetchHandler.html#a5f7b89a0ff6b85b1734489d165ad5fa8", null ],
     [ "dgram_buffer_", "classquicr_1_1JoiningFetchHandler.html#ab74f69f2762014405d623ed7a146ec61", null ],

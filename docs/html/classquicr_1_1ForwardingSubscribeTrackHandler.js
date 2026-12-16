@@ -69,7 +69,6 @@ var classquicr_1_1ForwardingSubscribeTrackHandler =
     [ "SubgroupEnded", "classquicr_1_1ForwardingSubscribeTrackHandler.html#a4fb4eac7b72f5ca47f317d369b09d17a", null ],
     [ "SubgroupStarted", "classquicr_1_1ForwardingSubscribeTrackHandler.html#a5047adedfa7116b5e5465fc1c1474d34", null ],
     [ "SubscribeTrackHandler", "classquicr_1_1ForwardingSubscribeTrackHandler.html#a75be33c72a5a32646a60cb1a558c700a", null ],
-    [ "SupportNewGroupRequest", "classquicr_1_1ForwardingSubscribeTrackHandler.html#a92350c14ecfccbacb8054d0ae2c4d99f", null ],
     [ "binding_operation_mutex_", "classquicr_1_1ForwardingSubscribeTrackHandler.html#a5f7b89a0ff6b85b1734489d165ad5fa8", null ],
     [ "dgram_buffer_", "classquicr_1_1ForwardingSubscribeTrackHandler.html#ab74f69f2762014405d623ed7a146ec61", null ],
     [ "full_track_name_", "classquicr_1_1ForwardingSubscribeTrackHandler.html#a84b841fe2b3128993a2ccaba645c1ced", null ],
