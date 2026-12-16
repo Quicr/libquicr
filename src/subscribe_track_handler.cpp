@@ -12,11 +12,6 @@
 
 namespace quicr {
 
-    void SubscribeTrackHandler::SupportNewGroupRequest(bool is_supported) noexcept
-    {
-        support_new_group_request_ = is_supported;
-    }
-
     void SubscribeTrackHandler::ObjectReceived(
       [[maybe_unused]] const ObjectHeaders& object_headers,
       [[maybe_unused]] BytesSpan data,
