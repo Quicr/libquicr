@@ -2093,18 +2093,6 @@ extern "C"
                                                                                uint64_t group_id);
 
     /**
-     * @brief Advertise or withdraw support for peer new-group requests.
-     *
-     * @param handler Subscribe handler.
-     * @param supported Whether new-group requests are supported.
-     *
-     * @return `OK` when the setting is applied; `INVALID_ARGUMENT` for an invalid handler or state; `OUT_OF_MEMORY` if
-     * allocation fails; otherwise `INTERNAL_ERROR`.
-     */
-    QUICR_C_API quicr_status_t
-    quicr_subscribe_track_handler_support_new_group_request(quicr_subscribe_track_handler_t* handler, bool supported);
-
-    /**
      * @brief Send an update for a registered subscribe handler on session.
      *
      * @param session Borrowed session handle.
@@ -2291,18 +2279,6 @@ extern "C"
      */
     QUICR_C_API quicr_status_t quicr_fetch_track_handler_request_new_group(quicr_fetch_track_handler_t* handler,
                                                                            uint64_t group_id);
-
-    /**
-     * @brief Advertise or withdraw support for peer new-group requests.
-     *
-     * @param handler Fetch handler.
-     * @param supported Whether new-group requests are supported.
-     *
-     * @return `OK` when the setting is applied; `INVALID_ARGUMENT` for an invalid handler or state; `OUT_OF_MEMORY` if
-     * allocation fails; otherwise `INTERNAL_ERROR`.
-     */
-    QUICR_C_API quicr_status_t quicr_fetch_track_handler_support_new_group_request(quicr_fetch_track_handler_t* handler,
-                                                                                   bool supported);
 
     /** @brief Opaque owned namespace-publish handler with the common lifecycle contract. */
     typedef struct quicr_publish_namespace_handler quicr_publish_namespace_handler_t;

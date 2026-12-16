@@ -1389,7 +1389,7 @@ namespace quicr {
             track_handler->SetDeliveryTimeout(std::chrono::milliseconds(*publish_attributes.delivery_timeout));
         }
         track_handler->SetPublisherDefaultGroupOrder(publish_attributes.default_publisher_group_order);
-        track_handler->SupportNewGroupRequest(publish_attributes.dynamic_groups);
+        track_handler->SetNewGroupRequestSupported(publish_attributes.dynamic_groups);
 
         if (!track_handler->GetTrackAlias().has_value()) {
             track_handler->SetTrackAlias(TrackHash(track_handler->GetFullTrackName()).track_fullname_hash);
@@ -3955,7 +3955,7 @@ namespace quicr {
                               parameters.Get<messages::Location>(messages::ParameterType::kLargestObject)) {
                             sub_handler->SetLatestLocation(*largest);
                         }
-                        sub_handler->SupportNewGroupRequest(true);
+                        sub_handler->SetNewGroupRequestSupported(true);
                     }
 
                     sub_handler->SetReceivedTrackAlias(track_alias);
