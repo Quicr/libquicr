@@ -126,7 +126,7 @@ namespace quicr {
          *
          * @return Status of the subscribe
          */
-        Status GetStatus() const noexcept { return status_.load(std::memory_order_relaxed); }
+        Status GetStatus() const noexcept { return status_.load(std::memory_order_acquire); }
 
         /**
          * @brief Get the Stream Count of the last PUBLISH_DONE received for this subscription
@@ -316,7 +316,10 @@ namespace quicr {
          * @brief Indicate if subscribe handler can send new group requests or not
          * @return True if new group requests are supported.
          */
-        bool IsNewGroupRequestSupported() const noexcept { return support_new_group_request_; }
+        bool IsNewGroupRequestSupported() const noexcept
+        {
+            return support_new_group_request_.load(std::memory_order_relaxed);
+        }
 
         /**
          * @brief Gets the requested delivery timeout.
@@ -520,7 +523,7 @@ namespace quicr {
          */
         void SetStatus(Status status) noexcept
         {
-            status_.store(status, std::memory_order_relaxed);
+            status_.store(status, std::memory_order_release);
             StatusChanged(status);
         }
 
@@ -537,7 +540,10 @@ namespace quicr {
             publish_done_stream_count_ = stream_count;
         }
 
-        void SetNewGroupRequestSupported(bool supported) noexcept { support_new_group_request_ = supported; }
+        void SetNewGroupRequestSupported(bool supported) noexcept
+        {
+            support_new_group_request_.store(supported, std::memory_order_relaxed);
+        }
 
       private:
         std::atomic<Status> status_{ Status::kNotSubscribed };
@@ -555,7 +561,7 @@ namespace quicr {
         std::chrono::milliseconds rendezvous_timeout_{ 0 };
 
         bool publisher_initiated_{ false };
-        bool support_new_group_request_{ false };
+        std::atomic<bool> support_new_group_request_{ false };
 
         /// Guards publish_done_stream_count_, which the session sets while the application reads it.
         mutable std::mutex publish_done_mutex_;
