@@ -98,6 +98,16 @@ namespace quicr {
         bool IsRegistered() const;
 
         /**
+         * @brief Set the credentials.
+         *
+         * @details These credentials can be updated at any time, and the current
+         * credentials will be used for updates or migration when needed.
+         * @param auth_tokens List of non-duplicated tokens.
+         * @throws std::invalid_argument if tokens repeat the same type and value.
+         */
+        void SetAuthTokens(std::vector<messages::AuthToken> auth_tokens);
+
+        /**
          * @brief Received an update for this handler's request.
          *
          * @details The session acknowledges the update with the returned reply: success sends
@@ -143,6 +153,8 @@ namespace quicr {
         std::mutex binding_operation_mutex_;
 
       private:
+        std::vector<messages::AuthToken> GetAuthTokens() const;
+
         void BindRequest(std::shared_ptr<Request> request);
 
         void UnbindRequest();
@@ -153,6 +165,9 @@ namespace quicr {
 
         mutable std::mutex request_mutex_;
         std::weak_ptr<Request> request_ QUICR_GUARDED_BY(request_mutex_);
+
+        mutable std::mutex auth_mutex_;
+        std::vector<messages::AuthToken> auth_tokens_ QUICR_GUARDED_BY(auth_mutex_);
 
         mutable std::mutex registration_mutex_;
         std::weak_ptr<Session> registered_session_ QUICR_GUARDED_BY(registration_mutex_);

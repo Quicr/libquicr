@@ -2,11 +2,13 @@
 // SPDX-License-Identifier: BSD-2-Clause
 
 #include "quicr/handlers/track_handler.h"
+#include "auth_tokens.h"
 #include "quicr/session.h"
 #include "request.h"
 #include "stream.h"
 
 #include <stdexcept>
+#include <utility>
 
 namespace quicr {
     void TrackHandler::BindRequest(std::shared_ptr<Request> request)
@@ -83,6 +85,21 @@ namespace quicr {
     {
         std::lock_guard lock(registration_mutex_);
         return !registered_session_.expired();
+    }
+
+    void TrackHandler::SetAuthTokens(std::vector<messages::AuthToken> auth_tokens)
+    {
+        if (!messages::AuthTokensAreUnique(auth_tokens)) {
+            throw std::invalid_argument("Authorization tokens must be unique");
+        }
+        std::lock_guard _(auth_mutex_);
+        auth_tokens_ = std::move(auth_tokens);
+    }
+
+    std::vector<messages::AuthToken> TrackHandler::GetAuthTokens() const
+    {
+        std::lock_guard _(auth_mutex_);
+        return auth_tokens_;
     }
 
     void TrackHandler::RequestError(ErrorCode, std::string) {}
