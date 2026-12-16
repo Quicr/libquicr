@@ -10,4 +10,5 @@ race_top:^picoquic_public_uniform_random$
 race_top:^picoquic_delete_network_thread$
 
 # The packet loop writes thread_is_ready without synchronising with the startup poll.
-race_top:^IsPicoquicNetworkThreadReady(
+race_top:^quicr::PicoQuicTransport::Server()$
+race_top:^quicr::PicoQuicTransport::ClientLoop()$
