@@ -275,7 +275,10 @@ class TestTransport : public quicr::Transport
     quicr::TransportStatus Status() const override { return quicr::TransportStatus::kReady; }
     std::shared_ptr<quicr::Connection> Start() override { return nullptr; }
     std::shared_ptr<quicr::Connection> Connect(const quicr::TransportRemote&) override { return nullptr; }
-    void Close(const std::shared_ptr<quicr::Connection>&, quicr::AppReasonForClose) override {}
+    void Close(const std::shared_ptr<quicr::Connection>&, quicr::AppReasonForClose reason) override
+    {
+        connection_close_reason = reason;
+    }
     void CloseStream(const std::shared_ptr<quicr::Stream>& stream, quicr::StreamOperation operation) override
     {
         closed_stream = stream;
@@ -350,6 +353,7 @@ class TestTransport : public quicr::Transport
         }
     }
 
+    std::optional<quicr::AppReasonForClose> connection_close_reason;
     std::shared_ptr<quicr::Stream> closed_stream;
     std::optional<quicr::StreamOperation> close_operation;
     int enqueue_count{ 0 };
@@ -481,6 +485,29 @@ TEST_CASE("An unbound in-flight receive stream still ends its subgroup")
     session->GetDefaultConnection()->OnStreamClosed(stream, quicr::StreamClosedFlag::kFin);
 
     CHECK(handler->ended_subgroups == std::vector<std::tuple<std::uint64_t, std::uint64_t, bool>>{ { 7, 11, false } });
+}
+
+TEST_CASE("Invalid client URIs fail local SETUP")
+{
+    using namespace quicr;
+
+    auto transport = std::make_shared<TestTransport>();
+    auto connection = std::make_shared<TestConnection>();
+    ClientConfig config;
+    SUBCASE("Empty URI") {}
+    SUBCASE("Malformed URI")
+    {
+        config.connect_uri = "moq://";
+    }
+    auto session = Session::Create(config, transport, connection, nullptr, nullptr);
+    connection->SetDelegate(session);
+    connection->RecordSetupReceived();
+    connection->SetStatus(Connection::Status::kReady);
+
+    CHECK(session->GetStatus() == Session::Status::kInvalidParams);
+    CHECK(transport->connection_close_reason == AppReasonForClose::kInternalError);
+    CHECK_EQ(transport->enqueue_count, 0);
+    CHECK_FALSE(connection->IsSetupComplete());
 }
 
 TEST_CASE("New requests require a ready transport and local SETUP")

@@ -837,7 +837,7 @@ namespace quicr {
             }
         }
 
-        void SendSetup(const std::shared_ptr<Connection>& connection, const std::string& connect_uri);
+        bool SendSetup(const std::shared_ptr<Connection>& connection, const std::string& connect_uri);
 
         /*===================================================================*/
         // Requests
