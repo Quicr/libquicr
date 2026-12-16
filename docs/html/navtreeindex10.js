@@ -1,5 +1,6 @@
 var NAVTREEINDEX10 =
 {
+"structquicr__client__config.html#a514520fc0783b59b7729d960b7b37404":[2,0,3,3],
 "structquicr__client__config.html#a5d5cafbbfde2617af111ca3f8de98238":[2,0,3,1],
 "structquicr__client__config.html#a726a78a696b4cf5360247a428e9376d7":[2,0,3,4],
 "structquicr__client__config.html#ad1f388ae675645a83d53bf2ce3f5e936":[2,0,3,0],
@@ -248,6 +249,5 @@ var NAVTREEINDEX10 =
 "structquicr__transport__config.html#a36da26c1effe3b3b3c1dfbed0c14189f":[2,0,46,11],
 "structquicr__transport__config.html#a3e1f855ff71a8c8d8ea18a24d353e977":[2,0,46,4],
 "structquicr__transport__config.html#a4326ce8ba40693e4f3880d8594b4135e":[2,0,46,16],
-"structquicr__transport__config.html#a56d7b03d569d2b161512ea92caeed1db":[2,0,46,21],
-"structquicr__transport__config.html#a5f4a25e6c7cd28b3eedbd17f447df840":[2,0,46,14]
+"structquicr__transport__config.html#a56d7b03d569d2b161512ea92caeed1db":[2,0,46,21]
 };
