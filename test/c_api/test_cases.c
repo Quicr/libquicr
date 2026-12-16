@@ -671,7 +671,6 @@ quicr_c_test_generic_handlers(void)
     QUICR_C_TEST_CHECK(quicr_session_send_namespace(NULL, names.track_namespace) == QUICR_STATUS_INVALID_ARGUMENT);
     QUICR_C_TEST_CHECK(quicr_session_send_namespace_done(NULL, names.track_namespace) == QUICR_STATUS_INVALID_ARGUMENT);
     QUICR_C_TEST_CHECK(quicr_publish_track_handler_end_all_subgroups(publish, true) == QUICR_STATUS_OK);
-    QUICR_C_TEST_CHECK(quicr_fetch_track_handler_support_new_group_request(fetch, true) == QUICR_STATUS_OK);
     QUICR_C_TEST_CHECK(quicr_session_goaway_publish_track_handler(NULL, NULL, 0, publish) ==
                        QUICR_STATUS_INVALID_ARGUMENT);
     QUICR_C_TEST_CHECK(quicr_session_goaway_subscribe_track_handler(NULL, NULL, 0, subscribe) ==

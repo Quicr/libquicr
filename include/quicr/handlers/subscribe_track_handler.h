@@ -126,7 +126,7 @@ namespace quicr {
          *
          * @return Status of the subscribe
          */
-        Status GetStatus() const noexcept { return status_.load(std::memory_order_relaxed); }
+        Status GetStatus() const noexcept { return status_.load(std::memory_order_acquire); }
 
         /**
          * @brief Get the Stream Count of the last PUBLISH_DONE received for this subscription
@@ -306,25 +306,20 @@ namespace quicr {
          * @param group_id Value of group requested or zero if unknown
          *
          * @return True when the request update is sent; false unless status is `kOk` or `kPaused`,
-         *         new-group requests are enabled, and both the session and request stream are available.
+         *         new-group requests are supported, and both the session and request stream are available.
          *
          * @throws std::runtime_error If the handler was not registered to a session.
          */
         bool RequestNewGroup(uint64_t group_id = 0);
 
         /**
-         * @brief Indicate if subscribe handler should send new group requests or not
-         *
-         * @param is_supported True to send new group requests, False to disable sending
-         * @note This changes local capability only and sends no control message.
-         */
-        void SupportNewGroupRequest(bool is_supported) noexcept;
-
-        /**
          * @brief Indicate if subscribe handler can send new group requests or not
          * @return True if new group requests are supported.
          */
-        bool IsNewGroupRequestSupported() const noexcept { return support_new_group_request_; }
+        bool IsNewGroupRequestSupported() const noexcept
+        {
+            return support_new_group_request_.load(std::memory_order_relaxed);
+        }
 
         /**
          * @brief Gets the requested delivery timeout.
@@ -528,7 +523,7 @@ namespace quicr {
          */
         void SetStatus(Status status) noexcept
         {
-            status_.store(status, std::memory_order_relaxed);
+            status_.store(status, std::memory_order_release);
             StatusChanged(status);
         }
 
@@ -543,6 +538,11 @@ namespace quicr {
         {
             std::lock_guard lock(publish_done_mutex_);
             publish_done_stream_count_ = stream_count;
+        }
+
+        void SetNewGroupRequestSupported(bool supported) noexcept
+        {
+            support_new_group_request_.store(supported, std::memory_order_relaxed);
         }
 
       private:
@@ -561,7 +561,7 @@ namespace quicr {
         std::chrono::milliseconds rendezvous_timeout_{ 0 };
 
         bool publisher_initiated_{ false };
-        bool support_new_group_request_{ false };
+        std::atomic<bool> support_new_group_request_{ false };
 
         /// Guards publish_done_stream_count_, which the session sets while the application reads it.
         mutable std::mutex publish_done_mutex_;

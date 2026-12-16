@@ -4057,20 +4057,6 @@ extern "C"
         });
     }
 
-    quicr_status_t quicr_subscribe_track_handler_support_new_group_request(quicr_subscribe_track_handler_t* handler,
-                                                                           bool supported)
-    {
-        return SafeCall([&] {
-            if (!handler || !handler->impl) {
-                return QUICR_STATUS_INVALID_ARGUMENT;
-            }
-
-            handler->impl->SupportNewGroupRequest(supported);
-
-            return QUICR_STATUS_OK;
-        });
-    }
-
     quicr_status_t quicr_session_update_subscribe_track_handler(quicr_session_t* session,
                                                                 quicr_subscribe_track_handler_t* handler)
     {
@@ -4205,20 +4191,6 @@ extern "C"
             }
 
             return handler->impl->RequestNewGroup(group_id) ? QUICR_STATUS_OK : QUICR_STATUS_NOT_APPLIED;
-        });
-    }
-
-    quicr_status_t quicr_fetch_track_handler_support_new_group_request(quicr_fetch_track_handler_t* handler,
-                                                                       bool supported)
-    {
-        return SafeCall([&] {
-            if (!handler || !handler->impl) {
-                return QUICR_STATUS_INVALID_ARGUMENT;
-            }
-
-            handler->impl->SupportNewGroupRequest(supported);
-
-            return QUICR_STATUS_OK;
         });
     }
 

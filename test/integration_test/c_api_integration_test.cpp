@@ -518,7 +518,6 @@ namespace {
 
         CHECK(quicr_subscribe_track_handler_pause(subscribe.get()) == QUICR_STATUS_OK);
         CHECK(quicr_subscribe_track_handler_resume(subscribe.get()) == QUICR_STATUS_OK);
-        CHECK(quicr_subscribe_track_handler_support_new_group_request(subscribe.get(), true) == QUICR_STATUS_OK);
         CHECK(quicr_subscribe_track_handler_request_new_group(subscribe.get(), 0) == QUICR_STATUS_OK);
         CHECK(quicr_session_update_subscribe_track_handler(subscriber_session, subscribe.get()) == QUICR_STATUS_OK);
         REQUIRE(quicr_session_manager_remove_subscribe_track_handler(
