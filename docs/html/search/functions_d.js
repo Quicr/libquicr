@@ -1,8 +1,8 @@
 var searchData=
 [
-  ['namespacedonereceived_1822',['NamespaceDoneReceived',['../classquicr_1_1SubscribeNamespaceHandler.html#a69a432035e7c40e1a8ff44cd788bcab7',1,'quicr::SubscribeNamespaceHandler']]],
-  ['namespacereceived_1823',['NamespaceReceived',['../classquicr_1_1SubscribeNamespaceHandler.html#a1a0011bf40fce001f9737dca3c504efa',1,'quicr::SubscribeNamespaceHandler']]],
-  ['namespacestr_1824',['NamespaceStr',['../structquicr_1_1FullTrackName.html#ac61d3a7e9778f23a41e4a9b989b12481',1,'quicr::FullTrackName']]],
-  ['namestr_1825',['NameStr',['../structquicr_1_1FullTrackName.html#a68fa78946db08738d2199ff0c76eb75f',1,'quicr::FullTrackName']]],
-  ['newgrouprequested_1826',['NewGroupRequested',['../structquicr_1_1Session_1_1Callbacks.html#abfbf058d4da6220648b8f64532bb2120',1,'quicr::Session::Callbacks']]]
+  ['namespacedonereceived_1821',['NamespaceDoneReceived',['../classquicr_1_1SubscribeNamespaceHandler.html#a69a432035e7c40e1a8ff44cd788bcab7',1,'quicr::SubscribeNamespaceHandler']]],
+  ['namespacereceived_1822',['NamespaceReceived',['../classquicr_1_1SubscribeNamespaceHandler.html#a1a0011bf40fce001f9737dca3c504efa',1,'quicr::SubscribeNamespaceHandler']]],
+  ['namespacestr_1823',['NamespaceStr',['../structquicr_1_1FullTrackName.html#ac61d3a7e9778f23a41e4a9b989b12481',1,'quicr::FullTrackName']]],
+  ['namestr_1824',['NameStr',['../structquicr_1_1FullTrackName.html#a68fa78946db08738d2199ff0c76eb75f',1,'quicr::FullTrackName']]],
+  ['newgrouprequested_1825',['NewGroupRequested',['../structquicr_1_1Session_1_1Callbacks.html#abfbf058d4da6220648b8f64532bb2120',1,'quicr::Session::Callbacks']]]
 ];

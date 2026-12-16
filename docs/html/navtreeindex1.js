@@ -4,7 +4,6 @@ var NAVTREEINDEX1 =
 "classquicr_1_1FetchTrackHandler.html#ab5cbb4d4e08caaaf4dbfa152dc7f7be2":[2,0,0,28,17],
 "classquicr_1_1FetchTrackHandler.html#ab74f69f2762014405d623ed7a146ec61":[2,0,0,28,54],
 "classquicr_1_1FetchTrackHandler.html#aca597437b8d9c108a2f342e6326ecd26":[2,0,0,28,22],
-"classquicr_1_1FetchTrackHandler.html#ace9e12ee48f881a0212b38a2c3400007":[2,0,0,28,44],
 "classquicr_1_1FetchTrackHandler.html#ad0b663b054a8fa22e335f7899da57177":[2,0,0,28,40],
 "classquicr_1_1FetchTrackHandler.html#ad5d76456a341b5f7b00aae6852a13156":[2,0,0,28,12],
 "classquicr_1_1FetchTrackHandler.html#ade7aef64f60baf135719f408151ac137":[2,0,0,28,9],
@@ -23,6 +22,7 @@ var NAVTREEINDEX1 =
 "classquicr_1_1ForwardingSubscribeTrackHandler.html#a07ee797d13fac505d517241c7a1105ef":[2,0,0,29,19],
 "classquicr_1_1ForwardingSubscribeTrackHandler.html#a0c30306bbe5ec2b46745b4d6eccc2b5d":[2,0,0,29,23],
 "classquicr_1_1ForwardingSubscribeTrackHandler.html#a1c0e1c00d87a6ddbf97b4d7c4a4a4076":[2,0,0,29,14],
+"classquicr_1_1ForwardingSubscribeTrackHandler.html#a2edcffbf3debef0990c6b75321f124e1":[2,0,0,29,41],
 "classquicr_1_1ForwardingSubscribeTrackHandler.html#a360cc2e877f2b0ba9990283517fdae24":[2,0,0,29,43],
 "classquicr_1_1ForwardingSubscribeTrackHandler.html#a3c07d9be23f528614085804ebae6961a":[2,0,0,29,34],
 "classquicr_1_1ForwardingSubscribeTrackHandler.html#a44a22b00ede78da103f109a335f54dfb":[2,0,0,29,9],
@@ -80,7 +80,6 @@ var NAVTREEINDEX1 =
 "classquicr_1_1ForwardingSubscribeTrackHandler.html#ab59a17b1b7ce4c10529af59b33542698":[2,0,0,29,40],
 "classquicr_1_1ForwardingSubscribeTrackHandler.html#ab5cbb4d4e08caaaf4dbfa152dc7f7be2":[2,0,0,29,15],
 "classquicr_1_1ForwardingSubscribeTrackHandler.html#ab74f69f2762014405d623ed7a146ec61":[2,0,0,29,53],
-"classquicr_1_1ForwardingSubscribeTrackHandler.html#ace9e12ee48f881a0212b38a2c3400007":[2,0,0,29,41],
 "classquicr_1_1ForwardingSubscribeTrackHandler.html#ad0b663b054a8fa22e335f7899da57177":[2,0,0,29,37],
 "classquicr_1_1ForwardingSubscribeTrackHandler.html#ad5d76456a341b5f7b00aae6852a13156":[2,0,0,29,10],
 "classquicr_1_1ForwardingSubscribeTrackHandler.html#ade7aef64f60baf135719f408151ac137":[2,0,0,29,7],
@@ -98,6 +97,7 @@ var NAVTREEINDEX1 =
 "classquicr_1_1JoiningFetchHandler.html#a0c30306bbe5ec2b46745b4d6eccc2b5d":[2,0,0,30,24],
 "classquicr_1_1JoiningFetchHandler.html#a1c0e1c00d87a6ddbf97b4d7c4a4a4076":[2,0,0,30,15],
 "classquicr_1_1JoiningFetchHandler.html#a1e53d1ed485bbcb148f07256120420e3":[2,0,0,30,29],
+"classquicr_1_1JoiningFetchHandler.html#a2edcffbf3debef0990c6b75321f124e1":[2,0,0,30,43],
 "classquicr_1_1JoiningFetchHandler.html#a360cc2e877f2b0ba9990283517fdae24":[2,0,0,30,45],
 "classquicr_1_1JoiningFetchHandler.html#a3c07d9be23f528614085804ebae6961a":[2,0,0,30,36],
 "classquicr_1_1JoiningFetchHandler.html#a44a22b00ede78da103f109a335f54dfb":[2,0,0,30,10],
@@ -153,7 +153,6 @@ var NAVTREEINDEX1 =
 "classquicr_1_1JoiningFetchHandler.html#ab59a17b1b7ce4c10529af59b33542698":[2,0,0,30,42],
 "classquicr_1_1JoiningFetchHandler.html#ab5cbb4d4e08caaaf4dbfa152dc7f7be2":[2,0,0,30,16],
 "classquicr_1_1JoiningFetchHandler.html#ab74f69f2762014405d623ed7a146ec61":[2,0,0,30,53],
-"classquicr_1_1JoiningFetchHandler.html#ace9e12ee48f881a0212b38a2c3400007":[2,0,0,30,43],
 "classquicr_1_1JoiningFetchHandler.html#ad0b663b054a8fa22e335f7899da57177":[2,0,0,30,39],
 "classquicr_1_1JoiningFetchHandler.html#ad5d76456a341b5f7b00aae6852a13156":[2,0,0,30,11],
 "classquicr_1_1JoiningFetchHandler.html#ade7aef64f60baf135719f408151ac137":[2,0,0,30,8],
@@ -249,5 +248,6 @@ var NAVTREEINDEX1 =
 "classquicr_1_1PublishFetchHandler.html#af50c21bea085782c5c0c8f2958a921f7a530f7d56db2a00a8701de069668b6e3c":[2,0,0,31,1,6],
 "classquicr_1_1PublishFetchHandler.html#af50c21bea085782c5c0c8f2958a921f7a6473b74b448bc158ffb66542042c88b3":[2,0,0,31,1,8],
 "classquicr_1_1PublishFetchHandler.html#af50c21bea085782c5c0c8f2958a921f7a7682a9bdfcd5780c1e1f4151cbe68427":[2,0,0,31,1,9],
-"classquicr_1_1PublishFetchHandler.html#af50c21bea085782c5c0c8f2958a921f7ac1e877c9c6c8271ff158221905113d7b":[2,0,0,31,1,4]
+"classquicr_1_1PublishFetchHandler.html#af50c21bea085782c5c0c8f2958a921f7ac1e877c9c6c8271ff158221905113d7b":[2,0,0,31,1,4],
+"classquicr_1_1PublishFetchHandler.html#af50c21bea085782c5c0c8f2958a921f7ad16e5c0773211b3d591e160d6e4dfbce":[2,0,0,31,1,3]
 };

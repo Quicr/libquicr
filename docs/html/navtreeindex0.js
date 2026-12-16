@@ -1,6 +1,5 @@
 var NAVTREEINDEX0 =
 {
-"":[1,0,1],
 "annotated.html":[2,0],
 "attributes_8h.html":[3,0,1,0,4],
 "attributes_8h.html#a059feab29099b199f6eaa2717c9fdb37":[3,0,1,0,4,16],
@@ -199,6 +198,7 @@ var NAVTREEINDEX0 =
 "classquicr_1_1FetchTrackHandler.html#a0c30306bbe5ec2b46745b4d6eccc2b5d":[2,0,0,28,26],
 "classquicr_1_1FetchTrackHandler.html#a17b3d4cd3fba3f361a5712848f96815f":[2,0,0,28,7],
 "classquicr_1_1FetchTrackHandler.html#a1c0e1c00d87a6ddbf97b4d7c4a4a4076":[2,0,0,28,16],
+"classquicr_1_1FetchTrackHandler.html#a2edcffbf3debef0990c6b75321f124e1":[2,0,0,28,44],
 "classquicr_1_1FetchTrackHandler.html#a360cc2e877f2b0ba9990283517fdae24":[2,0,0,28,46],
 "classquicr_1_1FetchTrackHandler.html#a3c07d9be23f528614085804ebae6961a":[2,0,0,28,37],
 "classquicr_1_1FetchTrackHandler.html#a44a22b00ede78da103f109a335f54dfb":[2,0,0,28,11],

@@ -61,7 +61,7 @@ var classquicr_1_1JoiningFetchHandler =
     [ "SetNewGroupRequestId", "classquicr_1_1JoiningFetchHandler.html#a8a2a11b340185d3fcc9e2863bd7413b7", null ],
     [ "SetPublisherDefaultGroupOrder", "classquicr_1_1JoiningFetchHandler.html#a92974e9d9893b51cc3fd1b2fe05c89a6", null ],
     [ "SetPublishInitiated", "classquicr_1_1JoiningFetchHandler.html#ab59a17b1b7ce4c10529af59b33542698", null ],
-    [ "SetReceivedTrackAlias", "classquicr_1_1JoiningFetchHandler.html#ace9e12ee48f881a0212b38a2c3400007", null ],
+    [ "SetReceivedTrackAlias", "classquicr_1_1JoiningFetchHandler.html#a2edcffbf3debef0990c6b75321f124e1", null ],
     [ "SetRendezvousTimeout", "classquicr_1_1JoiningFetchHandler.html#a7a70cf313722e2b8c2e3c2e128b05177", null ],
     [ "SetStatus", "classquicr_1_1JoiningFetchHandler.html#a360cc2e877f2b0ba9990283517fdae24", null ],
     [ "SetSubscriberPriority", "classquicr_1_1JoiningFetchHandler.html#aa81d5a830dec8939df669235f6f36226", null ],

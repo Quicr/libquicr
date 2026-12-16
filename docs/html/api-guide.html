@@ -148,6 +148,7 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
         <li><a href="#publishing-a-track">Publishing a track</a></li>
         <li><a href="#fetch">Fetch</a></li>
         <li><a href="#namespace-operations">Namespace operations</a></li>
+        <li><a href="#ending-requests">Ending requests</a></li>
         <li><a href="#track-status">Track status</a></li>
         <li><a href="#creating-a-server">Creating a server</a></li>
         <li><a href="#metrics-and-errors">Metrics and errors</a></li>
@@ -208,7 +209,7 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 <li><code>OnStreamClosed()</code>;</li>
 <li>handler <code>ObjectReceived()</code> and <code>StatusChanged()</code> callbacks.</li>
 </ul>
-<p>Callbacks that answer a peer request return <code>quicr::Reply&lt;T, E&gt;</code>. Return a value to accept or an <code>Unexpected&lt;Error&lt;E&gt;&gt;</code> to reject:</p>
+<p>Callbacks that answer a peer request return <code>quicr::Reply&lt;T, E&gt;</code>. Return a value to accept or an <code>Unexpected&lt;Error&lt;E&gt;&gt;</code> to reject. The session answers a rejection with REQUEST_ERROR and closes the request stream with FIN:</p>
 <div class="sourceCode" id="cb2"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true"></a>quicr::Reply&lt;quicr::SubscribeResponse, quicr::RequestErrorCode&gt;</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true"></a>SubscribeReceived(</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true"></a>  <span class="at">const</span> <span class="bu">std::</span>shared_ptr&lt;quicr::Session&gt;&amp; session,</span>
@@ -255,7 +256,7 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 <span id="cb4-16"><a href="#cb4-16" aria-hidden="true"></a>        <span class="cf">return</span> quicr::SubscribeResponse{};</span>
 <span id="cb4-17"><a href="#cb4-17" aria-hidden="true"></a>    });</span>
 <span id="cb4-18"><a href="#cb4-18" aria-hidden="true"></a>}</span></code></pre></div>
-<p>Each deferred reply starts a detached thread and resolves once. Capture owned state, not temporary references. An exception escaping the action is swallowed and leaves the request unanswered until the peer times it out.</p>
+<p>Each deferred reply starts a detached thread and resolves once. Capture owned state, not temporary references. An exception escaping the action is swallowed and leaves the request unanswered until the peer times it out. If the peer cancels the request before the reply resolves, the result is discarded.</p>
 <h2 id="creating-a-client-session">Creating a client session</h2>
 <p>Create a <code>ClientConfig</code>, callback object, and <code>SessionManager</code>, then call <code>AddTransport()</code>:</p>
 <div class="sourceCode" id="cb5"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true"></a><span class="kw">class</span> ClientEvents : <span class="kw">public</span> quicr::Session::Callbacks</span>
@@ -375,6 +376,8 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 <li><code>kTracks</code> requests matching track publications; the resulting PUBLISH requests are delivered through session callbacks.</li>
 </ul>
 <p>Use <code>UnsubscribeNamespace(handler)</code> to end either mode.</p>
+<h2 id="ending-requests">Ending requests</h2>
+<p><code>UnsubscribeTrack()</code>, <code>PublishNamespaceDone()</code>, and <code>UnsubscribeNamespace()</code> cancel their request whether it is pending or established: the session resets the request stream and unbinds the handler. Calling them again has no effect.</p>
 <h2 id="track-status">Track status</h2>
 <p><code>RequestTrackStatus(full_track_name, attributes)</code> sends a status request on the session control stream and returns its request ID. The receiving peer answers through <code>TrackStatusReceived()</code>, returning a <code>TrackStatusResponse</code> or a request error.</p>
 <p>The current sender ignores the supplied <code>SubscribeAttributes</code>, and received TRACK_STATUS responses are not exposed back to the requesting application.</p>
