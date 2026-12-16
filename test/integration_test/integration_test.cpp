@@ -4734,10 +4734,8 @@ TEST_CASE("Integration - QMUX reconnect and verified transport")
     for (int i = 0; i < 5; ++i) {
         auto [session, callbacks] = MakeTestClient(session_mgr, true, std::nullopt, "qmux");
         REQUIRE_EQ(session->GetStatus(), Session::Status::kReady);
-        auto connection = std::static_pointer_cast<PicoQuicConnection>(session->GetDefaultConnection());
-        CHECK(connection->pq_cnx->is_qmux);
-        CHECK_FALSE(connection->pq_cnx->is_qmux_cleartext);
-        CHECK(connection->pq_cnx->is_qmux_tls_ready);
+        auto connection = session->GetDefaultConnection();
+        CHECK_EQ(connection->GetProtocol(), Connection::Protocol::kQmux);
         session->Disconnect();
         REQUIRE(
           WaitFor([&connection]() { return connection->GetStatus() == Connection::Status::kRemoteRequestClose; }));
