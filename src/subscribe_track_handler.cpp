@@ -119,7 +119,7 @@ namespace quicr {
 
         const auto& request = GetRequest();
         const auto request_stream = request ? request->GetStream() : nullptr;
-        if ((status_ != Status::kOk && status_ != Status::kPaused) || !support_new_group_request_ ||
+        if ((status_ != Status::kOk && status_ != Status::kPaused) || !IsNewGroupRequestSupported() ||
             request_stream == nullptr) {
             return false;
         }
