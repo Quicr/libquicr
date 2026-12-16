@@ -93,7 +93,7 @@ jobs:
         id: tsan
         continue-on-error: true
         env:
-          TSAN_OPTIONS: halt_on_error=1:exitcode=66
+          TSAN_OPTIONS: halt_on_error=1:exitcode=66:suppressions=${{ github.workspace }}/test/tsan.supp
         run: >
           ctest --test-dir ${{ github.workspace }}/build/test/integration_test
           -C Debug

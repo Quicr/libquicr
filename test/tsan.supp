@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 Cisco Systems
+# SPDX-License-Identifier: BSD-2-Clause
+
+# picoquic's process-wide public PRNG state is shared by its QUIC contexts.
+race_top:^picoquic_public_random
+race_top:^picoquic_public_uniform_random$
+
+# picoquic sets thread_should_close before joining its packet-loop thread.
+# Match the shutdown write without matching callbacks under the packet loop.
+race_top:^picoquic_delete_network_thread$
+
+# The packet loop writes thread_is_ready without synchronising with the startup poll.
+race_top:^IsPicoquicNetworkThreadReady(
