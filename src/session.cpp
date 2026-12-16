@@ -1708,7 +1708,7 @@ namespace quicr {
 
         const PublishAttributes publish{ .track_full_name = { tfn },
                                          .track_alias = track_handler->GetTrackAlias().value(),
-                                         .auth_tokens = track_handler->auth_tokens_,
+                                         .auth_tokens = track_handler->GetAuthTokens(),
                                          .expires = 0, // TODO: Expires?
                                          .largest_object =
                                            std::make_optional(Location{ track_handler->largest_location_.group,
@@ -3222,7 +3222,7 @@ namespace quicr {
                             .track_full_name = { full_name },
                             .track_alias =
                               publish_handler->GetTrackAlias().value_or(TrackHash(full_name).track_fullname_hash),
-                            .auth_tokens = publish_handler->auth_tokens_,
+                            .auth_tokens = publish_handler->GetAuthTokens(),
                             .expires = 0,
                             .largest_object = publish_handler->GetLargestLocation(),
                             .forward = true,
