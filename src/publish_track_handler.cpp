@@ -56,19 +56,26 @@ namespace quicr {
 
     void PublishTrackHandler::SampleMetrics(const MetricsTimeStampUs sample_time)
     {
+        PublishTrackMetrics sample;
         {
-            std::lock_guard _(tx_metrics_->mutex);
-            auto& quic = publish_track_metrics_.quic;
-            quic.tx_queue_expired = tx_metrics_->tx_queue_expired;
-            quic.tx_queue_discards = tx_metrics_->tx_queue_discards;
-            quic.tx_delayed_callback = tx_metrics_->tx_delayed_callback;
-            quic.tx_queue_size = std::exchange(tx_metrics_->tx_queue_size, {});
-            quic.tx_callback_ms = std::exchange(tx_metrics_->tx_callback_ms, {});
-            quic.tx_object_duration_us = std::exchange(tx_metrics_->tx_object_duration_us, {});
+            // TODO: This probably shouldn't use binding but protection directly on the counters
+            std::lock_guard lock(binding_operation_mutex_);
+            {
+                std::lock_guard _(tx_metrics_->mutex);
+                auto& quic = publish_track_metrics_.quic;
+                quic.tx_queue_expired = tx_metrics_->tx_queue_expired;
+                quic.tx_queue_discards = tx_metrics_->tx_queue_discards;
+                quic.tx_delayed_callback = tx_metrics_->tx_delayed_callback;
+                quic.tx_queue_size = std::exchange(tx_metrics_->tx_queue_size, {});
+                quic.tx_callback_ms = std::exchange(tx_metrics_->tx_callback_ms, {});
+                quic.tx_object_duration_us = std::exchange(tx_metrics_->tx_object_duration_us, {});
+            }
+
+            publish_track_metrics_.last_sample_time = sample_time;
+            sample = publish_track_metrics_;
         }
 
-        publish_track_metrics_.last_sample_time = sample_time;
-        MetricsSampled(publish_track_metrics_);
+        MetricsSampled(sample);
     }
 
     PublishTrackHandler::PublishObjectStatus PublishTrackHandler::ForwardPublishedData(
