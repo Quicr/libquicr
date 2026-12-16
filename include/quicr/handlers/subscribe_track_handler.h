@@ -324,7 +324,10 @@ namespace quicr {
          * @brief Indicate if subscribe handler can send new group requests or not
          * @return True if new group requests are supported.
          */
-        bool IsNewGroupRequestSupported() const noexcept { return support_new_group_request_; }
+        bool IsNewGroupRequestSupported() const noexcept
+        {
+            return support_new_group_request_.load(std::memory_order_relaxed);
+        }
 
         /**
          * @brief Gets the requested delivery timeout.
@@ -561,7 +564,7 @@ namespace quicr {
         std::chrono::milliseconds rendezvous_timeout_{ 0 };
 
         bool publisher_initiated_{ false };
-        bool support_new_group_request_{ false };
+        std::atomic<bool> support_new_group_request_{ false };
 
         /// Guards publish_done_stream_count_, which the session sets while the application reads it.
         mutable std::mutex publish_done_mutex_;

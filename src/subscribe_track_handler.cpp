@@ -14,7 +14,7 @@ namespace quicr {
 
     void SubscribeTrackHandler::SupportNewGroupRequest(bool is_supported) noexcept
     {
-        support_new_group_request_ = is_supported;
+        support_new_group_request_.store(is_supported, std::memory_order_relaxed);
     }
 
     void SubscribeTrackHandler::ObjectReceived(
@@ -124,7 +124,7 @@ namespace quicr {
 
         const auto& request = GetRequest();
         const auto request_stream = request ? request->GetStream() : nullptr;
-        if ((status_ != Status::kOk && status_ != Status::kPaused) || !support_new_group_request_ ||
+        if ((status_ != Status::kOk && status_ != Status::kPaused) || !IsNewGroupRequestSupported() ||
             request_stream == nullptr) {
             return false;
         }
