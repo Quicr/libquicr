@@ -1,5 +1,6 @@
 var NAVTREEINDEX9 =
 {
+"structquicr_1_1Session_1_1ConnectionRemoteInfo.html":[2,0,0,50,2],
 "structquicr_1_1Session_1_1ConnectionRemoteInfo.html#a513f3040df645c3576a0b3a0f2d08f5b":[2,0,0,50,2,0],
 "structquicr_1_1Session_1_1ConnectionRemoteInfo.html#a83e9c11a4d6dfe36eb8d3437e2e65bb8":[2,0,0,50,2,1],
 "structquicr_1_1Session_1_1ServerCallbacks.html":[2,0,0,50,3],
@@ -248,6 +249,5 @@ var NAVTREEINDEX9 =
 "structquicr_1_1messages_1_1Token.html#a4cac451bfb342703c2f8fcfa07962f9faa075d0261593f6a884f416df38cb9696":[2,0,0,1,5,0,0],
 "structquicr_1_1messages_1_1Token.html#a8a1004c03cf52495fe80a1db1837f6ff":[2,0,0,1,5,1],
 "structquicr_1_1messages_1_1Token.html#aa248e07bd0296ed021531ab8883ee973":[2,0,0,1,5,4],
-"structquicr_1_1messages_1_1Token.html#aebaa71f1c803b1368004797f4642aab2":[2,0,0,1,5,2],
-"structquicr_1_1messages_1_1Token.html#af33c07e09609881629be8820a4c7214c":[2,0,0,1,5,5]
+"structquicr_1_1messages_1_1Token.html#aebaa71f1c803b1368004797f4642aab2":[2,0,0,1,5,2]
 };

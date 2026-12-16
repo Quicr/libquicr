@@ -1,5 +1,6 @@
 var NAVTREEINDEX1 =
 {
+"classquicr_1_1FetchTrackHandler.html#ab4345fe9c3df1b7a926289279a1677b7":[2,0,0,28,50],
 "classquicr_1_1FetchTrackHandler.html#ab59a17b1b7ce4c10529af59b33542698":[2,0,0,28,44],
 "classquicr_1_1FetchTrackHandler.html#ab5cbb4d4e08caaaf4dbfa152dc7f7be2":[2,0,0,28,17],
 "classquicr_1_1FetchTrackHandler.html#ab74f69f2762014405d623ed7a146ec61":[2,0,0,28,54],
@@ -248,6 +249,5 @@ var NAVTREEINDEX1 =
 "classquicr_1_1PublishFetchHandler.html#af50c21bea085782c5c0c8f2958a921f7a39133fbe05b9135570285dc1ce4bf3d7":[2,0,0,31,1,12],
 "classquicr_1_1PublishFetchHandler.html#af50c21bea085782c5c0c8f2958a921f7a530f7d56db2a00a8701de069668b6e3c":[2,0,0,31,1,6],
 "classquicr_1_1PublishFetchHandler.html#af50c21bea085782c5c0c8f2958a921f7a6473b74b448bc158ffb66542042c88b3":[2,0,0,31,1,8],
-"classquicr_1_1PublishFetchHandler.html#af50c21bea085782c5c0c8f2958a921f7a7682a9bdfcd5780c1e1f4151cbe68427":[2,0,0,31,1,9],
-"classquicr_1_1PublishFetchHandler.html#af50c21bea085782c5c0c8f2958a921f7ac1e877c9c6c8271ff158221905113d7b":[2,0,0,31,1,4]
+"classquicr_1_1PublishFetchHandler.html#af50c21bea085782c5c0c8f2958a921f7a7682a9bdfcd5780c1e1f4151cbe68427":[2,0,0,31,1,9]
 };

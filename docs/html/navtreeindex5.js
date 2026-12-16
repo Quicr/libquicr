@@ -1,5 +1,6 @@
 var NAVTREEINDEX5 =
 {
+"functions_func_d.html":[2,3,1,3],
 "functions_func_e.html":[2,3,1,4],
 "functions_func_f.html":[2,3,1,5],
 "functions_func_g.html":[2,3,1,6],
@@ -248,6 +249,5 @@ var NAVTREEINDEX5 =
 "namespacequicr.html#addc5b4757eb7e5a3545d99b2c2516a06ae033f7151cb68a6eba0551ad2df506eb":[1,0,0,82,5],
 "namespacequicr.html#addc5b4757eb7e5a3545d99b2c2516a06af469e2a5b05d423dd49764004270f117":[1,0,0,82,3],
 "namespacequicr.html#af2fbc7f6069e6820560002a3e7c9c54f":[1,0,0,67],
-"namespacequicr.html#afa08da627c4aa379f61774da6ba93b61":[1,0,0,71],
-"namespacequicr.html#afa08da627c4aa379f61774da6ba93b61a33d340699b1cbd18c8c13a164502514a":[1,0,0,71,1]
+"namespacequicr.html#afa08da627c4aa379f61774da6ba93b61":[1,0,0,71]
 };
