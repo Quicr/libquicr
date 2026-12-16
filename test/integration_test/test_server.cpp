@@ -4,7 +4,6 @@
 #include "test_server.h"
 
 #include "quicr/handlers/publish_fetch_handler.h"
-#include "quicr/handlers/publish_namespace_handler.h"
 #include "quicr/handlers/track_handler.h"
 #include "quicr/session.h"
 
@@ -39,7 +38,8 @@ TestPublishTrackHandler::StatusChanged(Status status)
         case Status::kOk: {
             if (auto svr = server_.lock()) {
                 if (svr->publish_accepted_promise_.has_value()) {
-                    svr->publish_accepted_promise_->set_value({ GetRequestId().value(), GetFullTrackName(), {} });
+                    svr->publish_accepted_promise_->set_value(GetFullTrackName());
+                    svr->publish_accepted_promise_.reset();
                 }
             }
             break;
@@ -47,7 +47,7 @@ TestPublishTrackHandler::StatusChanged(Status status)
         case Status::kUnsubscribed: {
             if (const auto svr = server_.lock()) {
                 if (svr->unsubscribe_promise_.has_value()) {
-                    svr->unsubscribe_promise_->set_value(GetRequestId().value());
+                    svr->unsubscribe_promise_->set_value();
                     svr->unsubscribe_promise_.reset();
                 }
             }
@@ -60,18 +60,23 @@ TestPublishTrackHandler::StatusChanged(Status status)
 
 quicr::Reply<const quicr::PublishResponse, quicr::PublishErrorCode>
 TestServer::PublishReceived(const std::shared_ptr<quicr::Session>& session,
-                            std::uint64_t request_id,
+                            const quicr::RequestInfo& request,
                             const PublishAttributes& publish_attributes,
                             [[maybe_unused]] std::weak_ptr<quicr::SubscribeNamespaceHandler> ns_handler)
 {
     std::lock_guard lock(state_mutex_);
 
+    if (publish_error_.has_value()) {
+        return quicr::Unexpected<quicr::Error<quicr::PublishErrorCode>>(*publish_error_);
+    }
+
     const auto th = TrackHash(publish_attributes.track_full_name);
     const auto track_alias = th.track_fullname_hash;
 
     // Is anyone interested in this prefix?
-    for (const auto& [_, ns_handler] : namespace_subscribers_) {
-        if (ns_handler->GetFullTrackName().name_space.HasSamePrefix(publish_attributes.track_full_name.name_space)) {
+    for (const auto& [prefix, weak_session] : namespace_subscribers_) {
+        if (const auto subscriber = weak_session.lock();
+            subscriber && prefix.HasSamePrefix(publish_attributes.track_full_name.name_space)) {
             const auto delivery_timeout = publish_attributes.delivery_timeout.value_or(0ull);
             auto handler = std::make_shared<TestPublishTrackHandler>(publish_attributes.track_full_name,
                                                                      quicr::TrackMode::kStream,
@@ -79,7 +84,7 @@ TestServer::PublishReceived(const std::shared_ptr<quicr::Session>& session,
                                                                      publish_attributes.publisher_priority,
                                                                      delivery_timeout,
                                                                      shared_from_this());
-            ns_handler->PublishTrack(handler);
+            subscriber->PublishTrack(handler);
         }
     }
 
@@ -94,29 +99,29 @@ TestServer::PublishReceived(const std::shared_ptr<quicr::Session>& session,
         auto& pub_handler = sub_it->second;
         if (pub_handler) {
             sub_track_handler->SetPublishHandler(pub_handler);
-            sub_track_handler->Resume();
         }
     }
 
     pub_subscribes_[track_alias] = sub_track_handler;
+    session->BindSubscriberTrack(request, publish_attributes, sub_track_handler);
 
-    return quicr::PublishResponse{ {}, sub_track_handler };
+    return quicr::PublishResponse{};
 }
 
 void
-TestServer::PublishDoneReceived(const std::shared_ptr<quicr::Session>&, std::uint64_t)
+TestServer::PublishDoneReceived(const std::shared_ptr<quicr::Session>&, const quicr::RequestInfo&)
 {
 }
 
 quicr::Reply<quicr::SubscribeResponse, quicr::RequestErrorCode>
 TestServer::SubscribeReceived(const std::shared_ptr<quicr::Session>& session,
-                              std::uint64_t request_id,
+                              const quicr::RequestInfo& request,
                               const FullTrackName& track_full_name,
                               const SubscribeAttributes& subscribe_attributes)
 {
     std::lock_guard lock(state_mutex_);
 
-    const SubscribeDetails details = { request_id, track_full_name, subscribe_attributes };
+    const SubscribeDetails details = { request.request_id, track_full_name, subscribe_attributes };
     if (subscribe_promise_.has_value()) {
         subscribe_promise_->set_value(details);
     }
@@ -148,7 +153,7 @@ TestServer::SubscribeReceived(const std::shared_ptr<quicr::Session>& session,
     subscribe_sessions_[track_alias] = session;
 
     // Bind the publish track handler to send data to the subscriber
-    session->BindPublisherTrack(session->GetDefaultConnection()->GetID(), request_id, pub_track_handler, false);
+    session->BindPublisherTrack(request, pub_track_handler, false);
 
     // Link any existing publisher subscribe handlers (possibly from a different
     // connection/session) to forward to this subscriber.
@@ -163,6 +168,9 @@ TestServer::SubscribeReceived(const std::shared_ptr<quicr::Session>& session,
 
     SubscribeResponse response;
     response.is_publisher_initiated = subscribe_attributes.is_publisher_initiated;
+    response.expires = std::chrono::milliseconds(0);
+    response.track_properties.Add(messages::ExtensionType::kDefaultPublisherPriority, 1);
+    response.track_properties.Add(messages::ExtensionType::kDynamicGroups, true);
     return response;
 }
 
@@ -175,10 +183,33 @@ TestServer::TrackStatusReceived([[maybe_unused]] const std::shared_ptr<Session>&
         return quicr::Unexpected<Error<RequestErrorCode>>(*track_status_error_);
     }
 
+    if (defer_track_status_reply_) {
+        defer_track_status_reply_ = false;
+        using Reply = quicr::Reply<TrackStatusResponse, RequestErrorCode>;
+        return Reply::Defer([this, response = track_status_state_.value()](Reply::CompletionType&& completion) {
+            std::lock_guard lock(state_mutex_);
+            track_status_completion_ = [completion = std::move(completion), response] { completion(response); };
+        });
+    }
+
     return { track_status_state_.value() };
 }
 
-quicr::Reply<std::vector<quicr::TrackNamespace>, quicr::RequestErrorCode>
+void
+TestServer::AcceptDeferredTrackStatus()
+{
+    decltype(track_status_completion_) completion;
+    {
+        std::lock_guard lock(state_mutex_);
+        completion = std::move(track_status_completion_);
+    }
+    if (!completion) {
+        throw std::logic_error("No deferred track status reply");
+    }
+    completion();
+}
+
+quicr::Reply<void, quicr::RequestErrorCode>
 TestServer::SubscribeTracksReceived(const std::shared_ptr<quicr::Session>& session,
                                     const TrackNamespace& prefix_namespace,
                                     const SubscribeNamespaceAttributes& attributes)
@@ -189,9 +220,6 @@ TestServer::SubscribeTracksReceived(const std::shared_ptr<quicr::Session>& sessi
         subscribe_namespace_promise_->set_value({ prefix_namespace, attributes });
     }
 
-    auto ns_handler = PublishNamespaceHandler::Create(prefix_namespace);
-    session->PublishNamespace(ns_handler, true);
-
     for (const auto& track : known_published_tracks_) {
         auto handler =
           std::make_shared<TestPublishTrackHandler>(track.full_track_name,
@@ -200,16 +228,13 @@ TestServer::SubscribeTracksReceived(const std::shared_ptr<quicr::Session>& sessi
                                                     track.attributes.publisher_priority,
                                                     track.attributes.delivery_timeout.value_or(0ull),
                                                     std::static_pointer_cast<TestServer>(shared_from_this()));
-        ns_handler->PublishTrack(handler);
+        session->PublishTrack(handler);
     }
 
     // Registered on the shared callbacks so publishes arriving on a different
     // connection/session can be matched against this namespace subscription.
-    namespace_subscribers_[prefix_namespace] = ns_handler;
-
-    // Deliberately not prefix matching to allow testing bad case. Tests should only add tracks
-    // with this in mind. Blindly accept it.
-    return known_published_namespaces_;
+    namespace_subscribers_[prefix_namespace] = session;
+    return {};
 }
 
 quicr::Reply<std::vector<quicr::TrackNamespace>, quicr::RequestErrorCode>
@@ -221,7 +246,39 @@ TestServer::SubscribeNamespaceReceived([[maybe_unused]] const std::shared_ptr<qu
     if (subscribe_namespace_promise_.has_value()) {
         subscribe_namespace_promise_->set_value({ prefix_namespace, attributes });
     }
+    if (defer_subscribe_namespace_reply_) {
+        defer_subscribe_namespace_reply_ = false;
+        using Reply = quicr::Reply<std::vector<TrackNamespace>, RequestErrorCode>;
+        return Reply::Defer([this](Reply::CompletionType&& completion) {
+            std::lock_guard lock(state_mutex_);
+            subscribe_namespace_completion_ = std::move(completion);
+        });
+    }
     return known_published_namespaces_;
+}
+
+void
+TestServer::RejectDeferredSubscribeNamespace(RequestErrorCode code, std::string reason)
+{
+    decltype(subscribe_namespace_completion_) completion;
+    {
+        std::lock_guard lock(state_mutex_);
+        completion = std::move(subscribe_namespace_completion_);
+    }
+    if (!completion) {
+        throw std::logic_error("No deferred subscribe namespace reply");
+    }
+    completion(quicr::Unexpected<quicr::Error<RequestErrorCode>>(code, std::move(reason)));
+}
+
+void
+TestServer::UnsubscribeNamespaceReceived(const std::shared_ptr<Session>&, const TrackNamespace& prefix_namespace)
+{
+    std::lock_guard lock(state_mutex_);
+    if (unsubscribe_namespace_promise_) {
+        unsubscribe_namespace_promise_->set_value(prefix_namespace);
+        unsubscribe_namespace_promise_.reset();
+    }
 }
 
 void
@@ -250,8 +307,17 @@ TestServer::GetSubscriberPublishHandler(const std::uint64_t track_alias) const
     return it == subscribes_.end() ? nullptr : it->second;
 }
 
+std::shared_ptr<TestSubscribeTrackHandler>
+TestServer::GetPublisherSubscribeHandler(const std::uint64_t track_alias) const
+{
+    std::lock_guard lock(state_mutex_);
+
+    const auto it = pub_subscribes_.find(track_alias);
+    return it == pub_subscribes_.end() ? nullptr : it->second;
+}
+
 bool
-TestServer::UnbindSubscriberPublishTrack(const std::uint64_t track_alias)
+TestServer::UnbindSubscriberPublishTrack(const std::uint64_t track_alias, const bool send_publish_done)
 {
     std::shared_ptr<TestPublishTrackHandler> handler;
     std::shared_ptr<quicr::Session> session;
@@ -273,7 +339,7 @@ TestServer::UnbindSubscriberPublishTrack(const std::uint64_t track_alias)
     }
 
     // Called without our lock held, since the session takes its own lock during unbind.
-    session->UnbindPublisherTrack(session->GetDefaultConnection()->GetID(), handler, false);
+    session->UnbindPublisherTrack(session->GetDefaultConnection()->GetID(), handler, send_publish_done);
 
     return true;
 }
@@ -292,7 +358,7 @@ TestServer::PublishNamespaceReceived(const std::shared_ptr<quicr::Session>& sess
 
 quicr::Reply<const quicr::FetchResponse, quicr::FetchErrorCode>
 TestServer::StandaloneFetchReceived(const std::shared_ptr<quicr::Session>& session,
-                                    const std::uint64_t request_id,
+                                    const quicr::RequestInfo& request,
                                     const FullTrackName& track_full_name,
                                     const StandaloneFetchAttributes& attrs)
 {
@@ -307,14 +373,10 @@ TestServer::StandaloneFetchReceived(const std::shared_ptr<quicr::Session>& sessi
                                                   .object = fetch_response_data_.back().headers.object_id };
 
     // Publish the response
-    auto pub_fetch_handler =
-      PublishFetchHandler::Create(track_full_name,
-                                  attrs.priority,
-                                  request_id,
-                                  attrs.group_order.value_or(attrs.publisher_default_group_order),
-                                  500);
+    auto pub_fetch_handler = PublishFetchHandler::Create(
+      track_full_name, attrs.priority, attrs.group_order.value_or(attrs.publisher_default_group_order), 500);
 
-    session->BindFetchTrack(pub_fetch_handler);
+    session->BindFetchTrack(request, pub_fetch_handler);
     for (size_t i = 0; i < fetch_response_data_.size(); ++i) {
         pub_fetch_handler->PublishObject(fetch_response_data_[i].headers, fetch_response_data_[i].payload);
     }
@@ -324,13 +386,12 @@ TestServer::StandaloneFetchReceived(const std::shared_ptr<quicr::Session>& sessi
 
 quicr::Reply<const quicr::FetchResponse, quicr::FetchErrorCode>
 TestServer::JoiningFetchReceived(const std::shared_ptr<quicr::Session>& session,
-                                 const uint64_t request_id,
+                                 const quicr::RequestInfo& request,
                                  const FullTrackName& track_full_name,
                                  const JoiningFetchAttributes& attrs)
 {
     if (joining_fetch_promise_.has_value()) {
-        joining_fetch_promise_->set_value(
-          { session->GetDefaultConnection()->GetID(), request_id, track_full_name, attrs });
+        joining_fetch_promise_->set_value({ request.connection_id, request.request_id, track_full_name, attrs });
         joining_fetch_promise_.reset();
     }
 
@@ -341,13 +402,9 @@ TestServer::JoiningFetchReceived(const std::shared_ptr<quicr::Session>& session,
               std::max(largest_location, messages::Location{ response.headers.group_id, response.headers.object_id });
         }
 
-        auto pub_fetch_handler =
-          PublishFetchHandler::Create(track_full_name,
-                                      attrs.priority,
-                                      request_id,
-                                      attrs.group_order.value_or(attrs.publisher_default_group_order),
-                                      500);
-        session->BindFetchTrack(pub_fetch_handler);
+        auto pub_fetch_handler = PublishFetchHandler::Create(
+          track_full_name, attrs.priority, attrs.group_order.value_or(attrs.publisher_default_group_order), 500);
+        session->BindFetchTrack(request, pub_fetch_handler);
         for (const auto& response : fetch_response_data_) {
             pub_fetch_handler->PublishObject(response.headers, response.payload);
         }
@@ -360,13 +417,13 @@ TestServer::JoiningFetchReceived(const std::shared_ptr<quicr::Session>& session,
 }
 
 void
-TestServer::UnsubscribeReceived(const std::shared_ptr<quicr::Session>& session, const uint64_t request_id)
+TestServer::UnsubscribeReceived(const std::shared_ptr<quicr::Session>& session, const quicr::RequestInfo& request)
 {
     std::lock_guard lock(state_mutex_);
     if (unsubscribe_received_promise_.has_value()) {
         const auto handler_type =
           expected_unsubscribe_handler_type_.value_or(UnsubscribeReceivedDetails::HandlerType::kSubscribeTrack);
-        unsubscribe_received_promise_->set_value({ .request_id = request_id, .handler_type = handler_type });
+        unsubscribe_received_promise_->set_value({ .request_id = request.request_id, .handler_type = handler_type });
         unsubscribe_received_promise_.reset();
         expected_unsubscribe_handler_type_.reset();
     }

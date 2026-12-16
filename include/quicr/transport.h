@@ -75,8 +75,9 @@ namespace quicr {
     struct TransportRemote
     {
         std::string host_or_ip;                                   ///< IPv4/IPv6 address or fully qualified host name.
-        uint16_t port;                                            ///< UDP destination or listening port.
+        uint16_t port;                                            ///< Destination or listening port.
         std::optional<WebTransportOptions> web_transport_options; ///< Enables WT protocol with given options
+        bool qmux{ false };                                       ///< QMUX in use.
     };
 
     /// Stream action that should be done by send/receive processing
@@ -380,12 +381,14 @@ namespace quicr {
          *
          * @param connection The connection for the stream.
          * @param priority Priority of the stream
+         * @param tx_metrics Metrics container the stream records into.
          *
          * @returns Handle to the created stream. Hold it for as long as the stream is being written
          *      to, rather than looking it up per object.
          */
         virtual std::shared_ptr<Stream> CreateDataStream(const std::shared_ptr<Connection>& connection,
-                                                         uint8_t priority) = 0;
+                                                         uint8_t priority,
+                                                         std::shared_ptr<QuicStreamTxMetrics> tx_metrics) = 0;
 
         /**
          * @brief Create the connection's unidirectional outbound control stream.

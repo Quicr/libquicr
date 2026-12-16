@@ -6,7 +6,6 @@
 #include "quicr/attributes.h"
 #include "quicr/config.h"
 #include "quicr/connection.h"
-#include "quicr/containers/stream_buffer.h"
 #include "quicr/errors.h"
 #include "quicr/handlers/fetch_track_handler.h"
 #include "quicr/handlers/forwarding_subscribe_track_handler.h"
@@ -17,7 +16,6 @@
 #include "quicr/handlers/subscribe_track_handler.h"
 #include "quicr/handlers/track_status_handler.h"
 #include "quicr/messages/message.h"
-#include "quicr/messages/message_serialisation.h"
 #include "quicr/metrics.h"
 #include "quicr/transport.h"
 
@@ -32,29 +30,7 @@
 namespace quicr {
 
     class Logger;
-
-    /**
-     * @brief Response to a received SUBSCRIBE.
-     */
-    struct SubscribeResponse : TrackStatusResponse
-    {
-        bool is_publisher_initiated = false; ///< Whether the accepted subscription was initiated by the publisher.
-
-        /// @brief Accepted subscription lifetime, when bounded.
-        std::optional<std::chrono::milliseconds> expires{};
-    };
-
-    /**
-     * @brief Response to a received MOQT Fetch message
-     */
-    struct FetchResponse
-    {
-        /// @brief Largest object available to the fetch, when known.
-        std::optional<messages::Location> largest_location = std::nullopt;
-
-        messages::GroupOrder publisher_default_group_order =
-          messages::GroupOrder::kAscending; ///< Publisher's default group delivery order.
-    };
+    struct Request;
 
     /**
      * @brief MoQ Session endpoint supporting connection-explicit operations
@@ -86,13 +62,283 @@ namespace quicr {
         };
 
         /**
-         * @brief Callback interfaces for session events
+         * @brief Unified callback interface for client and server session events
          *
-         * @details Nested under `Session` so that callback signatures can reference `Session::Status` (and other
-         *      nested `Session` types) directly. Defined out-of-line in `session_callbacks.h`, which is included
-         *      after this class is fully defined.
+         * @details Session mode determines which callbacks can be invoked.
+         *
+         *      Callbacks that answer an inbound request return a `Reply`, which carries either the response
+         *      or a reason code for rejecting it. The session sends the protocol message from that reply and
+         *      correlates it with the request itself, so there is nothing further for the application to call
+         *      and no request identifier for it to keep.
+         *
+         *      Return a value to accept, or an `Unexpected<Error<E>>` holding a reason code, optional reason
+         *      string, and optional redirect to reject. A `Reply<void, E>` accepts by returning `{}`.
+         *
+         *      An answer that cannot be given straight away is deferred with `Reply::Defer()`. Its producer is
+         *      called on the session's message-handling thread and must start, rather than perform, slow work there.
+         *      When that work completes, invoking the supplied completion callback marshals the response back to the
+         *      transport notification thread.
+         *
+         *      Callbacks are invoked on the transport notify thread, which also carries stream and connection
+         *      events, so an immediate reply must return promptly; anything slow belongs in a deferred one. Each
+         *      reply is answered exactly once. The transport catches exceptions that escape the producer while it
+         *      is invoked or the continuation after it is queued; either case can leave the request unanswered until
+         *      the peer times it out. Exceptions on an application-created worker thread remain the application's
+         *      responsibility.
+         *
+         *      A callback that is not overridden keeps its default, given per method below.
          */
-        struct Callbacks;
+        struct Callbacks
+        {
+            virtual ~Callbacks() = default;
+
+            /**
+             * @brief Callback on receipt of the peer's SETUP message
+             *
+             * @details Returning an error disconnects the session.
+             *
+             * @param session The session receiving SETUP
+             * @param setup_attributes Peer setup attributes received
+             * @return Success to continue setup, or an error that disconnects the session.
+             */
+            virtual Expected<void, Error<ErrorCode>> SetupReceived(const std::shared_ptr<Session>& session,
+                                                                   const SetupAttributes& setup_attributes);
+
+            /**
+             * @brief Notify that a QUIC stream closed.
+             * @param stream_id Identifier of the closed stream.
+             * @param flag Event that closed the stream direction.
+             *
+             * TODO: Replace with notion of Subgroup ending instead
+             */
+            virtual void OnStreamClosed(std::uint64_t stream_id, StreamClosedFlag flag);
+
+            /**
+             * @brief Callback notification for status/state change
+             *
+             * @details Callback notification indicates state change of connection, such as disconnected. May be
+             *      invoked in either client or server mode.
+             *
+             * @param session The session whose status changed
+             * @param status Changed Status value
+             */
+            virtual void StatusChanged(const std::shared_ptr<Session>& session, Status status);
+
+            /**
+             * @brief Notification callback to provide sampled connection metrics
+             *
+             * @details Invoked every `Config::metrics_sample_ms` in either client or server mode. The period based
+             *      metrics reset after this callback, so a value not read here is lost. Per track metrics for the same
+             *      period follow this call, via `PublishTrackHandler::MetricsSampled` and
+             *      `SubscribeTrackHandler::MetricsSampled`, sharing the same `last_sample_time`.
+             *
+             *      Invoked on the transport notify thread, which also carries stream and connection events. Return
+             *      promptly; a slow implementation backs the queue up and other notifications are dropped to make room.
+             *
+             * @param session The session the metrics belong to
+             * @param metrics Copy of the connection metrics for the sample period
+             */
+            virtual void MetricsSampled(const std::shared_ptr<Session>& session, const ConnectionMetrics& metrics);
+
+            /**
+             * @brief Callback notification for new publish received
+             *
+             * @details To accept, bind a handler in this callback using `Session::BindSubscriberTrack`
+             *      and return a publish response. Defaults to rejecting with `kNotSupported`.
+             *
+             * @param session Session that received the request.
+             * @param request Request info received.
+             * @param publish_attributes Attributes of the publish
+             * @param sub_ns_handler Matching subscribe namespace handler, if any
+             * @return Immediate or deferred acceptance response, or rejection reason.
+             */
+            virtual Reply<const PublishResponse, PublishErrorCode> PublishReceived(
+              const std::shared_ptr<Session>& session,
+              const RequestInfo& request,
+              const PublishAttributes& publish_attributes,
+              std::weak_ptr<SubscribeNamespaceHandler> sub_ns_handler);
+
+            /**
+             * @brief Callback notification for announce received by subscribe namespace
+             *
+             * @details Client mode only. Called when a PUBLISH_NAMESPACE is received for a subscribed prefix.
+             *
+             * @param track_namespace Track namespace
+             * @param session Session that received the request.
+             * @param publish_namespace_attributes Publish announce attributes received
+             * @return Immediate or deferred success, or rejection reason.
+             */
+            virtual Reply<void, PublishNamespaceErrorCode> PublishNamespaceReceived(
+              const std::shared_ptr<Session>& session,
+              const TrackNamespace& track_namespace,
+              const PublishNamespaceAttributes& publish_namespace_attributes);
+
+            /**
+             * @brief Event to run on receiving a Standalone Fetch request.
+             *
+             * @details Defaults to rejecting with `kInternalError`, since fetch is not served unless implemented.
+             *
+             * @param session Session that received the request.
+             * @param request Request info received.
+             * @param track_full_name Track full name
+             * @param attributes Fetch attributes received.
+             * @return Immediate or deferred fetch response, or rejection reason.
+             */
+            virtual Reply<const FetchResponse, FetchErrorCode> StandaloneFetchReceived(
+              const std::shared_ptr<Session>& session,
+              const RequestInfo& request,
+              const FullTrackName& track_full_name,
+              const StandaloneFetchAttributes& attributes);
+
+            /**
+             * @brief Event to run on receiving a Joining Fetch request.
+             *
+             * @details Defaults to rejecting with `kInternalError`, since fetch is not served unless implemented.
+             *
+             * @param session Session that received the request.
+             * @param request Request info received.
+             * @param track_full_name Track full name
+             * @param attributes Fetch attributes received.
+             * @return Immediate or deferred fetch response, or rejection reason.
+             */
+            virtual Reply<const FetchResponse, FetchErrorCode> JoiningFetchReceived(
+              const std::shared_ptr<Session>& session,
+              const RequestInfo& request,
+              const FullTrackName& track_full_name,
+              const JoiningFetchAttributes& attributes);
+
+            /**
+             * @brief Callback notification that the peer cancelled a FETCH
+             *
+             * @param session Session that received the cancellation.
+             * @param request Request info received.
+             */
+            virtual void FetchCancelReceived(const std::shared_ptr<Session>& session, const RequestInfo& request);
+
+            /**
+             * @brief Callback notification for track status message received
+             *
+             * @details Defaults to accepting with an empty `TrackStatusResponse`.
+             *
+             * @param track_full_name Track full name
+             * @param session Session that received the query.
+             * @return Immediate or deferred status response, or rejection reason.
+             */
+            virtual Reply<TrackStatusResponse, RequestErrorCode> TrackStatusReceived(
+              const std::shared_ptr<Session>& session,
+              const FullTrackName& track_full_name);
+
+            /**
+             * @brief Callback notification for a new subscribe received
+             *
+             * @details Called in both client and server mode. To serve the subscription, call
+             *      `BindPublisherTrack()` inside this callback, or before completing a deferred reply.
+             *      The session sends SUBSCRIBE_OK from the returned `SubscribeResponse`, unless
+             *      `is_publisher_initiated` is set. Returning an error sends REQUEST_ERROR. The session
+             *      does not fill in expires or track properties; put those on the response when they
+             *      should be advertised. Defaults to accepting with an empty `SubscribeResponse`.
+             *
+             * @param session Session that received the request.
+             * @param request Request info received.
+             * @param track_full_name Track full name
+             * @param subscribe_attributes Subscribe attributes received
+             * @return Immediate or deferred subscribe response, or rejection reason.
+             */
+            virtual Reply<SubscribeResponse, RequestErrorCode> SubscribeReceived(
+              const std::shared_ptr<Session>& session,
+              const RequestInfo& request,
+              const FullTrackName& track_full_name,
+              const SubscribeAttributes& subscribe_attributes);
+
+            /**
+             * @brief Callback notification for new subscribe namespace received
+             *
+             * @details Server mode only. For an accepted reply, the session sends REQUEST_OK followed by a
+             *      NAMESPACE message for each returned matching namespace. Defaults to accepting with none.
+             *
+             * @param prefix_namespace Track namespace prefix
+             * @param session Session that received the request.
+             * @param attributes Attributes received
+             * @return Immediate or deferred list of already-active matching namespaces, or rejection reason.
+             */
+            virtual Reply<std::vector<TrackNamespace>, RequestErrorCode> SubscribeNamespaceReceived(
+              const std::shared_ptr<Session>& session,
+              const TrackNamespace& prefix_namespace,
+              const SubscribeNamespaceAttributes& attributes);
+
+            /**
+             * @brief Callback notification for new subscribe tracks received
+             *
+             * @details Server mode only. The session sends REQUEST_OK for an accepted reply. Relay implementations
+             *      are responsible for routing matching track publications. Defaults to accepting.
+             *
+             * @param prefix_namespace Track namespace prefix
+             * @param session Session that received the request.
+             * @param attributes Attributes received
+             * @return Immediate or deferred acceptance value, or rejection reason.
+             */
+            virtual Reply<void, RequestErrorCode> SubscribeTracksReceived(
+              const std::shared_ptr<Session>& session,
+              const TrackNamespace& prefix_namespace,
+              const SubscribeNamespaceAttributes& attributes);
+
+            /**
+             * @brief New group requested received by a subscription
+             *
+             * @details Server mode only.
+             *
+             * @param track_full_name Track full name
+             * @param group_id Group ID requested — should be plus one of current group or zero
+             * @return Immediate or deferred acknowledgment, or rejection reason.
+             */
+            virtual Reply<void, ErrorCode> NewGroupRequested(const FullTrackName& track_full_name,
+                                                             std::uint64_t group_id);
+
+            /**
+             * @brief Callback notification for publish namespace done received
+             *
+             * @details Server mode only. The callback will indicate that publish namespace done has been received.
+             *      The app is responsible for forwarding a copy of the publish namespace done message to the
+             *      subscribe namespace connections whose prefix matches.
+             *
+             * @param session Session that received the notification.
+             * @param request Request info received.
+             */
+            virtual void PublishNamespaceDoneReceived(const std::shared_ptr<Session>& session,
+                                                      const RequestInfo& request);
+
+            /**
+             * @brief Callback notification for unsubscribe namespace received
+             *
+             * @details Server mode only.
+             *
+             * @param prefix_namespace Prefix namespace
+             * @param session Session that received the request.
+             */
+            virtual void UnsubscribeNamespaceReceived(const std::shared_ptr<Session>& session,
+                                                      const TrackNamespace& prefix_namespace);
+
+            /**
+             * @brief Callback notification on unsubscribe received
+             *
+             * @details Server mode only.
+             *
+             * @param session Session that received the request.
+             * @param request Request info received.
+             */
+            virtual void UnsubscribeReceived(const std::shared_ptr<Session>& session, const RequestInfo& request);
+
+            /**
+             * @brief Callback notification on publish done received
+             *
+             * @details Server mode only.
+             *
+             * @param session Session that received the notification.
+             * @param request Request info received.
+             */
+            virtual void PublishDoneReceived(const std::shared_ptr<Session>& session, const RequestInfo& request);
+        };
+
         struct ClientCallbacks;
         struct ServerCallbacks;
 
@@ -134,20 +380,6 @@ namespace quicr {
             uint16_t port;  ///< remote port
         };
 
-        /// Subscribe Context by received subscribe IDs
-        /// Used to map published tracks to subscribes in client mode and to handle joining fetch lookups
-        struct SubscribeContext
-        {
-            FullTrackName track_full_name; ///< Full name of the subscribed or published track.
-
-            TrackHash track_hash{ 0, 0 }; ///< Cached hashes used to index the track.
-
-            /// @brief Largest object location advertised for the request, when present.
-            std::optional<messages::Location> largest_location{ std::nullopt };
-
-            std::shared_ptr<Stream> stream; ///< Bidirectional request stream associated with the context.
-        };
-
       public:
         /**
          * @brief Create a client-mode endpoint
@@ -155,7 +387,7 @@ namespace quicr {
          * @param cfg MoQ Client Configuration
          * @param transport Transport retained by the session.
          * @param connection Connection retained by the session.
-         * @param callbacks Client callbacks retained by the session; may be null.
+         * @param callbacks Callbacks retained by the session; may be null.
          * @param clock Clock retained by the session; must not be null.
          * @param logger Optional logger retained by the session.
          * @return Shared ownership of the new session.
@@ -163,7 +395,7 @@ namespace quicr {
         static std::shared_ptr<Session> Create(const ClientConfig& cfg,
                                                std::shared_ptr<Transport> transport,
                                                std::shared_ptr<Connection> connection,
-                                               std::shared_ptr<ClientCallbacks> callbacks,
+                                               std::shared_ptr<Callbacks> callbacks,
                                                std::shared_ptr<Clock> clock,
                                                std::shared_ptr<Logger> logger = nullptr)
         {
@@ -181,7 +413,7 @@ namespace quicr {
          * @param cfg MoQ Server Configuration
          * @param transport Transport retained by the session.
          * @param connection Connection retained by the session.
-         * @param callbacks Server callbacks retained by the session; may be null.
+         * @param callbacks Callbacks retained by the session; may be null.
          * @param clock Clock retained by the session; must not be null.
          * @param logger Optional logger retained by the session.
          * @return Shared ownership of the new session.
@@ -189,7 +421,7 @@ namespace quicr {
         static std::shared_ptr<Session> Create(const ServerConfig& cfg,
                                                std::shared_ptr<Transport> transport,
                                                std::shared_ptr<Connection> connection,
-                                               std::shared_ptr<ServerCallbacks> callbacks,
+                                               std::shared_ptr<Callbacks> callbacks,
                                                std::shared_ptr<Clock> clock,
                                                std::shared_ptr<Logger> logger = nullptr)
         {
@@ -237,7 +469,8 @@ namespace quicr {
          *
          * @param track_handler Track handler to use for track related functions and callbacks
          * @pre @p track_handler must not be null.
-         * @throws std::runtime_error if a publisher-initiated subscription lacks required request metadata.
+         * @throws std::logic_error if the handler is publisher-initiated or the default connection is
+         *         not ready for requests.
          */
         void SubscribeTrack(std::shared_ptr<SubscribeTrackHandler> track_handler);
 
@@ -248,6 +481,19 @@ namespace quicr {
          * @pre @p track_handler must not be null.
          */
         void UnsubscribeTrack(const std::shared_ptr<SubscribeTrackHandler>& track_handler);
+
+        /**
+         * @brief Bind a subscribe track handler to a received publish
+         *
+         * @details Call from `Callbacks::PublishReceived`.
+         * @param request Identifier of the received publish.
+         * @param publish_attributes Attributes of the received publish.
+         * @param track_handler Handler to receive the publication's objects.
+         * @pre @p track_handler must not be null.
+         */
+        void BindSubscriberTrack(const RequestInfo& request,
+                                 const PublishAttributes& publish_attributes,
+                                 const std::shared_ptr<SubscribeTrackHandler>& track_handler);
 
         /**
          * @brief Update Subscription to a track
@@ -262,25 +508,27 @@ namespace quicr {
          *
          * @param track_handler Track handler to use for track related functions and callbacks
          * @pre @p track_handler must not be null.
+         * @throws std::logic_error if the default connection is not ready for requests.
          */
         void PublishTrack(std::shared_ptr<PublishTrackHandler> track_handler);
 
         /**
          * @brief Unpublish track
-         *
+         * @details Any non-closed subgroups will be RESET.
          * @param track_handler Track handler used when published track
+         * @param completed True to finish the publication (PUBLISH_DONE), false to cancel (RESET).
          * @pre @p track_handler must not be null.
          */
-        void UnpublishTrack(const std::shared_ptr<PublishTrackHandler>& track_handler);
+        void UnpublishTrack(const std::shared_ptr<PublishTrackHandler>& track_handler, bool completed = true);
 
         /**
          * @brief Publish a track namespace
          *
-         * @param ns_handler Namespace handler to use for track related functions and callbacks
-         * @param passive True indicates that PUBLISH_NAMESPACE will not be sent
+         * @param ns_handler Handler for the PUBLISH_NAMESPACE request.
          * @pre @p ns_handler must not be null.
+         * @throws std::logic_error if the default connection is not ready for requests.
          */
-        void PublishNamespace(std::shared_ptr<PublishNamespaceHandler> ns_handler, bool passive = false);
+        void PublishNamespace(std::shared_ptr<PublishNamespaceHandler> ns_handler);
 
         /**
          * @brief Unpublish track namespace
@@ -297,6 +545,7 @@ namespace quicr {
          *
          * @param handler Namespace handler to subscribe with
          * @pre @p handler must not be null.
+         * @throws std::logic_error if the default connection is not ready for requests.
          */
         void SubscribeNamespace(std::shared_ptr<SubscribeNamespaceHandler> handler);
 
@@ -330,6 +579,7 @@ namespace quicr {
          *
          * @param track_handler Track handler used for fetching
          * @pre @p track_handler must not be null.
+         * @throws std::logic_error if the default connection is not ready for requests.
          */
         void FetchTrack(std::shared_ptr<FetchTrackHandler> track_handler);
 
@@ -346,9 +596,18 @@ namespace quicr {
          *
          * @param handler Handler for this query's status and response.
          * @throws std::invalid_argument if handler is null.
-         * @throws std::logic_error if the handler has a pending request.
+         * @throws std::logic_error if the handler has a pending request or the default connection is
+         *         not ready for requests.
          */
         void RequestTrackStatus(std::shared_ptr<TrackStatusHandler> handler);
+
+        /**
+         * @brief Cancel a pending track status request
+         *
+         * @param handler           Handler for the pending query.
+         * @throws std::invalid_argument if handler is null.
+         */
+        void CancelTrackStatus(const std::shared_ptr<TrackStatusHandler>& handler);
 
         /**
          * @brief Send GOAWAY on this session's control stream.
@@ -384,14 +643,12 @@ namespace quicr {
          * @details The server will create a server publish track handler based on a received subscribe. It will
          *      use this handler to send objects to the subscriber.
          *
-         * @param src_id Connection or peering ID for publisher origin
-         * @param request_id Request ID from the received subscribe
+         * @param request Information from the received subscribe.
          * @param track_handler Server publish track handler
          * @param ephemeral Indicates if persistent state tracking is needed
          * @pre @p track_handler must not be null.
          */
-        void BindPublisherTrack(std::uint64_t src_id,
-                                uint64_t request_id,
+        void BindPublisherTrack(const RequestInfo& request,
                                 const std::shared_ptr<PublishTrackHandler>& track_handler,
                                 bool ephemeral = false);
 
@@ -413,11 +670,11 @@ namespace quicr {
         /**
          * @brief Bind a server fetch publisher track handler
          *
+         * @param request The inbound FETCH request info.
          * @param track_handler The fetch publisher
          * @pre @p track_handler must not be null.
-         * @pre @p track_handler must already carry the inbound fetch request identifier.
          */
-        void BindFetchTrack(std::shared_ptr<PublishFetchHandler> track_handler);
+        void BindFetchTrack(const RequestInfo& request, std::shared_ptr<PublishFetchHandler> track_handler);
 
         /**
          * @brief Unbind a server fetch publisher track handler
@@ -441,13 +698,13 @@ namespace quicr {
          * @param cfg MoQ Client Configuration
          * @param transport Transport retained by the session.
          * @param connection Connection retained by the session.
-         * @param callbacks Client callbacks retained by the session; may be null.
+         * @param callbacks Callbacks retained by the session; may be null.
          * @param logger Optional logger retained by the session.
          */
         Session(const ClientConfig& cfg,
                 std::shared_ptr<Transport> transport,
                 std::shared_ptr<Connection> connection,
-                std::shared_ptr<ClientCallbacks> callbacks,
+                std::shared_ptr<Callbacks> callbacks,
                 std::shared_ptr<Logger> logger);
 
         /**
@@ -456,13 +713,13 @@ namespace quicr {
          * @param cfg MoQ Server Configuration
          * @param transport Transport retained by the session.
          * @param connection Connection retained by the session.
-         * @param callbacks Server callbacks retained by the session; may be null.
+         * @param callbacks Callbacks retained by the session; may be null.
          * @param logger Optional logger retained by the session.
          */
         Session(const ServerConfig& cfg,
                 std::shared_ptr<Transport> transport,
                 std::shared_ptr<Connection> connection,
-                std::shared_ptr<ServerCallbacks> callbacks,
+                std::shared_ptr<Callbacks> callbacks,
                 std::shared_ptr<Logger> logger);
 
         /**
@@ -471,14 +728,14 @@ namespace quicr {
          * @param cfg MoQ Instance Client Configuration
          * @param transport Transport retained by the session.
          * @param connection Connection retained by the session.
-         * @param callbacks Client callbacks retained by the session; may be null.
+         * @param callbacks Callbacks retained by the session; may be null.
          * @param clock Shared pointer to the tick service to use
          * @param logger Optional logger retained by the session.
          */
         Session(const ClientConfig& cfg,
                 std::shared_ptr<Transport> transport,
                 std::shared_ptr<Connection> connection,
-                std::shared_ptr<ClientCallbacks> callbacks,
+                std::shared_ptr<Callbacks> callbacks,
                 std::shared_ptr<Clock> clock,
                 std::shared_ptr<Logger> logger);
 
@@ -488,14 +745,14 @@ namespace quicr {
          * @param cfg MoQ Server Configuration
          * @param transport Transport retained by the session.
          * @param connection Connection retained by the session.
-         * @param callbacks Server callbacks retained by the session; may be null.
+         * @param callbacks Callbacks retained by the session; may be null.
          * @param clock Shared pointer to the tick service to use
          * @param logger Optional logger retained by the session.
          */
         Session(const ServerConfig& cfg,
                 std::shared_ptr<Transport> transport,
                 std::shared_ptr<Connection> connection,
-                std::shared_ptr<ServerCallbacks> callbacks,
+                std::shared_ptr<Callbacks> callbacks,
                 std::shared_ptr<Clock> clock,
                 std::shared_ptr<Logger> logger);
 
@@ -521,12 +778,6 @@ namespace quicr {
                                         MetricsTimeStamp sample_time,
 
                                         const QuicConnectionMetrics& quic_connection_metrics) override;
-
-        void OnStreamMetricsStampled(const std::shared_ptr<Connection>& connection,
-                                     MetricsTimeStamp sample_time,
-                                     std::uint64_t stream_id,
-                                     const QuicStreamMetrics& quic_stream_metrics,
-                                     bool is_final) override;
 
         /*===================================================================*/
         // Private methods
@@ -577,8 +828,8 @@ namespace quicr {
             if (!connection) {
                 throw std::invalid_argument("Stream has no connection");
             }
-            auto result = quic_transport_->Enqueue(
-              connection, stream, msg.ToBytes(), 0, 2000, { true, close_stream, false, false });
+            auto result =
+              quic_transport_->Enqueue(connection, stream, msg.ToBytes(), 0, 0, { true, close_stream, false, false });
 
             if (!result) {
                 // TODO: Propagate better to callers and handle more specifically. Keeping the throw for now.
@@ -586,7 +837,7 @@ namespace quicr {
             }
         }
 
-        void SendSetup(const std::shared_ptr<Connection>& connection, const std::string& connect_uri);
+        bool SendSetup(const std::shared_ptr<Connection>& connection, const std::string& connect_uri);
 
         /*===================================================================*/
         // Requests
@@ -674,11 +925,10 @@ namespace quicr {
         void SendPublishDone(const std::shared_ptr<Stream>& stream,
                              std::uint64_t request_id,
                              messages::PublishDoneStatusCode status,
+                             std::uint64_t stream_count,
                              const std::string& reason);
 
         void SendPublishOk(const std::shared_ptr<Stream>& stream, const PublishOkAttributes& attributes);
-
-        std::shared_ptr<Stream> FindSubscribeNamespaceStream(const TrackNamespace& track_namespace) const;
 
         std::optional<std::uint64_t> FindRequestIdByStream(const Stream& stream) QUICR_EXCLUDES(state_mutex_);
 
@@ -695,9 +945,7 @@ namespace quicr {
         // Fetch
         /*===================================================================*/
 
-        void ResolveFetch(uint64_t request_id,
-                          std::optional<messages::GroupOrder> group_order,
-                          const FetchResponse& response);
+        void ResolveFetch(const std::shared_ptr<Stream>& stream, uint64_t request_id, const FetchResponse& response);
 
         bool SendFetch(const std::shared_ptr<Stream>& stream,
                        std::uint64_t request_id,
@@ -724,12 +972,28 @@ namespace quicr {
         // Other member functions
         /*===================================================================*/
 
-        void RemoveSubscribeTrack(SubscribeTrackHandler& handler, bool remove_handler = true);
+        void OnRemoteRequestClose(std::uint64_t request_id,
+                                  const std::shared_ptr<Stream>& stream,
+                                  StreamClosedFlag flag) QUICR_EXCLUDES(state_mutex_);
 
-        void CloseRequestHandler(std::uint64_t request_id, const std::shared_ptr<Stream>& stream, StreamClosedFlag flag)
-          QUICR_EXCLUDES(state_mutex_);
+        using RequestKey = std::pair<std::uint64_t, std::uint64_t>;
 
-        std::shared_ptr<PublishTrackHandler> GetPubTrackHandler(TrackHash& th);
+        void AddRequest(const std::shared_ptr<Request>& request) QUICR_REQUIRES(state_mutex_);
+
+        void BindHandlerToRequest(const std::shared_ptr<Request>& request, const std::shared_ptr<TrackHandler>& handler)
+          QUICR_REQUIRES(state_mutex_);
+
+        std::shared_ptr<Request> FindRequest(const RequestKey& key) const QUICR_REQUIRES(state_mutex_);
+
+        std::shared_ptr<Request> FindResponseRequest(const Connection& connection, std::uint64_t request_id)
+          QUICR_REQUIRES(state_mutex_);
+
+        // Get request ID for the given stream.
+        std::optional<std::uint64_t> RequestIdForStream(const Stream& stream) QUICR_REQUIRES(state_mutex_);
+
+        bool RemoveRequest(const std::shared_ptr<Request>& request) QUICR_REQUIRES(state_mutex_);
+
+        bool UnbindHandler(const std::shared_ptr<Request>& request, TrackHandler& handler) QUICR_REQUIRES(state_mutex_);
 
         void RemoveTracksForConnectionClose(const std::shared_ptr<Connection>& connection);
 
@@ -787,13 +1051,12 @@ namespace quicr {
         /**
          * @brief Create a data stream for a track.
          *
-         * @param request_id Track the stream carries, so that its metrics find the right handler.
-         * @param priority QUIC stream priority; lower values are higher priority.
+         * @param handler The handler for the track.
+         * @param connection The connection this stream is opened for.
          * @return Shared handle to the created stream.
          */
-        std::shared_ptr<Stream> CreateStream(const std::shared_ptr<Connection>& connection,
-                                             std::uint64_t request_id,
-                                             uint8_t priority);
+        std::shared_ptr<Stream> CreateStream(const std::shared_ptr<PublishTrackHandler>& handler,
+                                             const std::shared_ptr<Connection>& connection);
 
         /**
          * @brief Send published data.
@@ -855,7 +1118,9 @@ namespace quicr {
                                MigrationRequestType type,
                                std::optional<std::uint64_t> received_track_alias = std::nullopt);
 
-        bool FailMigration(const std::shared_ptr<Connection>& connection, std::uint64_t request_id);
+        bool FailMigration(const std::shared_ptr<Connection>& connection,
+                           std::uint64_t request_id,
+                           bool close_request_stream = true);
 
         bool MatchesRedirect(const TrackHandler& handler, const Redirect& redirect) const;
 
@@ -879,32 +1144,7 @@ namespace quicr {
          */
         std::atomic<uint64_t> next_request_id_;
 
-        std::map<std::uint64_t, SubscribeContext> recv_req_id;
-
-        struct StreamRequest
-        {
-            std::uint64_t request_id;
-
-            /**
-             * Whether this is the request's own bidirectional stream, whose close ends the request.
-             *
-             * @details A track's data streams are mapped here too, but only so that their metrics
-             *      find the right handler; they come and go while the request stays open.
-             */
-            bool is_request_stream;
-        };
-
-        /// Lookup the request each stream carries, by stream ID.
-        using StreamKey = std::pair<std::uint64_t, std::uint64_t>;
-        std::map<StreamKey, StreamRequest> request_by_stream QUICR_GUARDED_BY(state_mutex_);
-
-        std::vector<std::uint64_t>
-          recv_publish_namespaces; ///< Active inbound publish namespace notifications (not handler based).
-
-        /// Inbound SUBSCRIBE_NAMESPACE request IDs. The prefix and request stream live in recv_req_id.
-        std::vector<std::uint64_t> recv_subscribe_namespaces;
-
-        std::map<std::uint64_t, std::shared_ptr<TrackHandler>> request_handlers; ///< Handlers by request ID
+        std::map<RequestKey, std::shared_ptr<Request>> requests QUICR_GUARDED_BY(state_mutex_);
 
         /**
          * Data is received with a track alias that is set by the publisher. The map key
@@ -914,19 +1154,6 @@ namespace quicr {
          */
         std::map<std::pair<std::uint64_t, std::uint64_t>, std::shared_ptr<SubscribeTrackHandler>>
           sub_by_recv_track_alias;
-
-        /**
-         * Publish tracks by namespace and name. map[track namespace][track name] = track handler
-         * Used mainly in client mode only
-         */
-        std::map<std::uint64_t, std::map<std::uint64_t, std::shared_ptr<PublishTrackHandler>>> pub_tracks_by_name;
-
-        /// Publish tracks to subscriber by source id of publisher - required for multi-publisher
-        std::map<std::uint64_t, std::map<uint64_t, std::shared_ptr<PublishTrackHandler>>> pub_tracks_by_track_alias
-          QUICR_GUARDED_BY(state_mutex_);
-
-        std::map<std::uint64_t, std::shared_ptr<PublishTrackHandler>>
-          pub_fetch_tracks_by_request_id; ///< Fetch Publishers by request ID.
 
         mutable std::mutex state_mutex_;
 
@@ -950,6 +1177,16 @@ namespace quicr {
         friend class PublishFetchHandler;
         friend class SubscribeTrackHandler;
         friend class SessionManager;
+    };
+
+    struct [[deprecated("Use Session::Callbacks")]] Session::ClientCallbacks : public Session::Callbacks
+    {
+        virtual ~ClientCallbacks() = default;
+    };
+
+    struct [[deprecated("Use Session::Callbacks")]] Session::ServerCallbacks : public Session::Callbacks
+    {
+        virtual ~ServerCallbacks() = default;
     };
 
 } // namespace quicr

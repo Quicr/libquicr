@@ -95,6 +95,13 @@ namespace quicr {
         }
     }
 
+    void Connection::OnMetricsSampled(const MetricsTimeStamp sample_time, const QuicConnectionMetrics& metrics)
+    {
+        if (auto delegate = GetDelegate()) {
+            delegate->OnConnectionMetricsSampled(shared_from_this(), sample_time, metrics);
+        }
+    }
+
     bool Connection::RecordSetupSent()
     {
         std::lock_guard _(mutex_);
@@ -105,6 +112,12 @@ namespace quicr {
     {
         std::lock_guard _(mutex_);
         return std::exchange(setup_received_, true) == false;
+    }
+
+    bool Connection::CanSendRequests() const
+    {
+        std::lock_guard _(mutex_);
+        return status_.load(std::memory_order_relaxed) == Status::kReady && setup_sent_;
     }
 
     bool Connection::IsSetupComplete() const

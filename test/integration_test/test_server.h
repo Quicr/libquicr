@@ -3,13 +3,13 @@
 
 #pragma once
 
-#include "quicr/handlers/publish_namespace_handler.h"
 #include "quicr/handlers/publish_track_handler.h"
 #include "quicr/handlers/subscribe_track_handler.h"
 #include "quicr/log.h"
-#include "quicr/session_callbacks.h"
+#include "quicr/session.h"
 #include "stream.h"
 
+#include <functional>
 #include <future>
 #include <map>
 #include <mutex>
@@ -43,6 +43,8 @@ namespace quicr_test {
             pub_handler_ = pub_handler;
         }
 
+        using quicr::TrackHandler::GetSession;
+
         void ObjectReceived(const quicr::ObjectHeaders& object_headers,
                             quicr::BytesSpan data,
                             std::optional<quicr::messages::StreamHeaderProperties> stream_mode = std::nullopt) override
@@ -56,6 +58,31 @@ namespace quicr_test {
                     pub_handler_->SetPublisherPriority(*object_headers.priority);
                 }
                 pub_handler_->PublishObject(object_headers, data, stream_mode);
+            }
+        }
+
+        void ObjectStatusReceived(std::uint64_t group_id,
+                                  std::uint64_t object_id,
+                                  std::uint8_t priority,
+                                  quicr::ObjectStatus status,
+                                  std::optional<quicr::Extensions> extensions,
+                                  std::optional<quicr::Extensions> immutable_extensions) override
+        {
+            std::lock_guard lock(mutex_);
+            if (pub_handler_) {
+                pub_handler_->PublishObject(
+                  quicr::ObjectHeaders{
+                    .group_id = group_id,
+                    .object_id = object_id,
+                    .payload_length = 0,
+                    .status = status,
+                    .priority = priority,
+                    .ttl = std::nullopt,
+                    .track_mode = std::nullopt,
+                    .extensions = std::move(extensions),
+                    .immutable_extensions = std::move(immutable_extensions),
+                  },
+                  {});
             }
         }
 
@@ -113,15 +140,32 @@ namespace quicr_test {
             return subgroup_it->second.stream;
         }
 
+        void SubgroupCancelled(std::uint64_t group_id, std::uint64_t subgroup_id) override
+        {
+            std::lock_guard lock(cancelled_mutex_);
+            cancelled_.emplace_back(group_id, subgroup_id);
+        }
+
+        /// @returns Every subgroup the subscriber has cancelled, in order.
+        std::vector<std::pair<std::uint64_t, std::uint64_t>> GetCancelledSubgroups() const
+        {
+            std::lock_guard lock(cancelled_mutex_);
+            return cancelled_;
+        }
+
       private:
         std::weak_ptr<TestServer> server_;
+        mutable std::mutex cancelled_mutex_;
+        std::vector<std::pair<std::uint64_t, std::uint64_t>> cancelled_;
     };
 
     class TestServer final
-      : public quicr::Session::ServerCallbacks
+      : public quicr::Session::Callbacks
       , public std::enable_shared_from_this<TestServer>
     {
       public:
+        static std::shared_ptr<TestServer> Create() { return std::make_shared<TestServer>(); }
+
         void SetSetupReceivedPromise(std::promise<quicr::SetupAttributes> promise)
         {
             std::lock_guard lock(state_mutex_);
@@ -223,6 +267,12 @@ namespace quicr_test {
               quicr::Error<quicr::RequestErrorCode>{ reason_code, std::move(error_reason), std::move(redirect) };
         }
 
+        void SetPublishError(quicr::PublishErrorCode reason_code, std::string error_reason)
+        {
+            std::lock_guard lock(state_mutex_);
+            publish_error_ = quicr::Error<quicr::PublishErrorCode>{ reason_code, std::move(error_reason) };
+        }
+
         void SetTrackStatusError(std::optional<quicr::Error<quicr::RequestErrorCode>> error)
         {
             std::lock_guard _(state_mutex_);
@@ -231,13 +281,47 @@ namespace quicr_test {
 
         void SetTrackStatusResponse(quicr::TrackStatusResponse response) { track_status_state_ = std::move(response); }
 
+        void DeferTrackStatusReply()
+        {
+            std::lock_guard lock(state_mutex_);
+            defer_track_status_reply_ = true;
+        }
+
+        bool HasDeferredTrackStatusReply() const
+        {
+            std::lock_guard lock(state_mutex_);
+            return static_cast<bool>(track_status_completion_);
+        }
+
+        void AcceptDeferredTrackStatus();
+
         // Set up promise for subscribe namespace event
         void SetSubscribeNamespacePromise(std::promise<SubscribeNamespaceDetails> promise)
         {
             subscribe_namespace_promise_ = std::move(promise);
         }
 
-        void SetPublishAcceptedPromise(std::promise<SubscribeDetails> promise)
+        void DeferSubscribeNamespaceReply()
+        {
+            std::lock_guard lock(state_mutex_);
+            defer_subscribe_namespace_reply_ = true;
+        }
+
+        bool HasDeferredSubscribeNamespaceReply() const
+        {
+            std::lock_guard lock(state_mutex_);
+            return static_cast<bool>(subscribe_namespace_completion_);
+        }
+
+        void RejectDeferredSubscribeNamespace(quicr::RequestErrorCode code, std::string reason);
+
+        void SetUnsubscribeNamespacePromise(std::promise<quicr::TrackNamespace> promise)
+        {
+            std::lock_guard lock(state_mutex_);
+            unsubscribe_namespace_promise_ = std::move(promise);
+        }
+
+        void SetPublishAcceptedPromise(std::promise<quicr::FullTrackName> promise)
         {
             publish_accepted_promise_ = std::move(promise);
         }
@@ -249,10 +333,10 @@ namespace quicr_test {
         }
 
         // Unsubscribe received via PublishTrackHandler::StatusChanged.
-        void SetUnsubscribePromise(std::promise<uint64_t> promise) { unsubscribe_promise_ = std::move(promise); }
+        void SetUnsubscribePromise(std::promise<void> promise) { unsubscribe_promise_ = std::move(promise); }
 
         // UnsubscribeReceived(const std::shared_ptr<quicr::Session>& session,) server callback from
-        // CloseRequestHandler().
+        // OnRemoteRequestClose().
         void SetUnsubscribeReceivedPromise(std::promise<UnsubscribeReceivedDetails> promise)
         {
             unsubscribe_received_promise_ = std::move(promise);
@@ -271,6 +355,9 @@ namespace quicr_test {
 
         /// @returns The publish track handler the server bound for a subscriber, or nullptr.
         std::shared_ptr<TestPublishTrackHandler> GetSubscriberPublishHandler(std::uint64_t track_alias) const;
+
+        /// @returns The subscribe track handler the server made for a client's PUBLISH, or nullptr.
+        std::shared_ptr<TestSubscribeTrackHandler> GetPublisherSubscribeHandler(std::uint64_t track_alias) const;
 
         void MockStreamClosed(std::uint64_t track_alias,
                               const std::shared_ptr<quicr::Stream>& stream,
@@ -293,12 +380,19 @@ namespace quicr_test {
          * @details Drives Session::UnbindPublisherTrack, the server-side teardown path, which has no
          *      other caller in this repository.
          *
+         * @param track_alias           Track alias of the subscription
+         * @param send_publish_done     True to send PUBLISH_DONE to the subscriber
+         *
          * @returns True if a bound handler was found and unbound
          */
-        bool UnbindSubscriberPublishTrack(std::uint64_t track_alias);
+        bool UnbindSubscriberPublishTrack(std::uint64_t track_alias, bool send_publish_done = false);
 
-        // True = reset, false = FIN, nullopt = not closed.
-        std::optional<bool> WasStreamReset(std::uint64_t stream_id) const
+        /**
+         * Check the state of a stream.
+         * @param stream_id The stream to query.
+         * @return Stream closure, or std::nullopt if not closed.
+         */
+        std::optional<std::set<quicr::StreamClosedFlag>> CheckStreamState(std::uint64_t stream_id) const
         {
             std::lock_guard lock(state_mutex_);
             const auto it = closed_streams_.find(stream_id);
@@ -306,6 +400,33 @@ namespace quicr_test {
                 return std::nullopt;
             }
             return it->second;
+        }
+
+        // True = reset, false = FIN, nullopt = not closed.
+        std::vector<std::uint64_t> GetClosedStreamIds() const
+        {
+            std::lock_guard lock(state_mutex_);
+            std::vector<std::uint64_t> stream_ids;
+            for (const auto& [stream_id, flags] : closed_streams_) {
+                stream_ids.push_back(stream_id);
+            }
+            return stream_ids;
+        }
+
+        std::optional<bool> WasStreamReset(std::uint64_t stream_id) const
+        {
+            std::lock_guard lock(state_mutex_);
+            const auto it = closed_streams_.find(stream_id);
+            if (it == closed_streams_.end()) {
+                return std::nullopt;
+            }
+            if (it->second.contains(quicr::StreamClosedFlag::kReset)) {
+                return true;
+            }
+            if (it->second.contains(quicr::StreamClosedFlag::kFin)) {
+                return false;
+            }
+            return std::nullopt;
         }
 
         // Set up data to respond with when a fetch is received
@@ -325,11 +446,8 @@ namespace quicr_test {
       protected:
         void OnStreamClosed(std::uint64_t stream_id, quicr::StreamClosedFlag flag) override
         {
-            if (flag == quicr::StreamClosedFlag::kStopSending) {
-                return;
-            }
             std::lock_guard lock(state_mutex_);
-            closed_streams_[stream_id] = (flag == quicr::StreamClosedFlag::kReset);
+            closed_streams_[stream_id].insert(flag);
         }
 
         void MetricsSampled(const std::shared_ptr<quicr::Session>& session,
@@ -344,47 +462,41 @@ namespace quicr_test {
         }
 
         void PublishNamespaceDoneReceived(const std::shared_ptr<quicr::Session>& session,
-                                          std::uint64_t request_id) override
+                                          const quicr::RequestInfo& request) override
         {
             std::lock_guard lock(state_mutex_);
             if (publish_namespace_done_promise_.has_value()) {
-                publish_namespace_done_promise_->set_value(request_id);
+                publish_namespace_done_promise_->set_value(request.request_id);
                 publish_namespace_done_promise_.reset();
             }
         }
 
-        void UnsubscribeNamespaceReceived(const std::shared_ptr<quicr::Session>&, const quicr::TrackNamespace&) override
-        {
-        }
+        void UnsubscribeNamespaceReceived(const std::shared_ptr<quicr::Session>&,
+                                          const quicr::TrackNamespace& prefix_namespace) override;
 
-        quicr::Reply<void, quicr::FetchErrorCode> FetchCancelReceived(
-          const std::shared_ptr<quicr::Session>& session,
-          [[maybe_unused]] std::uint64_t request_id) override
-        {
-            return {};
-        }
+        void FetchCancelReceived(const std::shared_ptr<quicr::Session>&, const quicr::RequestInfo&) override {}
 
         quicr::Reply<const quicr::PublishResponse, quicr::PublishErrorCode> PublishReceived(
           const std::shared_ptr<quicr::Session>& session,
-          std::uint64_t request_id,
+          const quicr::RequestInfo& request,
           const quicr::PublishAttributes& publish_attributes,
           std::weak_ptr<quicr::SubscribeNamespaceHandler> ns_handler) override;
 
         quicr::Reply<const quicr::FetchResponse, quicr::FetchErrorCode> StandaloneFetchReceived(
           const std::shared_ptr<quicr::Session>& session,
-          uint64_t request_id,
+          const quicr::RequestInfo& request,
           const quicr::FullTrackName& track_full_name,
           const quicr::StandaloneFetchAttributes& attrs) override;
 
         quicr::Reply<const quicr::FetchResponse, quicr::FetchErrorCode> JoiningFetchReceived(
           const std::shared_ptr<quicr::Session>& session,
-          uint64_t request_id,
+          const quicr::RequestInfo& request,
           const quicr::FullTrackName& track_full_name,
           const quicr::JoiningFetchAttributes& attrs) override;
 
         quicr::Reply<quicr::SubscribeResponse, quicr::RequestErrorCode> SubscribeReceived(
           const std::shared_ptr<quicr::Session>& session,
-          uint64_t request_id,
+          const quicr::RequestInfo& request,
           const quicr::FullTrackName& track_full_name,
           const quicr::SubscribeAttributes& subscribe_attributes) override;
 
@@ -392,9 +504,10 @@ namespace quicr_test {
           const std::shared_ptr<quicr::Session>& session,
           const quicr::FullTrackName& track_full_name) override;
 
-        void PublishDoneReceived(const std::shared_ptr<quicr::Session>& session, uint64_t request_id) override;
+        void PublishDoneReceived(const std::shared_ptr<quicr::Session>& session,
+                                 const quicr::RequestInfo& request) override;
 
-        quicr::Reply<std::vector<quicr::TrackNamespace>, quicr::RequestErrorCode> SubscribeTracksReceived(
+        quicr::Reply<void, quicr::RequestErrorCode> SubscribeTracksReceived(
           const std::shared_ptr<quicr::Session>& session,
           const quicr::TrackNamespace& prefix_namespace,
           const quicr::SubscribeNamespaceAttributes& attributes) override;
@@ -412,11 +525,12 @@ namespace quicr_test {
         quicr::Reply<void, quicr::ErrorCode> NewGroupRequested(const quicr::FullTrackName& track_full_name,
                                                                std::uint64_t group_id) override;
 
-        void UnsubscribeReceived(const std::shared_ptr<quicr::Session>& session, std::uint64_t request_id) override;
+        void UnsubscribeReceived(const std::shared_ptr<quicr::Session>& session,
+                                 const quicr::RequestInfo& request) override;
 
       public:
-        std::optional<std::promise<SubscribeDetails>> publish_accepted_promise_;
-        std::optional<std::promise<uint64_t>> unsubscribe_promise_;
+        std::optional<std::promise<quicr::FullTrackName>> publish_accepted_promise_;
+        std::optional<std::promise<void>> unsubscribe_promise_;
 
       private:
         mutable std::mutex state_mutex_;
@@ -425,9 +539,16 @@ namespace quicr_test {
 
         std::optional<std::promise<SubscribeDetails>> subscribe_promise_;
         std::optional<quicr::Error<quicr::RequestErrorCode>> subscribe_error_;
+        std::optional<quicr::Error<quicr::PublishErrorCode>> publish_error_;
         std::optional<quicr::Error<quicr::RequestErrorCode>> track_status_error_;
         std::optional<quicr::TrackStatusResponse> track_status_state_;
+        bool defer_track_status_reply_{ false };
+        std::function<void()> track_status_completion_;
         std::optional<std::promise<SubscribeNamespaceDetails>> subscribe_namespace_promise_;
+        bool defer_subscribe_namespace_reply_{ false };
+        quicr::Reply<std::vector<quicr::TrackNamespace>, quicr::RequestErrorCode>::CompletionType
+          subscribe_namespace_completion_;
+        std::optional<std::promise<quicr::TrackNamespace>> unsubscribe_namespace_promise_;
         std::optional<std::promise<PublishNamespaceDetails>> publish_namespace_promise_;
         std::optional<std::promise<JoiningFetchDetails>> joining_fetch_promise_;
         std::optional<std::promise<uint64_t>> publish_namespace_done_promise_;
@@ -435,15 +556,13 @@ namespace quicr_test {
         std::set<const quicr::Session*> metrics_reporting_sessions_;
         std::optional<std::promise<UnsubscribeReceivedDetails>> unsubscribe_received_promise_;
         std::optional<UnsubscribeReceivedDetails::HandlerType> expected_unsubscribe_handler_type_;
-        std::map<std::uint64_t, bool> closed_streams_;
-        std::shared_ptr<quicr::PublishNamespaceHandler> publish_namespace_handler_;
+        std::map<std::uint64_t, std::set<quicr::StreamClosedFlag>> closed_streams_;
         std::vector<FetchResponseData> fetch_response_data_;
 
         std::vector<quicr::TrackNamespace> known_published_namespaces_;
         std::vector<AvailableTrack> known_published_tracks_;
 
-        std::unordered_map<quicr::TrackNamespace, std::shared_ptr<quicr::PublishNamespaceHandler>>
-          namespace_subscribers_;
+        std::unordered_map<quicr::TrackNamespace, std::weak_ptr<quicr::Session>> namespace_subscribers_;
 
         // Subscriber publish handlers: [track_alias] -> PublishTrackHandler
         std::map<std::uint64_t, std::shared_ptr<TestPublishTrackHandler>> subscribes_;

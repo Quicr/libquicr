@@ -81,10 +81,7 @@ mode for larger objects or when reliable delivery is required.
 all use of that session.
 
 An active `Session` retains its registered handlers with shared ownership.
-Handlers keep a weak reference back to the session. Namespace publish handlers
-also retain the publish-track handlers added to them. A passive
-`PublishNamespaceHandler` is not retained by the session, so the application
-must keep it alive.
+Handlers keep a weak reference back to the session.
 
 Session and transport code synchronize their own connection state, but
 `std::shared_ptr` only manages lifetime. It does not make handler state safe for
@@ -98,9 +95,8 @@ request decision that must perform slow work.
 
 ## Session callbacks and replies
 
-Client applications derive from `quicr::Session::ClientCallbacks`. Server
-applications derive from `quicr::Session::ServerCallbacks`. Both inherit the
-common `Session::Callbacks` interface.
+Applications derive from `quicr::Session::Callbacks`. The
+session mode determines which callbacks can be invoked.
 
 Notification callbacks return `void`, for example:
 
@@ -110,7 +106,8 @@ Notification callbacks return `void`, for example:
 - handler `ObjectReceived()` and `StatusChanged()` callbacks.
 
 Callbacks that answer a peer request return `quicr::Reply<T, E>`. Return a value
-to accept or an `Unexpected<Error<E>>` to reject:
+to accept or an `Unexpected<Error<E>>` to reject. The session answers a
+rejection with REQUEST_ERROR and closes the request stream with FIN:
 
 ```cpp
 quicr::Reply<quicr::SubscribeResponse, quicr::RequestErrorCode>
@@ -179,7 +176,8 @@ SubscribeReply SubscribeReceived(
 
 Each deferred reply starts a detached thread and resolves once. Capture owned
 state, not temporary references. An exception escaping the action is swallowed
-and leaves the request unanswered until the peer times it out.
+and leaves the request unanswered until the peer times it out. If the peer
+cancels the request before the reply resolves, the result is discarded.
 
 ## Creating a client session
 
@@ -187,7 +185,7 @@ Create a `ClientConfig`, callback object, and `SessionManager`, then call
 `AddTransport()`:
 
 ```cpp
-class ClientEvents : public quicr::Session::ClientCallbacks
+class ClientEvents : public quicr::Session::Callbacks
 {
   public:
     void StatusChanged(
@@ -325,8 +323,8 @@ A joining fetch is configured on a custom `SubscribeTrackHandler` and combines a
 historical fetch range with the live subscription.
 
 Applications serving fetches answer `StandaloneFetchReceived()` or
-`JoiningFetchReceived()`, create a `PublishFetchHandler` using the incoming
-request ID, and bind it with `BindFetchTrack()`. After publishing the requested
+`JoiningFetchReceived()`, create a `PublishFetchHandler`, and bind it with
+`BindFetchTrack(request, handler)`, passing the callback's `RequestInfo`. After publishing the requested
 range, call `UnbindFetchTrack()` to drain and finish the fetch stream.
 
 `FetchCancelReceived()` exists in the callback interface, but FETCH_CANCEL send
@@ -338,13 +336,9 @@ local fetch state.
 Namespace publication and track publication are separate operations.
 
 - `PublishNamespace(handler)` sends `PUBLISH_NAMESPACE`.
-- `PublishNamespace(handler, true)` registers a passive local namespace without
-  sending or retaining a request. The application owns that passive handler.
-- `PublishNamespaceDone(handler)` ends a non-passive namespace request. It does
-  not apply to a passive handler because that handler has no request stream.
-
-`PublishNamespaceHandler` can contain publish-track handlers and route
-`PublishObject()` by track alias.
+- `PublishNamespaceDone(handler)` ends the namespace request.
+- `PublishTrack(handler)` and `UnpublishTrack(handler)` manage each track's
+  publication on its session.
 
 Namespace subscriptions use `SubscribeNamespaceHandler`:
 
@@ -362,6 +356,13 @@ session->SubscribeNamespace(namespaces);
 
 Use `UnsubscribeNamespace(handler)` to end either mode.
 
+## Ending requests
+
+`UnsubscribeTrack()`, `PublishNamespaceDone()`, and `UnsubscribeNamespace()`
+cancel their request whether it is pending or established: the session resets
+the request stream and unbinds the handler.
+Calling them again has no effect.
+
 ## Track status
 
 `RequestTrackStatus(full_track_name, attributes)` sends a status request on the
@@ -374,12 +375,11 @@ TRACK_STATUS responses are not exposed back to the requesting application.
 
 `SessionManager::AddHandler(session, handler)` and `RemoveHandler()` are
 type-dispatching conveniences for the corresponding publish, subscribe,
-namespace, and fetch session methods. Release passive publish namespace
-handlers directly rather than passing them to `RemoveHandler()`.
+namespace, and fetch session methods.
 
 ## Creating a server
 
-Server mode uses `ServerConfig`, `Session::ServerCallbacks`, and optional
+Server mode uses `ServerConfig`, `Session::Callbacks`, and optional
 `SessionManager::Callbacks`:
 
 ```cpp
@@ -410,15 +410,16 @@ Certificate and key material remain external files; do not embed either in
 source code. Validate deployed certificates for validity dates, key strength,
 signature algorithm, hostname/SAN, and intended trust model.
 
-`ServerCallbacks` answers incoming SETUP, SUBSCRIBE, PUBLISH, NAMESPACE, FETCH,
-and teardown requests. A server-mode session supplies protocol mechanics for one
-connection; cross-session relay routing remains application policy.
+The server's `Session::Callbacks` implementation answers incoming SETUP,
+SUBSCRIBE, PUBLISH, NAMESPACE, FETCH, and teardown requests. A server-mode
+session supplies protocol mechanics for one connection; cross-session relay
+routing remains application policy.
 
 For relay use:
 
 - accept a subscriber's `SubscribeReceived()` request;
 - create a `PublishTrackHandler` for that subscriber;
-- call `BindPublisherTrack(source_id, request_id, handler)`;
+- call `BindPublisherTrack(request, handler)`, passing the callback's `RequestInfo`;
 - receive publisher objects through a `SubscribeTrackHandler`;
 - publish or forward those objects to the bound subscriber handlers.
 
@@ -437,7 +438,7 @@ Errors are reported through:
 - `PublishObjectStatus`;
 - request `Reply` error types;
 - `TransportError` and `TransportException`;
-- namespace handler `GetError()`.
+- track-status handler `GetError()`.
 
 Prefer status callbacks for transitions and getters for snapshots.
 

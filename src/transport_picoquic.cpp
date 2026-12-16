@@ -17,6 +17,7 @@
 #include <democlient.h>
 #include <h3zero_uri.h>
 #include <pico_webtransport.h>
+#include <picoqmux.h>
 #include <picoquic.h>
 #include <picoquic_bbr.h>
 #include <picoquic_c4.h>
@@ -74,6 +75,7 @@
 using namespace quicr;
 
 constexpr const char* kMoqtAlpn = "moqt-18";
+constexpr const char* kMoqtQmuxAlpn = "moqt-18qx";
 
 class TickServiceAdaptor : public timeq::tick_service
 {
@@ -192,8 +194,6 @@ try {
                 QUICR_LOGGER_INFO(transport->logger, "conn_id: {} stream_id: {} context is null", conn_id, stream_id);
                 break;
             }
-
-            stream->metrics.tx_stream_cb++;
 
             transport->SendStreamBytes(connection, stream, bytes, length);
             break;
@@ -382,7 +382,7 @@ try {
             } else {
                 // Client - for raw QUIC connections only, WebTransport connections use DefaultWebTransportCallback
                 auto connection = transport->GetConnection(conn_id);
-                if (connection && connection->GetProtocol() == Connection::Protocol::kNativeQuic) {
+                if (connection && connection->GetProtocol() != Connection::Protocol::kWebTransport) {
                     transport->SetStatus(TransportStatus::kReady);
                     transport->OnConnectionStatus(connection, TransportStatus::kReady);
                 }
@@ -402,7 +402,8 @@ try {
     return 0;
 } catch (const std::exception& e) {
     if (auto* transport = static_cast<PicoQuicTransport*>(callback_ctx)) {
-        QUICR_LOGGER_ERROR(transport->logger, "Unhandled exception in PqEventCb, failing connection: {}", e.what());
+        QUICR_LOGGER_ERROR(
+          transport->logger, "Unhandled exception in PqEventCb, failing connection: {}", std::string_view(e.what()));
     }
     return PICOQUIC_ERROR_UNEXPECTED_ERROR;
 } catch (...) {
@@ -444,9 +445,12 @@ try {
                 tx_reason = shard->quic_network_thread_ctx->tx_method_reason;
             }
             if (tx_reason != nullptr && tx_reason[0] != '\0') {
-                QUICR_LOGGER_INFO(transport->logger, "packet_loop_ready, TX method: {} ({})", tx_method, tx_reason);
+                QUICR_LOGGER_INFO(transport->logger,
+                                  "packet_loop_ready, TX method: {} ({})",
+                                  std::string_view(tx_method),
+                                  std::string_view(tx_reason));
             } else {
-                QUICR_LOGGER_INFO(transport->logger, "packet_loop_ready, TX method: {}", tx_method);
+                QUICR_LOGGER_INFO(transport->logger, "packet_loop_ready, TX method: {}", std::string_view(tx_method));
             }
 
             if (transport->is_server_mode)
@@ -545,8 +549,9 @@ try {
     return ret;
 } catch (const std::exception& e) {
     if (auto* shard = static_cast<PicoQuicTransport::Shard*>(callback_ctx); shard && shard->transport) {
-        QUICR_LOGGER_ERROR(
-          shard->transport->logger, "Unhandled exception in PqLoopCb, stopping packet loop: {}", e.what());
+        QUICR_LOGGER_ERROR(shard->transport->logger,
+                           "Unhandled exception in PqLoopCb, stopping packet loop: {}",
+                           std::string_view(e.what()));
     }
     return PICOQUIC_ERROR_UNEXPECTED_ERROR;
 } catch (...) {
@@ -557,7 +562,7 @@ try {
 }
 
 // Helper function to convert WebTransport event enum to string
-static const char*
+static std::string_view
 WtEventToString(picohttp_call_back_event_t wt_event)
 {
     switch (wt_event) {
@@ -743,6 +748,9 @@ try {
             if (stream == nullptr) {
                 const bool is_bidir = (stream_id & 0x2) == 0;
                 stream = connection->GetOrAddStream(stream_id, is_bidir ? transport->MakeStreamTxQueue() : nullptr);
+                if (is_bidir) {
+                    picoquic_set_stream_priority(cnx, stream_id, 0);
+                }
             }
             connection->wt_stream_to_stream[stream_id] = stream;
 
@@ -806,8 +814,6 @@ try {
             if (picoquic_get_cwin(cnx) < kPqCcLowCwin) {
                 connection->metrics.cwin_congested++;
             }
-
-            stream->metrics.tx_stream_cb++;
 
             QUICR_LOGGER_TRACE(transport->logger,
                                "DefaultWT: {} Invoking to send stream bytes on stream {}",
@@ -937,7 +943,8 @@ try {
     return 0;
 } catch (const std::exception& e) {
     if (auto* transport = static_cast<PicoQuicTransport*>(path_app_ctx)) {
-        QUICR_LOGGER_ERROR(transport->logger, "Unhandled exception in DefaultWebTransportCallback: {}", e.what());
+        QUICR_LOGGER_ERROR(
+          transport->logger, "Unhandled exception in DefaultWebTransportCallback: {}", std::string_view(e.what()));
     }
     return -1;
 } catch (...) {
@@ -1007,11 +1014,25 @@ PicoQuicTransport::Status() const
 }
 
 picoquic_quic_t*
-PicoQuicTransport::CreateQuicInstance(uint64_t current_time)
+PicoQuicTransport::CreateQuicInstance(uint64_t current_time, bool qmux)
 {
     picoquic_quic_t* quic_ctx = nullptr;
 
-    if (is_server_mode) {
+    if (qmux) {
+        quic_ctx = picoqmux_create(static_cast<uint32_t>(tconfig_.max_connections),
+                                   config_.server_cert_file,
+                                   config_.server_key_file,
+                                   config_.root_trust_file,
+                                   kMoqtQmuxAlpn,
+                                   PqEventCb,
+                                   this,
+                                   nullptr,
+                                   current_time,
+                                   nullptr,
+                                   nullptr,
+                                   nullptr,
+                                   0);
+    } else if (is_server_mode) {
         quic_ctx = picoquic_create_and_configure(&config_, NULL, &wt_config_->server_params, current_time, NULL);
 
         if (quic_ctx == NULL) {
@@ -1035,26 +1056,41 @@ PicoQuicTransport::CreateQuicInstance(uint64_t current_time)
         throw PicoQuicException("Unable to create picoquic context");
     }
 
-    picoquic_congestion_algorithm_t* selected_algorithm;
-    switch (tconfig_.congestion_control) {
-        case CongestionControl::kBbr:
-            selected_algorithm = picoquic_bbr_algorithm;
-            break;
-        case CongestionControl::kC4:
-            selected_algorithm = c4_algorithm;
-            break;
-        case CongestionControl::kCubic:
-            selected_algorithm = picoquic_cubic_algorithm;
-            break;
-        case CongestionControl::kNewReno:
-            selected_algorithm = picoquic_newreno_algorithm;
-            break;
-        default:
+    if (!is_server_mode && !tconfig_.tls_root_trust_filename.empty()) {
+        if (!quic_ctx->is_cert_store_not_empty) {
             picoquic_free(quic_ctx);
-            throw InvalidConfigException("Invalid congestion control algorithm");
+            throw InvalidConfigException("No trusted certificates loaded from TLS root trust file '" +
+                                         tconfig_.tls_root_trust_filename + "': missing, malformed, or unsupported");
+        }
+        picoquic_set_client_cert_verification_policy(quic_ctx, 1);
+    } else if (!is_server_mode && qmux) {
+        picoquic_set_null_verifier(quic_ctx);
     }
-    picoquic_set_default_congestion_algorithm(quic_ctx, selected_algorithm);
-    QUICR_LOGGER_INFO(logger, "Using {} congestion control", quic_ctx->default_congestion_alg->congestion_algorithm_id);
+
+    if (!qmux) {
+        picoquic_congestion_algorithm_t* selected_algorithm;
+        switch (tconfig_.congestion_control) {
+            case CongestionControl::kBbr:
+                selected_algorithm = picoquic_bbr_algorithm;
+                break;
+            case CongestionControl::kC4:
+                selected_algorithm = c4_algorithm;
+                break;
+            case CongestionControl::kCubic:
+                selected_algorithm = picoquic_cubic_algorithm;
+                break;
+            case CongestionControl::kNewReno:
+                selected_algorithm = picoquic_newreno_algorithm;
+                break;
+            default:
+                picoquic_free(quic_ctx);
+                throw InvalidConfigException("Invalid congestion control algorithm");
+        }
+        picoquic_set_default_congestion_algorithm(quic_ctx, selected_algorithm);
+        QUICR_LOGGER_INFO(logger,
+                          "Using {} congestion control",
+                          std::string_view(quic_ctx->default_congestion_alg->congestion_algorithm_id));
+    }
 
     if (config_.enable_sslkeylog) {
         if (std::getenv("SSLKEYLOGFILE") == nullptr) {
@@ -1067,13 +1103,13 @@ PicoQuicTransport::CreateQuicInstance(uint64_t current_time)
     picoquic_set_default_tp(quic_ctx, &local_tp_options_);
 
     // Must run after set_default_tp; WebTransport requires reset_stream_at in transport parameters.
-    if (is_server_mode || serverInfo_.web_transport_options.has_value()) {
+    if (!qmux && (is_server_mode || serverInfo_.web_transport_options.has_value())) {
         picowt_set_default_transport_parameters(quic_ctx);
     }
 
     picoquic_set_default_idle_timeout(quic_ctx, tconfig_.idle_timeout_ms);
     picoquic_set_default_priority(quic_ctx, 2);
-    picoquic_set_default_datagram_priority(quic_ctx, 1);
+    picoquic_set_default_datagram_priority(quic_ctx, ToPicoquicDataPriority(128));
 
     if (!tconfig_.quic_qlog_path.empty()) {
         QUICR_LOGGER_INFO(logger, "Enabling qlog using '{0}' path", tconfig_.quic_qlog_path);
@@ -1151,8 +1187,8 @@ PicoQuicTransport::Start()
         local_tp_options_.initial_max_stream_data_bidi_local = tconfig_.initial_max_stream_data;
         local_tp_options_.initial_max_stream_data_bidi_remote = tconfig_.initial_max_stream_data;
     }
-    local_tp_options_.initial_max_stream_id_bidir = tconfig_.initial_max_stream_id;
-    local_tp_options_.initial_max_stream_id_unidir = tconfig_.initial_max_stream_id;
+    local_tp_options_.initial_max_streams_bidi = tconfig_.initial_max_stream_id;
+    local_tp_options_.initial_max_streams_uni = tconfig_.initial_max_stream_id;
 
     QUICR_LOGGER_INFO(logger, "Setting idle timeout to {}ms", tconfig_.idle_timeout_ms);
 
@@ -1165,8 +1201,13 @@ PicoQuicTransport::Start()
         shard->transport = this;
         shard->index = i;
         shard->quic_ctx = CreateQuicInstance(current_time);
-        shard->picoquic_runner_queue.SetLimit(tconfig_.callback_queue_size);
         shards_.push_back(std::move(shard));
+        // TODO: Shard should manage lifetime better and then this can go.
+        auto& active_shard = *shards_.back();
+        if (tconfig_.qmux_port != 0 || (!is_server_mode && serverInfo_.qmux)) {
+            active_shard.qmux_ctx = CreateQuicInstance(current_time, true);
+        }
+        active_shard.picoquic_runner_queue.SetLimit(tconfig_.callback_queue_size);
     }
 
     std::ostringstream log_msg;
@@ -1179,7 +1220,7 @@ PicoQuicTransport::Start()
     } else {
         QUICR_LOGGER_INFO(logger, "Connecting to server {}:{}", serverInfo_.host_or_ip, serverInfo_.port);
 
-        if (ClientLoop()) {
+        if (serverInfo_.qmux || ClientLoop()) {
             return StartClient();
         }
     }
@@ -1202,6 +1243,8 @@ quicr::PicoQuicTransport::Connect(const TransportRemote& server)
         }
     }
 
+    auto& shard = *shards_.front();
+
     // Use shared state to avoid lifetime issues if timeout occurs before lambda executes
     struct SharedState
     {
@@ -1214,7 +1257,7 @@ quicr::PicoQuicTransport::Connect(const TransportRemote& server)
     auto state = std::make_shared<SharedState>();
     std::unique_lock lock(state->mtx);
 
-    RunPqFunction(0, [this, state, server]() {
+    auto create_connection = [this, state, server, &shard]() {
         auto notify_caller = [this, state](uint64_t id) {
             std::lock_guard _(state->mtx);
             if (state->cancelled) {
@@ -1233,7 +1276,6 @@ quicr::PicoQuicTransport::Connect(const TransportRemote& server)
         };
 
         sockaddr_storage server_address;
-        char const* sni = "cisco.webex.com";
         int ret;
         int is_name = 0;
         ret = picoquic_get_server_address(server.host_or_ip.c_str(), server.port, &server_address, &is_name);
@@ -1243,14 +1285,29 @@ quicr::PicoQuicTransport::Connect(const TransportRemote& server)
             return 0;
         }
 
-        if (is_name) {
-            sni = server.host_or_ip.c_str();
-        }
+        char const* sni = server.host_or_ip.c_str();
 
         const bool use_webtransport = server.web_transport_options.has_value();
         picoquic_cnx_t* cnx = NULL;
-        if (!use_webtransport) {
-            cnx = picoquic_create_cnx(shards_[0]->quic_ctx,
+        if (server.qmux) {
+            cnx = picoqmux_create_qmux_cnx(shard.qmux_ctx,
+                                           picoquic_current_time(),
+                                           1,
+                                           0,
+                                           sni,
+                                           kMoqtQmuxAlpn,
+                                           reinterpret_cast<struct sockaddr*>(&server_address));
+            if (cnx == nullptr) {
+                QUICR_LOGGER_ERROR(logger, "Could not create QMUX connection client context");
+                notify_caller(1);
+                return PICOQUIC_ERROR_DISCONNECTED;
+            }
+            picoquic_enable_keep_alive(cnx, tconfig_.idle_timeout_ms * 500);
+            state->connection = CreateConnection(cnx, Connection::Protocol::kQmux);
+            QUICR_LOGGER_INFO(
+              logger, "Client connection using QMUX/TLS/TCP (ALPN: {})", std::string_view(kMoqtQmuxAlpn));
+        } else if (!use_webtransport) {
+            cnx = picoquic_create_cnx(shard.quic_ctx,
                                       picoquic_null_connection_id,
                                       picoquic_null_connection_id,
                                       reinterpret_cast<struct sockaddr*>(&server_address),
@@ -1284,13 +1341,8 @@ quicr::PicoQuicTransport::Connect(const TransportRemote& server)
             h3zero_stream_ctx_t* control_stream_ctx = nullptr;
             uint64_t current_time = picoquic_current_time();
 
-            ret = picowt_prepare_client_cnx(shards_[0]->quic_ctx,
-                                            (struct sockaddr*)&server_address,
-                                            &cnx,
-                                            &h3_ctx,
-                                            &control_stream_ctx,
-                                            current_time,
-                                            sni);
+            ret = picowt_prepare_client_cnx(
+              shard.quic_ctx, (struct sockaddr*)&server_address, &cnx, &h3_ctx, &control_stream_ctx, current_time, sni);
             if (ret != 0) {
                 QUICR_LOGGER_ERROR(logger, "picowt_prepare_client_cnx failed with ret: {}", ret);
                 notify_caller(1);
@@ -1313,7 +1365,7 @@ quicr::PicoQuicTransport::Connect(const TransportRemote& server)
             const auto& webtransport_path = server.web_transport_options->path;
 
             const auto fail_webtransport = [&](const char* message, int error) {
-                QUICR_LOGGER_ERROR(logger, "{} ret: {}", message, error);
+                QUICR_LOGGER_ERROR(logger, "{} ret: {}", std::string_view(message), error);
                 CloseInternal(state->connection, AppReasonForClose::kInternalError);
                 state->connection.reset();
                 notify_caller(1);
@@ -1335,7 +1387,7 @@ quicr::PicoQuicTransport::Connect(const TransportRemote& server)
                                  webtransport_path.c_str(),
                                  DefaultWebTransportCallback,
                                  this,
-                                 quicr::format("\"{}\"", kMoqtAlpn).c_str());
+                                 quicr::format("\"{}\"", std::string_view(kMoqtAlpn)).c_str());
             if (ret != 0) {
                 return fail_webtransport("Failed to initiate WebTransport connect", ret);
             }
@@ -1374,7 +1426,22 @@ quicr::PicoQuicTransport::Connect(const TransportRemote& server)
         notify_caller(reinterpret_cast<uint64_t>(cnx));
 
         return 0;
-    });
+    };
+
+    if (server.qmux) {
+        if (shard.quic_network_thread_ctx != nullptr) {
+            QUICR_LOGGER_ERROR(logger, "QMUX cannot open a connection on a running network thread");
+            return nullptr;
+        }
+        lock.unlock();
+        if (create_connection() != 0 || !ClientLoop()) {
+            SetStatus(TransportStatus::kDisconnected);
+            return nullptr;
+        }
+        lock.lock();
+    } else {
+        RunPqFunction(0, std::move(create_connection));
+    }
 
     QUICR_LOGGER_DEBUG(logger, "Waiting for client connection context");
 
@@ -1422,7 +1489,7 @@ PicoQuicTransport::EnqueueDatagram(const std::shared_ptr<Connection>& connection
     // when it actually changes rather than on every send.
     if (pq_conn->dgram_priority != priority) {
         pq_conn->dgram_priority = priority;
-        picoquic_set_datagram_priority(pq_conn->pq_cnx, static_cast<uint8_t>(priority << 1));
+        picoquic_set_datagram_priority(pq_conn->pq_cnx, ToPicoquicDataPriority(priority));
     }
 
     ConnData cd{
@@ -1483,7 +1550,6 @@ PicoQuicTransport::Enqueue(const std::shared_ptr<Connection>& connection,
             return false;
         }
 
-        pq_stream->metrics.enqueued_objs++;
         pq_stream->priority = priority; // Match object priority for next stream create
 
         StreamAction stream_action{ StreamAction::kNoAction };
@@ -1497,7 +1563,10 @@ PicoQuicTransport::Enqueue(const std::shared_ptr<Connection>& connection,
         }
 
         if (flags.clear_tx_queue) {
-            pq_stream->metrics.tx_queue_discards += pq_stream->tx_data->size();
+            if (pq_stream->tx_metrics) {
+                std::lock_guard metrics_lock(pq_stream->tx_metrics->mutex);
+                pq_stream->tx_metrics->tx_queue_discards += pq_stream->tx_data->size();
+            }
             pq_stream->tx_data->clear();
         }
 
@@ -1590,6 +1659,10 @@ PicoQuicTransport::CloseInternal(const std::shared_ptr<Connection>& connection, 
     for (const auto& stream : streams) {
         if (stream->tx_data) {
             std::lock_guard __(stream->tx_mutex);
+            if (stream->tx_metrics) {
+                std::lock_guard metrics_lock(stream->tx_metrics->mutex);
+                stream->tx_metrics->tx_queue_discards += stream->tx_data->size();
+            }
             stream->tx_data->clear();
             stream->tx_object = nullptr;
         }
@@ -1699,13 +1772,20 @@ PicoQuicTransport::CreateConnection(picoquic_cnx_t* pq_cnx, Connection::Protocol
         if (negotiated_alpn) {
             if (strcmp(negotiated_alpn, webtransport_alpn) == 0) {
                 protocol = Connection::Protocol::kWebTransport;
-                QUICR_LOGGER_INFO(logger, "Server connection using WebTransport (ALPN: {})", negotiated_alpn);
+                QUICR_LOGGER_INFO(
+                  logger, "Server connection using WebTransport (ALPN: {})", std::string_view(negotiated_alpn));
+            } else if (strcmp(negotiated_alpn, kMoqtQmuxAlpn) == 0) {
+                protocol = Connection::Protocol::kQmux;
+                QUICR_LOGGER_INFO(
+                  logger, "Server connection using QMUX/TLS/TCP (ALPN: {})", std::string_view(negotiated_alpn));
             } else if (strcmp(negotiated_alpn, kMoqtAlpn) == 0) {
                 protocol = Connection::Protocol::kNativeQuic;
-                QUICR_LOGGER_INFO(logger, "Server connection using raw QUIC (ALPN: {})", negotiated_alpn);
+                QUICR_LOGGER_INFO(
+                  logger, "Server connection using raw QUIC (ALPN: {})", std::string_view(negotiated_alpn));
             } else {
                 protocol = Connection::Protocol::kNativeQuic; // Default fallback
-                QUICR_LOGGER_WARN(logger, "Unknown ALPN: {}, defaulting to raw QUIC", negotiated_alpn);
+                QUICR_LOGGER_WARN(
+                  logger, "Unknown ALPN: {}, defaulting to raw QUIC", std::string_view(negotiated_alpn));
             }
         } else {
             protocol = Connection::Protocol::kNativeQuic; // Default fallback
@@ -1719,7 +1799,7 @@ PicoQuicTransport::CreateConnection(picoquic_cnx_t* pq_cnx, Connection::Protocol
 
     const auto* cnx_quic_ctx = picoquic_get_quic_ctx(pq_cnx);
     for (const auto& shard : shards_) {
-        if (shard->quic_ctx == cnx_quic_ctx) {
+        if (shard->quic_ctx == cnx_quic_ctx || shard->qmux_ctx == cnx_quic_ctx) {
             std::static_pointer_cast<PicoQuicConnection>(connection)->shard_idx = shard->index;
             break;
         }
@@ -1776,6 +1856,15 @@ PicoQuicTransport::PicoQuicTransport(const TransportRemote& server,
   , tconfig_(tcfg)
   , clock_(std::move(clock))
 {
+    if (tcfg.qmux_port != 0 && (!is_server_mode || tcfg.quic_shards != 1)) {
+        throw InvalidConfigException("QMUX listening requires server mode with one shard");
+    }
+    if (server.qmux && server.web_transport_options.has_value()) {
+        throw InvalidConfigException("QMUX and WebTransport are mutually exclusive");
+    }
+    if (server.qmux && !is_server_mode && server.port == 0) {
+        throw InvalidConfigException("QMUX requires an explicit TCP port");
+    }
     debug = tcfg.debug;
 
     picoquic_config_init(&config_);
@@ -1793,6 +1882,16 @@ PicoQuicTransport::PicoQuicTransport(const TransportRemote& server,
     }
     if (tcfg.ssl_keylog == true) {
         (void)picoquic_config_set_option(&config_, picoquic_option_SSLKEYLOG, "1");
+    }
+    if (is_server_mode && !tcfg.tls_root_trust_filename.empty()) {
+        picoquic_config_clear(&config_);
+        throw InvalidConfigException("TLS root trust file is not supported in server mode");
+    } else if (!tcfg.tls_root_trust_filename.empty()) {
+        if (picoquic_config_set_option(
+              &config_, picoquic_option_ROOT_TRUST_FILE, tcfg.tls_root_trust_filename.c_str()) != 0) {
+            picoquic_config_clear(&config_);
+            throw InvalidConfigException("Unable to configure TLS root trust file");
+        }
     }
 }
 
@@ -1837,8 +1936,9 @@ PicoQuicTransport::PqRunner(Shard& shard)
                 return ret;
             }
         } catch (const std::exception& e) {
-            QUICR_LOGGER_ERROR(
-              logger, "Caught exception running callback via notify thread (error={}), ignoring", e.what());
+            QUICR_LOGGER_ERROR(logger,
+                               "Caught exception running callback via notify thread (error={}), ignoring",
+                               std::string_view(e.what()));
             // TODO(tievens): Add metrics to track if this happens
         }
     }
@@ -1959,12 +2059,16 @@ PicoQuicTransport::SendStreamBytes(const std::shared_ptr<PicoQuicConnection>& co
         QUICR_LOGGER_TRACE(logger, "SendStreamBytes conn_id: {} stream_tx_object is nullptr", conn_id);
 
         auto [conn_data_opt, expired] = stream_ctx.tx_data->pop_front();
-        stream_ctx.metrics.tx_queue_expired += expired;
 
         if (expired > 0) {
             // If we expired objects, we need to reset the stream.
             stream_ctx.tx_closed.store(true, std::memory_order_release);
-            stream_ctx.metrics.tx_queue_discards += stream_ctx.tx_data->size() + conn_data_opt.has_value();
+            if (stream_ctx.tx_metrics) {
+                // Only the objects found expired missed their TTL; the reset drops the rest with them.
+                std::lock_guard metrics_lock(stream_ctx.tx_metrics->mutex);
+                stream_ctx.tx_metrics->tx_queue_expired += expired;
+                stream_ctx.tx_metrics->tx_queue_discards += stream_ctx.tx_data->size() + conn_data_opt.has_value();
+            }
             stream_ctx.tx_data->clear();
             should_reset = true;
             return;
@@ -1992,9 +2096,11 @@ PicoQuicTransport::SendStreamBytes(const std::shared_ptr<PicoQuicConnection>& co
         if (conn_data.data && conn_data.data->size() > 0) {
 
             stream_ctx.tx_object_offset = 0;
-            stream_ctx.metrics.tx_stream_objects++;
-            stream_ctx.metrics.tx_object_duration_us.AddValue(static_cast<uint64_t>(clock_->Get().count()) -
-                                                              conn_data.tick_microseconds);
+            if (stream_ctx.tx_metrics) {
+                std::lock_guard metrics_lock(stream_ctx.tx_metrics->mutex);
+                stream_ctx.tx_metrics->tx_object_duration_us.AddValue(static_cast<uint64_t>(clock_->Get().count()) -
+                                                                      conn_data.tick_microseconds);
+            }
 
             if (conn_data.stream_action != StreamAction::kNoAction) {
                 QUICR_LOGGER_TRACE(logger,
@@ -2025,8 +2131,6 @@ PicoQuicTransport::SendStreamBytes(const std::shared_ptr<PicoQuicConnection>& co
     } else {
         stream_ctx.tx_object_offset = 0;
     }
-
-    stream_ctx.metrics.tx_stream_bytes += data_len;
 
     if (!is_still_active && !stream_ctx.tx_data->empty())
         is_still_active = 1;
@@ -2129,7 +2233,7 @@ try {
 
     NotifyDgramRecv(connection);
 } catch (const std::exception& e) {
-    QUICR_LOGGER_ERROR(logger, "Caught exception in OnRecvDatagram. (error={})", e.what());
+    QUICR_LOGGER_ERROR(logger, "Caught exception in OnRecvDatagram. (error={})", std::string_view(e.what()));
     // TODO(tievens): Add metrics to track if this happens
 }
 
@@ -2236,6 +2340,9 @@ try {
         // QUIC stream IDs have bit 1 set to 0 for bidirectional streams.
         const bool is_bidir = (stream_id & 2) == 0;
         stream = connection->GetOrAddStream(stream_id, is_bidir ? MakeStreamTxQueue() : nullptr);
+        if (is_bidir) {
+            picoquic_set_stream_priority(connection->pq_cnx, stream_id, 0);
+        }
 
         // Picowt owns the app stream context slot in WebTransport mode; that path looks the stream up
         // through the connection's WebTransport mapping instead.
@@ -2251,13 +2358,10 @@ try {
         stream->rx_data.Push(bytes);
     }
 
-    stream->metrics.rx_stream_cb++;
-    stream->metrics.rx_stream_bytes += bytes.size();
-
     // The captured handle keeps the buffer just appended to alive until the delegate has read it.
     NotifyStreamRecv(connection, std::move(stream));
 } catch (const std::exception& e) {
-    QUICR_LOGGER_ERROR(logger, "Caught exception in OnRecvStreamBytes. (error={})", e.what());
+    QUICR_LOGGER_ERROR(logger, "Caught exception in OnRecvStreamBytes. (error={})", std::string_view(e.what()));
     // TODO(tievens): Add metrics to track if this happens
 }
 
@@ -2330,10 +2434,8 @@ void
 PicoQuicTransport::EmitMetrics(std::size_t shard_idx)
 {
     /*
-     * Taking a sample resets the counters behind it, so it has to exclude everything that writes
-     * them. Being on the picoquic thread covers the picoquic callbacks, and `state_mutex_` covers
-     * `EnqueueStream`, which is the one writer on an application thread. Only the reporting is
-     * handed off, and it carries the values with it.
+     * The connection's metrics are written only on its picoquic thread, which this is, so they are
+     * copied and their period reset here. The copy travels to the delegate's thread with the report.
      */
     std::lock_guard _(state_mutex_);
     for (const auto& [conn_id, connection] : connections_) {
@@ -2344,9 +2446,10 @@ PicoQuicTransport::EmitMetrics(std::size_t shard_idx)
         const bool queue_space = cbNotifyQueue_.Size() < (tconfig_.callback_queue_size * 3) / 4;
         if (queue_space) {
             const auto sample_time = std::chrono::system_clock::now();
-            cbNotifyQueue_.Push([c = connection, sample_time, sample = connection->TakeMetricsSample()]() {
-                c->ReportMetricsSample(sample_time, sample);
-            });
+            const auto sample = connection->metrics;
+            connection->metrics.ResetPeriod();
+            connection->dgram_metrics.ResetPeriod();
+            cbNotifyQueue_.Push([c = connection, sample_time, sample]() { c->OnMetricsSampled(sample_time, sample); });
         }
     }
 }
@@ -2414,29 +2517,31 @@ PicoQuicTransport::CheckConnsForCongestion(std::size_t shard_idx)
         int congested_count{ 0 };
         uint16_t cwin_congested_count = connection->metrics.cwin_congested - connection->metrics.prev_cwin_congested;
 
-        picoquic_path_quality_t path_quality;
-        picoquic_get_path_quality(connection->pq_cnx, connection->pq_cnx->path[0]->unique_path_id, &path_quality);
+        if (!connection->pq_cnx->is_qmux) {
+            picoquic_path_quality_t path_quality;
+            picoquic_get_path_quality(connection->pq_cnx, connection->pq_cnx->path[0]->unique_path_id, &path_quality);
 
-        /*
-         * Update metrics
-         */
-        connection->metrics.tx_lost_pkts = path_quality.lost;
-        connection->metrics.tx_cwin_bytes.AddValue(path_quality.cwin);
-        connection->metrics.tx_in_transit_bytes.AddValue(path_quality.bytes_in_transit);
-        connection->metrics.tx_spurious_losses = path_quality.spurious_losses;
-        connection->metrics.tx_timer_losses = path_quality.timer_losses;
-        connection->metrics.rtt_us.AddValue(path_quality.rtt_sample);
-        connection->metrics.srtt_us.AddValue(path_quality.rtt);
-        connection->metrics.tx_rate_bps.AddValue(path_quality.pacing_rate * 8);
-        connection->metrics.rx_rate_bps.AddValue(path_quality.receive_rate_estimate * 8);
+            /*
+             * Update metrics
+             */
+            connection->metrics.tx_lost_pkts = path_quality.lost;
+            connection->metrics.tx_cwin_bytes.AddValue(path_quality.cwin);
+            connection->metrics.tx_in_transit_bytes.AddValue(path_quality.bytes_in_transit);
+            connection->metrics.tx_spurious_losses = path_quality.spurious_losses;
+            connection->metrics.tx_timer_losses = path_quality.timer_losses;
+            connection->metrics.rtt_us.AddValue(path_quality.rtt_sample);
+            connection->metrics.srtt_us.AddValue(path_quality.rtt);
+            connection->metrics.tx_rate_bps.AddValue(path_quality.pacing_rate * 8);
+            connection->metrics.rx_rate_bps.AddValue(path_quality.receive_rate_estimate * 8);
 
-        // Is CWIN congested?
-        if (cwin_congested_count > 5 || (path_quality.cwin < kPqCcLowCwin && path_quality.bytes_in_transit)) {
+            // Is CWIN congested?
+            if (cwin_congested_count > 5 || (path_quality.cwin < kPqCcLowCwin && path_quality.bytes_in_transit)) {
 
-            // congested_count++; /* TODO(tievens): DO NOT react to this right now, causing issue with low latency
-            // wired networks */
+                // congested_count++; /* TODO(tievens): DO NOT react to this right now, causing issue with low latency
+                // wired networks */
+            }
+            connection->metrics.prev_cwin_congested = connection->metrics.cwin_congested;
         }
-        connection->metrics.prev_cwin_congested = connection->metrics.cwin_congested;
 
         // One pass over the connection's streams, reaching each stream's context through the stream.
         for (const auto& stream_handle : connection->GetStreams()) {
@@ -2465,7 +2570,10 @@ PicoQuicTransport::CheckConnsForCongestion(std::size_t shard_idx)
             std::lock_guard __(stream.tx_mutex);
 
             auto tx_data_size = stream.tx_data->size();
-            stream.metrics.tx_queue_size.AddValue(tx_data_size);
+            if (stream.tx_metrics) {
+                std::lock_guard metrics_lock(stream.tx_metrics->mutex);
+                stream.tx_metrics->tx_queue_size.AddValue(tx_data_size);
+            }
 
             // TODO(tievens): size of TX is based on rate; adjust based on burst rates
             if (tx_data_size >= 50) {
@@ -2556,8 +2664,13 @@ PicoQuicTransport::Server()
           MakeThreadConfig(serverInfo_.port, tconfig_.socket_buffer_size, shards_.size(), tconfig_.use_af_xdp);
 
         QUICR_LOGGER_DEBUG(logger, "Starting picoquic network thread for shard {}", shard->index);
-        shard->quic_network_thread_ctx = picoquic_start_network_thread(
-          shard->quic_ctx, &shard->quic_network_thread_params, PqLoopCb, shard.get(), &shard->quic_loop_return_value);
+        shard->quic_network_thread_params.qmux_port = tconfig_.qmux_port;
+        shard->quic_network_thread_ctx = picoquic_start_network_thread_qmux(shard->quic_ctx,
+                                                                            shard->qmux_ctx,
+                                                                            &shard->quic_network_thread_params,
+                                                                            PqLoopCb,
+                                                                            shard.get(),
+                                                                            &shard->quic_loop_return_value);
 
         if (shard->quic_ctx == NULL || shard->quic_network_thread_ctx == NULL) {
             QUICR_LOGGER_ERROR(logger, "Failed to start picoquic network thread for shard {}", shard->index);
@@ -2600,8 +2713,12 @@ PicoQuicTransport::ClientLoop()
     socket_buffer_size = tconfig_.socket_buffer_size;
 #endif
     shard.quic_network_thread_params = MakeThreadConfig(0, socket_buffer_size, 1, tconfig_.use_af_xdp);
-    shard.quic_network_thread_ctx = picoquic_start_network_thread(
-      shard.quic_ctx, &shard.quic_network_thread_params, PqLoopCb, &shard, &shard.quic_loop_return_value);
+    shard.quic_network_thread_ctx = picoquic_start_network_thread_qmux(shard.quic_ctx,
+                                                                       shard.qmux_ctx,
+                                                                       &shard.quic_network_thread_params,
+                                                                       PqLoopCb,
+                                                                       &shard,
+                                                                       &shard.quic_loop_return_value);
 
     if (shard.quic_ctx == nullptr || shard.quic_network_thread_ctx == nullptr) {
         QUICR_LOGGER_ERROR(logger, "Failed to create picoquic network thread");
@@ -2670,6 +2787,10 @@ PicoQuicTransport::Shutdown()
     }
 
     for (auto& shard : shards_) {
+        if (shard->qmux_ctx != nullptr) {
+            picoquic_free(shard->qmux_ctx);
+            shard->qmux_ctx = nullptr;
+        }
         if (shard->quic_ctx != nullptr) {
             picoquic_free(shard->quic_ctx);
             shard->quic_ctx = nullptr;
@@ -2705,11 +2826,17 @@ PicoQuicTransport::CheckCallbackDelta(const std::shared_ptr<PicoQuicStream>& str
     const auto delta_ms = current_tick - stream->last_tx_tick;
     stream->last_tx_tick = current_tick;
 
-    stream->metrics.tx_callback_ms.AddValue(delta_ms);
+    if (stream->tx_metrics) {
+        std::lock_guard metrics_lock(stream->tx_metrics->mutex);
+        stream->tx_metrics->tx_callback_ms.AddValue(delta_ms);
+    }
 
     std::lock_guard _(stream->tx_mutex);
     if (stream->priority > 0 && delta_ms > 50 && stream->tx_data->size() >= 20) {
-        stream->metrics.tx_delayed_callback++;
+        if (stream->tx_metrics) {
+            std::lock_guard metrics_lock(stream->tx_metrics->mutex);
+            stream->tx_metrics->tx_delayed_callback++;
+        }
         stream->tx_delayed_since_cc_check++;
     }
 }
@@ -2725,8 +2852,9 @@ PicoQuicTransport::CbNotifier()
             try {
                 (*cb)();
             } catch (const std::exception& e) {
-                QUICR_LOGGER_ERROR(
-                  logger, "Caught exception running callback via notify thread (error={}), ignoring", e.what());
+                QUICR_LOGGER_ERROR(logger,
+                                   "Caught exception running callback via notify thread (error={}), ignoring",
+                                   std::string_view(e.what()));
                 // TODO(tievens): Add metrics to track if this happens
             }
         } else {
@@ -2738,9 +2866,12 @@ PicoQuicTransport::CbNotifier()
 }
 
 std::shared_ptr<Stream>
-PicoQuicTransport::CreateDataStream(const std::shared_ptr<Connection>& connection, uint8_t priority)
+PicoQuicTransport::CreateDataStream(const std::shared_ptr<Connection>& connection,
+                                    uint8_t priority,
+                                    std::shared_ptr<QuicStreamTxMetrics> tx_metrics)
 {
-    const auto stream = CreateStreamOnPqThread(connection, false /* unidirectional */, priority);
+    const auto stream = CreateStreamOnPqThread(
+      connection, false /* unidirectional */, ToPicoquicDataPriority(priority), std::move(tx_metrics));
 
     QUICR_LOGGER_DEBUG(
       logger, "Created data stream_id: {}, pri: {}", stream->GetStreamId(), static_cast<int>(priority));
@@ -2751,7 +2882,7 @@ PicoQuicTransport::CreateDataStream(const std::shared_ptr<Connection>& connectio
 std::shared_ptr<Stream>
 PicoQuicTransport::CreateControlStream(const std::shared_ptr<Connection>& connection)
 {
-    const auto stream = CreateStreamOnPqThread(connection, false /* unidirectional */, 0);
+    const auto stream = CreateStreamOnPqThread(connection, false /* unidirectional */, 0, nullptr);
 
     QUICR_LOGGER_DEBUG(logger, "Created control stream_id: {}", stream->GetStreamId());
 
@@ -2761,7 +2892,7 @@ PicoQuicTransport::CreateControlStream(const std::shared_ptr<Connection>& connec
 std::shared_ptr<Stream>
 PicoQuicTransport::CreateRequestStream(const std::shared_ptr<Connection>& connection)
 {
-    const auto stream = CreateStreamOnPqThread(connection, true /* bidirectional */, 0);
+    const auto stream = CreateStreamOnPqThread(connection, true /* bidirectional */, 0, nullptr);
 
     QUICR_LOGGER_DEBUG(logger, "Created request stream_id: {}", stream->GetStreamId());
 
@@ -2769,7 +2900,10 @@ PicoQuicTransport::CreateRequestStream(const std::shared_ptr<Connection>& connec
 }
 
 std::shared_ptr<PicoQuicStream>
-PicoQuicTransport::CreateStreamOnPqThread(const std::shared_ptr<Connection>& connection, bool bidir, uint8_t priority)
+PicoQuicTransport::CreateStreamOnPqThread(const std::shared_ptr<Connection>& connection,
+                                          bool bidir,
+                                          uint8_t priority,
+                                          std::shared_ptr<QuicStreamTxMetrics> tx_metrics)
 {
     struct SharedState
     {
@@ -2787,7 +2921,7 @@ PicoQuicTransport::CreateStreamOnPqThread(const std::shared_ptr<Connection>& con
     RunPqFunction(pq_conn->shard_idx, [=, this]() {
         {
             std::lock_guard _(state->mtx);
-            state->stream = CreateStreamInternal(connection, bidir, priority);
+            state->stream = CreateStreamInternal(connection, bidir, priority, tx_metrics);
         }
         state->cv.notify_all();
 
@@ -2805,7 +2939,10 @@ PicoQuicTransport::CreateStreamOnPqThread(const std::shared_ptr<Connection>& con
 }
 
 std::shared_ptr<PicoQuicStream>
-PicoQuicTransport::CreateStreamInternal(const std::shared_ptr<Connection>& connection, bool bidir, uint8_t priority)
+PicoQuicTransport::CreateStreamInternal(const std::shared_ptr<Connection>& connection,
+                                        bool bidir,
+                                        uint8_t priority,
+                                        std::shared_ptr<QuicStreamTxMetrics> tx_metrics)
 {
     const auto pq_conn = std::static_pointer_cast<PicoQuicConnection>(connection);
 
@@ -2848,7 +2985,7 @@ PicoQuicTransport::CreateStreamInternal(const std::shared_ptr<Connection>& conne
           logger, "conn_id: {} create new stream with stream_id: {}", connection->GetID(), pq_conn->last_stream_id);
     }
 
-    const auto stream = pq_conn->AddStream(stream_id, MakeStreamTxQueue());
+    const auto stream = pq_conn->AddStream(stream_id, MakeStreamTxQueue(), std::move(tx_metrics));
     stream->wt_stream_ctx = wt_stream_ctx;
 
     if (pq_conn->GetProtocol() == Connection::Protocol::kWebTransport) {
@@ -2860,7 +2997,7 @@ PicoQuicTransport::CreateStreamInternal(const std::shared_ptr<Connection>& conne
         picoquic_set_app_stream_ctx(pq_conn->pq_cnx, stream_id, stream.get());
     }
 
-    picoquic_set_stream_priority(pq_conn->pq_cnx, stream_id, (priority << 1));
+    picoquic_set_stream_priority(pq_conn->pq_cnx, stream_id, priority);
 
     return stream;
 }
@@ -2954,6 +3091,13 @@ PicoQuicTransport::EraseStreamState(const std::shared_ptr<PicoQuicConnection>& c
      * alive for the teardown below even though it is no longer registered.
      */
     const auto stream = connection->RemoveStream(stream_id);
+
+    // Whatever is still queued will never be sent. A partly sent object was counted when it was dequeued.
+    if (stream != nullptr && stream->tx_metrics) {
+        std::lock_guard _(stream->tx_mutex);
+        std::lock_guard metrics_lock(stream->tx_metrics->mutex);
+        stream->tx_metrics->tx_queue_discards += stream->tx_data->size();
+    }
 
     if (connection->GetProtocol() == Connection::Protocol::kWebTransport) {
         if (stream != nullptr && stream->wt_stream_ctx != nullptr && connection->wt_h3_ctx != nullptr) {
@@ -3186,7 +3330,7 @@ PicoQuicTransport::SetupWebTransportConnection(picoquic_cnx_t* cnx)
                              wt_config_->path.c_str(),
                              DefaultWebTransportCallback,
                              this,
-                             quicr::format("\"{}\"", kMoqtAlpn).c_str());
+                             quicr::format("\"{}\"", std::string_view(kMoqtAlpn)).c_str());
         if (ret != 0) {
             QUICR_LOGGER_ERROR(logger, "Failed to initiate WebTransport connect");
             return ret;
@@ -3336,8 +3480,10 @@ PicoQuicTransport::SetWebTransportPathCallback(const std::string& path,
     // Clear existing path items to force recreation with new settings
     wt_config_->path_items.clear();
 
-    QUICR_LOGGER_INFO(
-      logger, "WebTransport path callback configured: path={}, callback={}", path, callback ? "custom" : "default");
+    QUICR_LOGGER_INFO(logger,
+                      "WebTransport path callback configured: path={}, callback={}",
+                      path,
+                      std::string_view(callback ? "custom" : "default"));
 }
 
 h3zero_stream_ctx_t*
@@ -3376,11 +3522,12 @@ PicoQuicTransport::CreateWebTransportStream(picoquic_cnx_t* cnx, bool is_bidir)
 
         QUICR_LOGGER_DEBUG(logger,
                            "Created WebTransport {} stream: {}",
-                           is_bidir ? "bidirectional" : "unidirectional",
+                           std::string_view(is_bidir ? "bidirectional" : "unidirectional"),
                            stream_ctx->stream_id);
     } else {
-        QUICR_LOGGER_ERROR(
-          logger, "Failed to create WebTransport {} stream", is_bidir ? "bidirectional" : "unidirectional");
+        QUICR_LOGGER_ERROR(logger,
+                           "Failed to create WebTransport {} stream",
+                           std::string_view(is_bidir ? "bidirectional" : "unidirectional"));
     }
 
     return stream_ctx;
@@ -3411,8 +3558,10 @@ PicoQuicTransport::SendWebTransportCloseSession(picoquic_cnx_t* cnx, uint32_t er
     int ret = picowt_send_close_session_message(cnx, connection->wt_control_stream_ctx, error_code, error_msg);
 
     if (ret == 0) {
-        QUICR_LOGGER_INFO(
-          logger, "WebTransport close session sent: code={}, msg={}", error_code, error_msg ? error_msg : "");
+        QUICR_LOGGER_INFO(logger,
+                          "WebTransport close session sent: code={}, msg={}",
+                          error_code,
+                          std::string_view(error_msg ? error_msg : ""));
     } else {
         QUICR_LOGGER_ERROR(logger, "Failed to send WebTransport close session: ret={}", ret);
     }

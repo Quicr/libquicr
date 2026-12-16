@@ -48,7 +48,9 @@ namespace {
         }
 
         int DrainWebTransportSession(const std::shared_ptr<quicr::Connection>&) override { return 0; }
-        std::shared_ptr<quicr::Stream> CreateDataStream(const std::shared_ptr<quicr::Connection>&, uint8_t) override
+        std::shared_ptr<quicr::Stream> CreateDataStream(const std::shared_ptr<quicr::Connection>&,
+                                                        uint8_t,
+                                                        std::shared_ptr<quicr::QuicStreamTxMetrics>) override
         {
             return nullptr;
         }

@@ -16,6 +16,9 @@
 
 namespace quicr {
 
+    class PublishTrackHandler;
+    struct Request;
+    class Session;
     class SubscribeTrackHandler;
 
     /**
@@ -38,6 +41,8 @@ namespace quicr {
      */
     class Stream : public std::enable_shared_from_this<Stream>
     {
+        friend class Session;
+
       public:
         /// Streams are referenced by raw pointer from transport internals, so they must never be
         /// copied or relocated.
@@ -117,6 +122,9 @@ namespace quicr {
          *      condition as `rx_is_new`.
          */
         std::weak_ptr<SubscribeTrackHandler> rx_handler;
+
+        /// Handler transmitting data on this stream, if any.
+        std::weak_ptr<PublishTrackHandler> tx_handler;
 
         /// Indicates if new stream, on read set to false
         bool rx_is_new{ true };
@@ -222,6 +230,9 @@ namespace quicr {
         std::uint64_t stream_id_{ 0 };
         std::uint64_t conn_id_{ 0 };
         std::weak_ptr<Connection> connection_;
+
+        /// Request using this as its control stream; weak because the request owns the stream.
+        std::weak_ptr<Request> request_;
 
         /// Read from application threads while the transport thread clears it, so it must be atomic.
         std::atomic_bool open_{ true };

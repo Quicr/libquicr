@@ -87,7 +87,7 @@ namespace quicr {
          *      transport startup fails, or no session appears before the configured idle timeout.
          */
         std::weak_ptr<Session> AddTransport(const ClientConfig& config,
-                                            std::shared_ptr<Session::ClientCallbacks> callbacks = nullptr);
+                                            std::shared_ptr<Session::Callbacks> callbacks = nullptr);
 
         /**
          * @brief Create and start a server transport.
@@ -96,7 +96,7 @@ namespace quicr {
          *
          * @note Accepted sessions are reported asynchronously through `Callbacks::OnNewServerSession`.
          */
-        void AddTransport(const ServerConfig& config, std::shared_ptr<Session::ServerCallbacks> callbacks = nullptr);
+        void AddTransport(const ServerConfig& config, std::shared_ptr<Session::Callbacks> callbacks = nullptr);
 
         /**
          * @brief Register a concrete track or namespace handler with a session.

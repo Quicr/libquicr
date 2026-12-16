@@ -6,7 +6,10 @@
 #include "quicr/messages/message_serialisation.h"
 #include "quicr/messages/parameters.h"
 #include "quicr/session.h"
+#include "request.h"
 #include "stream.h"
+
+#include <utility>
 
 namespace quicr {
     PublishTrackHandler::PublishTrackHandler(const FullTrackName& full_track_name,
@@ -51,6 +54,23 @@ namespace quicr {
 
     void PublishTrackHandler::MetricsSampled(const PublishTrackMetrics&) {}
 
+    void PublishTrackHandler::SampleMetrics(const MetricsTimeStampUs sample_time)
+    {
+        {
+            std::lock_guard _(tx_metrics_->mutex);
+            auto& quic = publish_track_metrics_.quic;
+            quic.tx_queue_expired = tx_metrics_->tx_queue_expired;
+            quic.tx_queue_discards = tx_metrics_->tx_queue_discards;
+            quic.tx_delayed_callback = tx_metrics_->tx_delayed_callback;
+            quic.tx_queue_size = std::exchange(tx_metrics_->tx_queue_size, {});
+            quic.tx_callback_ms = std::exchange(tx_metrics_->tx_callback_ms, {});
+            quic.tx_object_duration_us = std::exchange(tx_metrics_->tx_object_duration_us, {});
+        }
+
+        publish_track_metrics_.last_sample_time = sample_time;
+        MetricsSampled(publish_track_metrics_);
+    }
+
     PublishTrackHandler::PublishObjectStatus PublishTrackHandler::ForwardPublishedData(
       bool is_new_stream,
       uint64_t group_id,
@@ -58,14 +78,18 @@ namespace quicr {
       std::shared_ptr<const std::vector<uint8_t>> data)
     {
         std::lock_guard lock(binding_operation_mutex_);
-        auto session = GetSession().lock();
-        std::shared_ptr<Stream> stream;
 
+        const auto status = GetStatus();
+        if (status == Status::kUnsubscribed || status == Status::kDoneByFin || status == Status::kNoSubscribers) {
+            publish_track_metrics_.objects_dropped_not_ok++;
+            return PublishObjectStatus::kNoSubscribers;
+        }
+
+        auto session = GetSession().lock();
         if (!session) {
             return PublishObjectStatus::kInternalError;
         }
 
-        const auto status = GetStatus();
         switch (status) {
             case Status::kOk:
                 break;
@@ -73,14 +97,6 @@ namespace quicr {
             case Status::kPaused:
                 publish_track_metrics_.objects_dropped_not_ok++;
                 return PublishObjectStatus::kPaused;
-
-            case Status::kUnsubscribed:
-                [[fallthrough]];
-            case Status::kDoneByFin:
-                [[fallthrough]];
-            case Status::kNoSubscribers:
-                publish_track_metrics_.objects_dropped_not_ok++;
-                return PublishObjectStatus::kNoSubscribers;
 
             case Status::kPendingAnnounceResponse:
                 [[fallthrough]];
@@ -112,11 +128,15 @@ namespace quicr {
                 return PublishObjectStatus::kInternalError;
         }
 
+        std::shared_ptr<Stream> stream;
         publish_track_metrics_.bytes_published += data->size();
 
-        if (!GetRequestId().has_value()) {
+        const auto& request = GetRequest();
+        const auto request_stream = request ? request->GetStream() : nullptr;
+        if (!request_stream) {
             return PublishTrackHandler::PublishObjectStatus::kNoSubscribers;
         }
+        const auto connection = request_stream->GetConnection();
 
         Transport::EnqueueFlags eflags;
 
@@ -134,14 +154,6 @@ namespace quicr {
                 eflags.use_reliable = true;
 
                 if (is_new_stream) {
-                    // Disable creating stream and doing pipeline on new stream considering delta and subgroups needs
-                    // first object parsed
-#if 0
-                    auto stream =
-                      session->CreateStream(GetConnection(), *GetRequestId(), GetPublishObjectPriority());
-                    stream_info_by_group_[group_id][subgroup_id] = { stream, group_id, subgroup_id };
-#endif
-
                     // Do not pipeline on new stream till PublishObject() is called once
                     return PublishObjectStatus::kObjectDataIncomplete;
                 }
@@ -160,7 +172,7 @@ namespace quicr {
             }
         }
 
-        auto result = session->Enqueue(GetConnection(), stream, data, GetPublishObjectPriority(), default_ttl_, eflags);
+        auto result = session->Enqueue(connection, stream, data, GetPublishObjectPriority(), default_ttl_, eflags);
 
         if (!result) {
             return PublishObjectStatus::kSubgroupClosed;
@@ -175,13 +187,18 @@ namespace quicr {
       std::optional<messages::StreamHeaderProperties> stream_mode)
     {
         std::lock_guard lock(binding_operation_mutex_);
-        auto session = GetSession().lock();
 
+        const auto status = GetStatus();
+        if (status == Status::kUnsubscribed || status == Status::kDoneByFin || status == Status::kNoSubscribers) {
+            publish_track_metrics_.objects_dropped_not_ok++;
+            return PublishObjectStatus::kNoSubscribers;
+        }
+
+        auto session = GetSession().lock();
         if (!session) {
             return PublishObjectStatus::kInternalError;
         }
 
-        const auto status = GetStatus();
         switch (status) {
             case Status::kOk:
                 break;
@@ -189,14 +206,6 @@ namespace quicr {
             case Status::kPaused:
                 publish_track_metrics_.objects_dropped_not_ok++;
                 return PublishObjectStatus::kPaused;
-
-            case Status::kUnsubscribed:
-                [[fallthrough]];
-            case Status::kDoneByFin:
-                [[fallthrough]];
-            case Status::kNoSubscribers:
-                publish_track_metrics_.objects_dropped_not_ok++;
-                return PublishObjectStatus::kNoSubscribers;
 
             case Status::kPendingAnnounceResponse:
                 [[fallthrough]];
@@ -232,9 +241,12 @@ namespace quicr {
                 return PublishObjectStatus::kInternalError;
         }
 
-        if (!GetRequestId().has_value()) {
+        const auto& request = GetRequest();
+        const auto request_stream = request ? request->GetStream() : nullptr;
+        if (!request_stream) {
             return PublishTrackHandler::PublishObjectStatus::kNoSubscribers;
         }
+        const auto connection = request_stream->GetConnection();
 
         std::uint16_t ttl = object_headers.ttl.value_or(default_ttl_);
 
@@ -248,9 +260,9 @@ namespace quicr {
 
         std::map<std::uint64_t, StreamInfo> subgroup_it;
         bool is_stream_header_needed{ false };
-        uint64_t group_id_delta{ 0 };
         uint64_t object_id_delta{ 0 };
         std::shared_ptr<Stream> stream;
+        std::optional<messages::StreamHeaderProperties> subgroup_properties;
 
         if (default_track_mode_ == TrackMode::kStream) {
             // If this is the first time this group/subgroup has been seen, then a new stream is required
@@ -264,21 +276,24 @@ namespace quicr {
 
             subgroup_it = group_it->second.find(object_headers.subgroup_id);
             if (subgroup_it == group_it->second.end()) {
+                const auto properties = stream_mode ? *stream_mode : GetStreamMode().value();
                 is_stream_header_needed = true;
-                stream = session->CreateStream(GetConnection(), *GetRequestId(), GetPublishObjectPriority());
+                stream =
+                  session->CreateStream(std::static_pointer_cast<PublishTrackHandler>(shared_from_this()), connection);
+                publish_track_metrics_.opened_streams++;
 
                 auto& subgroup_map = stream_info_by_group_[object_headers.group_id];
-                auto [it, _] =
-                  subgroup_map.emplace(object_headers.subgroup_id,
-                                       StreamInfo{ stream, object_headers.group_id, object_headers.subgroup_id });
+                auto [it, _] = subgroup_map.emplace(object_headers.subgroup_id, StreamInfo{ stream, properties });
                 subgroup_it = std::move(it);
             }
 
-            if (subgroup_it->second.last_object_id.has_value()) {
-                group_id_delta = subgroup_it->second.last_group_id > object_headers.group_id
-                                   ? 0
-                                   : object_headers.group_id - subgroup_it->second.last_group_id;
+            const auto& properties = subgroup_it->second.properties;
+            if (stream_mode && stream_mode->GetType() != properties.GetType()) {
+                throw std::invalid_argument("Cannot change framing on an open subgroup stream");
+            }
+            subgroup_properties.emplace(properties);
 
+            if (subgroup_it->second.last_object_id.has_value()) {
                 object_id_delta = subgroup_it->second.last_object_id > object_headers.object_id
                                     ? object_headers.object_id
                                     : object_headers.object_id - *subgroup_it->second.last_object_id;
@@ -289,13 +304,6 @@ namespace quicr {
             if (object_id_delta)
                 object_id_delta--; // Adjust for delta in missing objects
 
-            if (group_id_delta) {
-                // Group change, reset pending new group request
-                pending_new_group_request_id_ = std::nullopt;
-            }
-
-            subgroup_it->second.last_group_id = object_headers.group_id;
-            subgroup_it->second.last_subgroup_id = object_headers.subgroup_id;
             subgroup_it->second.last_object_id = object_headers.object_id;
 
             stream = subgroup_it->second.stream;
@@ -329,7 +337,7 @@ namespace quicr {
                 // use stream per subgroup, group change
                 eflags.use_reliable = true;
 
-                const auto properties = stream_mode.value_or(*GetStreamMode());
+                const auto& properties = subgroup_properties.value();
                 if (is_stream_header_needed) {
                     messages::StreamHeaderSubGroup subgroup_hdr;
                     subgroup_hdr.properties.emplace(properties);
@@ -356,7 +364,7 @@ namespace quicr {
         }
 
         auto result =
-          session->Enqueue(GetConnection(),
+          session->Enqueue(connection,
                            stream,
                            std::make_shared<std::vector<uint8_t>>(object_msg_buffer_.begin(), object_msg_buffer_.end()),
                            GetPublishObjectPriority(),
@@ -401,8 +409,11 @@ namespace quicr {
             eflags.use_reliable = true;
             eflags.close_stream = true;
 
+            const auto& request = GetRequest();
+            const auto request_stream = request ? request->GetStream() : nullptr;
+            const auto connection = request_stream ? request_stream->GetConnection() : nullptr;
             session->Enqueue(
-              GetConnection(), subgroup_it->second.stream, {}, GetPublishObjectPriority(), default_ttl_, eflags);
+              connection, subgroup_it->second.stream, {}, GetPublishObjectPriority(), default_ttl_, eflags);
         } else {
             session->ResetSubgroup(subgroup_it->second.stream);
         }
@@ -413,13 +424,13 @@ namespace quicr {
         }
     }
 
-    void PublishTrackHandler::EndAllSubgroups()
+    void PublishTrackHandler::EndAllSubgroups(bool completed)
     {
         std::lock_guard lock(binding_operation_mutex_);
-        EndAllSubgroupsInternal();
+        EndAllSubgroupsInternal(completed);
     }
 
-    void PublishTrackHandler::EndAllSubgroupsInternal()
+    void PublishTrackHandler::EndAllSubgroupsInternal(bool completed)
     {
         // EndSubgroup erases as it goes, so gather first rather than iterating the map it mutates.
         std::vector<std::pair<std::uint64_t, std::uint64_t>> open;
@@ -430,7 +441,7 @@ namespace quicr {
         }
 
         for (const auto& [group_id, subgroup_id] : open) {
-            EndSubgroupInternal(group_id, subgroup_id, true);
+            EndSubgroupInternal(group_id, subgroup_id, completed);
         }
     }
 
@@ -494,25 +505,24 @@ namespace quicr {
         return messages::Parameters{};
     }
 
-    void PublishTrackHandler::StreamClosed(std::uint64_t stream_id, [[maybe_unused]] bool reset)
+    void PublishTrackHandler::SubgroupCancelled(std::uint64_t, std::uint64_t) {}
+
+    void PublishTrackHandler::StreamStopped(const std::shared_ptr<Stream>& stream)
     {
-        std::lock_guard lock(binding_operation_mutex_);
-        for (auto group_it = stream_info_by_group_.begin(); group_it != stream_info_by_group_.end();) {
-            for (auto subgroup_it = group_it->second.begin(); subgroup_it != group_it->second.end();) {
-                if (subgroup_it->second.stream != nullptr && subgroup_it->second.stream->GetStreamId() == stream_id) {
-                    // TODO: Don't reopen closed subgroups on subsequent publishes.
-                    subgroup_it = group_it->second.erase(subgroup_it);
-
-                    if (group_it->second.empty()) {
-                        group_it = stream_info_by_group_.erase(group_it);
+        std::optional<std::pair<std::uint64_t, std::uint64_t>> cancelled;
+        {
+            // Translate stream ID to group and subgroup IDs.
+            std::lock_guard _(binding_operation_mutex_);
+            for (const auto& [group_id, subgroups] : stream_info_by_group_) {
+                for (const auto& [subgroup_id, stream_info] : subgroups) {
+                    if (stream_info.stream == stream) {
+                        cancelled.emplace(group_id, subgroup_id);
                     }
-
-                    return;
                 }
-
-                ++subgroup_it;
             }
-            ++group_it;
+        }
+        if (cancelled.has_value()) {
+            SubgroupCancelled(cancelled->first, cancelled->second);
         }
     }
 } // namespace quicr

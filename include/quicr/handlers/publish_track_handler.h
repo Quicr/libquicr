@@ -177,6 +177,14 @@ namespace quicr {
          */
         Reply<messages::Parameters, ErrorCode> RequestUpdateReceived(const messages::Parameters& params) override;
 
+        /**
+         * @brief Notification that the subscriber asked to stop receiving a subgroup.
+         * @remarks Runs on the callback thread.
+         * @param group_id Group the cancelled subgroup belongs to.
+         * @param subgroup_id The cancelled subgroup.
+         */
+        virtual void SubgroupCancelled(std::uint64_t group_id, std::uint64_t subgroup_id);
+
         ///@}
 
         // --------------------------------------------------------------------------
@@ -230,6 +238,12 @@ namespace quicr {
         void SetDefaultTrackMode(const TrackMode track_mode) noexcept { default_track_mode_ = track_mode; }
 
         /**
+         * @brief Gets the framing mode used for subsequent objects.
+         * @return Datagram or subgroup-stream framing mode.
+         */
+        TrackMode GetDefaultTrackMode() const noexcept { return default_track_mode_; }
+
+        /**
          * @brief Get the current stream mode.
          * @return Default subgroup framing properties in stream mode, or `std::nullopt` in datagram mode.
          */
@@ -252,15 +266,6 @@ namespace quicr {
          * object component is the most recently published object ID.
          */
         constexpr messages::Location GetLargestLocation() const noexcept { return largest_location_; }
-
-        /**
-         * @brief Notification that a stream has been closed.
-         * @param stream_id The ID of the stream being closed.
-         * @param reset True if stream closed by reset
-         * @details Removes matching subgroup bookkeeping. The default implementation does not
-         * change publication status and currently ignores `reset`.
-         */
-        virtual void StreamClosed(std::uint64_t stream_id, bool reset = false);
 
         // --------------------------------------------------------------------------
         // Methods that normally do not need to be overridden
@@ -310,12 +315,16 @@ namespace quicr {
          * A per-object `track_mode` changes the default mode before encoding subsequent framing,
          * but mode changes while streams are open require application coordination.
          *
+         * A call that has acquired the handler's publication lock is allowed to finish if its
+         * request is concurrently removed. It retains the request context and may create a data
+         * stream and enqueue this object before teardown closes the handler's subgroup streams.
+         * Calls that begin after request removal return `kNoSubscribers`.
+         *
          * @param object_headers Object headers, must include group and object Ids
          * @param data Full complete payload data for the object
          * @param stream_mode Subgroup header properties
          *
-         * @return Publication result; unsuccessful state checks increment
-         * `publish_track_metrics_.objects_dropped_not_ok`, except a missing request ID.
+         * @return Publication result.
          * @throws TransportException if enqueueing fails.
          * @throws std::bad_optional_access if required track alias or stream properties were not set.
          * @note `data` is borrowed and copied into an owned queue buffer before return. Calls must
@@ -369,11 +378,11 @@ namespace quicr {
          * @brief End every subgroup still open on this track.
          *
          * @details Called by the session when the track is unbound, so that subgroups the application
-         *      never ended do not keep their streams open for the life of the connection. Each is
-         *      ended as completed, matching what a well-behaved application would have done.
+         *      never ended do not keep their streams open for the life of the connection.
+         * @param completed If all have finished, drain and close with FIN. If false, end abruptly with RESET.
          * @note Silently leaves bookkeeping unchanged if no live session exists.
          */
-        void EndAllSubgroups();
+        void EndAllSubgroups(bool completed);
 
         /**
          * @brief Set the publish status
@@ -387,22 +396,6 @@ namespace quicr {
                 StatusChanged(status);
             }
         }
-
-        // --------------------------------------------------------------------------
-        // Metrics
-        // --------------------------------------------------------------------------
-
-        /**
-         * @brief Publish metrics for the track
-         *
-         * @details Public live counters updated by publication and session metrics processing.
-         * Byte/object counters increase when an object passes state checks, before enqueue success;
-         * forwarded bytes increase before the request-ID check. Rejected states increment
-         * `objects_dropped_not_ok`; missing request IDs and later encoding/enqueue failures do not.
-         * Counters are cumulative except the QUIC min/max/average aggregates cleared after sampling.
-         * Unsynchronized application writes race with library updates.
-         */
-        PublishTrackMetrics publish_track_metrics_;
 
         // --------------------------------------------------------------------------
         // Internals
@@ -442,9 +435,9 @@ namespace quicr {
              *      costs no lookup. The transport may close the stream underneath this handle, which
              *      it detects and rejects on send.
              */
-            std::shared_ptr<Stream> stream;
-            uint64_t last_group_id{ 0 };                            ///< Last group encoded on the stream.
-            uint64_t last_subgroup_id{ 0 };                         ///< Last subgroup encoded on the stream.
+            const std::shared_ptr<Stream> stream;
+
+            messages::StreamHeaderProperties properties;            ///< Subgroup framing in use.
             std::optional<uint64_t> last_object_id{ std::nullopt }; ///< Last object used for delta encoding.
         };
 
@@ -460,16 +453,25 @@ namespace quicr {
 
         bool support_new_group_request_{ true }; ///< Whether PUBLISH_OK may request dynamic groups.
 
-        /// Pending requested group ID, when one has been recorded.
-        std::optional<uint64_t> pending_new_group_request_id_;
-
       private:
         void EndSubgroupInternal(uint64_t group_id, uint64_t subgroup_id, bool completed);
 
-        void EndAllSubgroupsInternal();
+        /// Snapshot all metrics and report.
+        void SampleMetrics(MetricsTimeStampUs sample_time);
+
+        void EndAllSubgroupsInternal(bool completed);
+
+        // Subscriber requested STOP_SENDING on this stream.
+        void StreamStopped(const std::shared_ptr<Stream>& stream);
 
         // Update status without firing the callback.
         std::optional<Status> UpdateStatus(Status status) noexcept;
+
+        // Metrics.
+        PublishTrackMetrics publish_track_metrics_;
+
+        // Shared TX metrics for subgroup streams.
+        const std::shared_ptr<QuicStreamTxMetrics> tx_metrics_{ std::make_shared<QuicStreamTxMetrics>() };
 
         friend class Session;
     };

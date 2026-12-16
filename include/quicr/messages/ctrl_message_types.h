@@ -105,6 +105,7 @@ namespace quicr::messages {
      * @param buffer Input span.
      * @param value Destination for the parsed bytes.
      * @return Unconsumed suffix.
+     * @throws ProtocolViolationException if the length exceeds the remaining bytes.
      */
     BytesSpan operator>>(BytesSpan buffer, Bytes& value);
 
@@ -910,20 +911,23 @@ namespace quicr::messages {
         }
 
         /**
-         * Decodes a required value.
+         * Decodes a value when present.
          * @tparam T Requested result type.
          * @tparam K Key type.
          * @param type Key to retrieve.
-         * @return Decoded value.
-         * @throws std::out_of_range if the key is absent.
+         * @return Decoded value, or std::nullopt when absent.
          */
         template<typename T, KeyType K>
-        T Get(K type) const
+        std::optional<T> Get(K type) const
         {
+            const auto it = pairs_.find(static_cast<std::uint64_t>(type));
+            if (it == pairs_.end()) {
+                return std::nullopt;
+            }
+            const auto& bytes = it->second;
             if constexpr (std::is_arithmetic_v<T>) {
                 if (static_cast<std::uint64_t>(type) % 2 == 0) {
                     std::uint64_t val = 0;
-                    const auto& bytes = pairs_.at(static_cast<std::uint64_t>(type));
                     std::memcpy(&val, bytes.data(), std::min(bytes.size(), sizeof(val)));
                     return static_cast<T>(val);
                 }
@@ -931,21 +935,11 @@ namespace quicr::messages {
 
             if constexpr (HasByteStreamOperators<T>) {
                 T result;
-                pairs_.at(static_cast<std::uint64_t>(type)) >> result;
+                bytes >> result;
                 return result;
             }
 
-            return FromBytes<T>(pairs_.at(static_cast<std::uint64_t>(type)));
-        }
-
-        /// @tparam T Decoded value type.
-        /// @tparam K Parameter-key type.
-        /// @param type Key to decode.
-        /// @return Decoded @p type, or std::nullopt when absent.
-        template<typename T, KeyType K>
-        std::optional<T> GetOptional(K type) const
-        {
-            return pairs_.contains(static_cast<std::uint64_t>(type)) ? std::make_optional(Get<T>(type)) : std::nullopt;
+            return FromBytes<T>(bytes);
         }
 
         /// @param type Numeric key to find.
@@ -1038,8 +1032,7 @@ namespace quicr::messages {
                                             "with the keytype you want to use");
             }
 
-            extensions[static_cast<std::uint64_t>(type)] =
-              KeyValuePairs::EncodeValue(static_cast<std::uint64_t>(type), value);
+            extensions.Add(type, value);
 
             return *this;
         }
@@ -1070,90 +1063,32 @@ namespace quicr::messages {
         template<typename T>
         TrackExtensions& AddImmutable(ExtensionType type, const T& value)
         {
-            immutable_extensions[static_cast<std::uint64_t>(type)] =
-              KeyValuePairs::EncodeValue(static_cast<std::uint64_t>(type), value);
+            immutable_extensions.Add(type, value);
             return *this;
         }
 
         /**
-         * Decodes a required mutable extension.
+         * Decodes a mutable extension, if present.
          * @tparam T Requested result type.
          * @param type Extension key.
-         * @return Decoded value.
-         * @throws std::out_of_range if absent.
+         * @return Decoded value or std::nullopt when absent.
          */
         template<typename T>
-        T Get(ExtensionType type) const
+        std::optional<T> Get(ExtensionType type) const
         {
-            if constexpr (std::is_arithmetic_v<T>) {
-                if (static_cast<std::uint64_t>(type) % 2 == 0) {
-                    std::uint64_t val = 0;
-                    const auto& bytes = extensions.at(static_cast<std::uint64_t>(type));
-                    std::memcpy(&val, bytes.data(), std::min(bytes.size(), sizeof(val)));
-                    return static_cast<T>(val);
-                }
-            }
-
-            if constexpr (HasByteStreamOperators<T>) {
-                T result;
-                extensions.at(static_cast<std::uint64_t>(type)) >> result;
-                return result;
-            }
-
-            return FromBytes<T>(extensions.at(static_cast<std::uint64_t>(type)));
+            return extensions.Get<T>(type);
         }
 
         /**
-         * @tparam T Requested result type.
-         * @param type Extension key.
-         * @return Decoded mutable extension, or std::nullopt when absent.
-         */
-        template<typename T>
-        std::optional<T> GetOptional(ExtensionType type) const
-        {
-            return extensions.contains(static_cast<std::uint64_t>(type)) ? std::make_optional(Get<T>(type))
-                                                                         : std::nullopt;
-        }
-
-        /**
-         * Decodes a required immutable extension.
+         * Decodes an immutable extension, if present.
          * @tparam T Requested result type.
          * @param type Nested extension key.
-         * @return Decoded value.
-         * @throws std::out_of_range if absent.
+         * @return Decoded value or std::nullopt when absent.
          */
         template<typename T>
-        T GetImmutable(ExtensionType type) const
+        std::optional<T> GetImmutable(ExtensionType type) const
         {
-            if constexpr (std::is_arithmetic_v<T>) {
-                if (static_cast<std::uint64_t>(type) % 2 == 0) {
-                    std::uint64_t val = 0;
-                    const auto& bytes = immutable_extensions.at(static_cast<std::uint64_t>(type));
-                    std::memcpy(&val, bytes.data(), std::min(bytes.size(), sizeof(val)));
-                    return static_cast<T>(val);
-                }
-            }
-
-            if constexpr (HasByteStreamOperators<T>) {
-                T result;
-                immutable_extensions.at(static_cast<std::uint64_t>(type)) >> result;
-                return result;
-            }
-
-            return FromBytes<T>(immutable_extensions.at(static_cast<std::uint64_t>(type)));
-        }
-
-        /**
-         * @tparam T Requested result type.
-         * @param type Nested extension key.
-         * @return Decoded immutable extension, or std::nullopt when absent.
-         */
-        template<typename T>
-        std::optional<T> GetImmutableOptional(ExtensionType type) const
-        {
-            return immutable_extensions.contains(static_cast<std::uint64_t>(type))
-                     ? std::make_optional(GetImmutable<T>(type))
-                     : std::nullopt;
+            return immutable_extensions.Get<T>(type);
         }
 
         /// @return Const iterator to the first mutable extension.
@@ -1162,8 +1097,8 @@ namespace quicr::messages {
         /// @return Const iterator past the last mutable extension.
         auto end() const noexcept { return extensions.end(); }
 
-        std::map<std::uint64_t, Bytes> extensions;           ///< Mutable extensions keyed by absolute type.
-        std::map<std::uint64_t, Bytes> immutable_extensions; ///< Immutable nested extensions keyed by absolute type.
+        KeyValuePairs extensions;           ///< Mutable extensions keyed by absolute type.
+        KeyValuePairs immutable_extensions; ///< Immutable nested extensions keyed by absolute type.
     };
 
     /**

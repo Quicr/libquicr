@@ -11,10 +11,9 @@ set_target_properties(moq_capture PROPERTIES
 )
 
 target_link_libraries(moq_capture PRIVATE
-    quicr::quicr
-    nlohmann_json::nlohmann_json
-    spdlog::spdlog
     cxxopts::cxxopts
+    nlohmann_json::nlohmann_json
+    quicr::quicr
  )
 
 target_include_directories(moq_capture PRIVATE "../shared/include")

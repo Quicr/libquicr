@@ -100,9 +100,8 @@ factories exist.
 
 ### Callbacks and handlers
 
-`Session::ClientCallbacks` and `Session::ServerCallbacks` provide connection and
-peer-request callbacks. Both inherit common callbacks from
-`Session::Callbacks`.
+`Session::Callbacks` provides connection and peer-request callbacks for both
+client and server sessions. Session mode determines which callbacks can occur.
 
 Track and namespace handlers represent active requests:
 
@@ -115,10 +114,7 @@ Track and namespace handlers represent active requests:
 - `ForwardingSubscribeTrackHandler`.
 
 The session retains active handlers with shared ownership. `TrackHandler` keeps
-a weak reference to the session, avoiding a reference cycle. A publish namespace
-handler additionally owns the publish-track handlers registered beneath it.
-Passive publish namespace handlers are the exception: the session initializes
-but does not retain them, so the application owns their lifetime.
+a weak reference to the session, avoiding a reference cycle.
 
 ## Threading model
 
@@ -176,8 +172,7 @@ sequenceDiagram
 1. `SessionManager` creates and starts a transport.
 2. A connection is associated with a new `Session`.
 3. When QUIC is ready, the session opens its control stream and sends SETUP.
-4. The peer's SETUP is validated by `ServerSetupReceived()` or
-   `ClientSetupReceived()`.
+4. The peer's SETUP is validated by `Session::Callbacks::SetupReceived()`.
 5. The session reaches `kReady` only after local SETUP has been sent and peer
    SETUP has been accepted.
 6. `Disconnect()` detaches the session delegate and asks the transport to close
@@ -227,6 +222,7 @@ sequenceDiagram
     App->>PubSession: PublishTrack(handler)
     PubSession->>PeerSession: PUBLISH on request stream
     PeerSession->>PeerApp: PublishReceived(...)
+    PeerApp->>PeerSession: BindSubscriberTrack(...)
     PeerApp-->>PeerSession: Reply with PublishResponse
     PeerSession-->>PubSession: REQUEST_OK
     PubSession-->>App: handler StatusChanged
@@ -235,8 +231,9 @@ sequenceDiagram
 ```
 
 The PUBLISH request carries the Full Track Name, proposed alias, parameters, and
-track extensions. Acceptance returns a `PublishResponse` and a
-`SubscribeTrackHandler` that receives the publisher's objects.
+track extensions. The application binds a `SubscribeTrackHandler` to receive
+the publisher's objects with `BindSubscriberTrack()`, then accepts by returning
+a `PublishResponse`.
 
 The local publish handler starts in a pending state. `CanPublish()` becomes true
 for `kOk`, `kNewGroupRequested`, and `kSubscriptionUpdated`.
@@ -261,7 +258,7 @@ sequenceDiagram
     App->>SubSession: SubscribeTrack(handler)
     SubSession->>PeerSession: SUBSCRIBE on request stream
     PeerSession->>PeerApp: SubscribeReceived(...)
-    PeerApp->>PeerSession: BindPublisherTrack(request_id handler)
+    PeerApp->>PeerSession: BindPublisherTrack(request, handler)
     PeerApp-->>PeerSession: Reply with SubscribeResponse
     PeerSession-->>SubSession: SUBSCRIBE_OK with alias
     SubSession-->>App: handler StatusChanged(kOk)
@@ -317,10 +314,7 @@ Fetch objects use a dedicated fetch data stream and are routed by request ID.
 Namespace publication and track publication are separate.
 
 `PublishNamespace(handler)` sends PUBLISH_NAMESPACE and tracks the request
-stream. Passive mode marks the handler ready without sending a request or
-retaining it in the session; the application must retain a passive handler.
-`PublishNamespaceDone()` cancels a non-passive namespace request. It cannot end
-a passive handler because that handler has no request stream.
+stream. `PublishNamespaceDone()` cancels the namespace request.
 
 `SubscribeNamespaceHandler` has two modes:
 
@@ -338,8 +332,8 @@ Standalone fetch:
 
 1. `FetchTrack()` sends FETCH with inclusive start and end locations.
 2. The peer invokes `StandaloneFetchReceived()`.
-3. The serving application creates `PublishFetchHandler` with the incoming
-   request ID and calls `BindFetchTrack()`.
+3. The serving application creates `PublishFetchHandler` and calls
+   `BindFetchTrack(request, handler)` with the callback's `RequestInfo`.
 4. Fetch objects are published on a fetch data stream.
 5. The serving application calls `UnbindFetchTrack()` to drain queued objects,
    finish the fetch stream, and remove its publisher binding.
@@ -376,16 +370,17 @@ A typical subscriber-initiated relay flow is:
 1. A subscriber session invokes `SubscribeReceived()`.
 2. The relay authorizes the request and locates the publishing session.
 3. The relay creates an outbound `PublishTrackHandler`.
-4. It calls `BindPublisherTrack(source_id, request_id, handler)` on the
-   subscriber session.
+4. It calls `BindPublisherTrack(request, handler)` on the subscriber session,
+   passing the callback's `RequestInfo`.
 5. It records the relationship between the publisher's inbound subscribe
    handler and the subscriber's outbound publish handler.
 6. Received objects or raw subgroup bytes are forwarded to every bound
    subscriber.
 7. Request-stream closure removes the binding.
 
-For publisher-initiated operation, `PublishReceived()` returns a
-`PublishResponse` containing the inbound `SubscribeTrackHandler`. Namespace
+For publisher-initiated operation, `PublishReceived()` binds the inbound
+`SubscribeTrackHandler` with `BindSubscriberTrack()` and returns a
+`PublishResponse`. Namespace
 subscriptions can help an application discover publishers and tracks, but they
 do not replace the relay's application-owned routing registry.
 
@@ -411,7 +406,7 @@ Request-stream FIN and RESET are the common teardown mechanism.
 - `UnpublishTrack()` removes local publication state and may send PUBLISH_DONE;
   it does not currently close its request stream.
 - `UnbindPublisherTrack()` removes a server/relay publication binding.
-- `PublishNamespaceDone()` closes non-passive namespace publication state.
+- `PublishNamespaceDone()` closes namespace publication state.
 - `UnsubscribeNamespace()` cancels namespace or track-prefix subscription.
 - `CancelFetchTrack()` removes local fetch state.
 - `UnbindFetchTrack()` drains and completes a serving fetch.

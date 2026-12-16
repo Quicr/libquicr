@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: BSD-2-Clause
 
 #include "helper_functions.h"
-#include "spdlog_logger.h"
+#include "logger.h"
 
 #include <cxxopts.hpp>
 #include <nlohmann/json.hpp>
 #include <quicr/handlers/publish_track_handler.h>
-#include <quicr/session_callbacks.h>
+#include <quicr/session.h>
 #include <quicr/session_manager.h>
 
 #include <chrono>
@@ -98,7 +98,7 @@ namespace base64 {
     }
 }
 
-class CaptureClientCallbacks : public quicr::Session::ClientCallbacks
+class CaptureClientCallbacks : public quicr::Session::Callbacks
 {
     struct Private
     {
@@ -349,7 +349,7 @@ try {
         return EXIT_SUCCESS;
     }
 
-    std::shared_ptr<quicr::Logger> logger = std::make_shared<SpdlogLogger>("CAPTURE");
+    std::shared_ptr<quicr::Logger> logger = std::make_shared<IOLogger>("CAPTURE");
 
     if (result.count("replay") + result.count("record") != 1) {
         QUICR_LOGGER_ERROR(logger, "Must run with exactly one of replay or record");

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2025 Cisco Systems
 // SPDX-License-Identifier: BSD-2-Clause
 
-#include "quicr/session_callbacks.h"
+#include "quicr/session.h"
 
 namespace quicr {
 
@@ -14,7 +14,7 @@ namespace quicr {
     void Session::Callbacks::OnStreamClosed(std::uint64_t, StreamClosedFlag) {}
     Reply<const PublishResponse, PublishErrorCode> Session::Callbacks::PublishReceived(
       const std::shared_ptr<Session>&,
-      std::uint64_t,
+      const RequestInfo&,
       const PublishAttributes&,
       std::weak_ptr<SubscribeNamespaceHandler>)
     {
@@ -31,7 +31,7 @@ namespace quicr {
 
     Reply<const FetchResponse, FetchErrorCode> Session::Callbacks::StandaloneFetchReceived(
       const std::shared_ptr<Session>&,
-      std::uint64_t,
+      const RequestInfo&,
       const FullTrackName&,
       const StandaloneFetchAttributes&)
     {
@@ -39,17 +39,14 @@ namespace quicr {
     }
 
     Reply<const FetchResponse, FetchErrorCode> Session::Callbacks::JoiningFetchReceived(const std::shared_ptr<Session>&,
-                                                                                        std::uint64_t,
+                                                                                        const RequestInfo&,
                                                                                         const FullTrackName&,
                                                                                         const JoiningFetchAttributes&)
     {
         return Unexpected<Error<FetchErrorCode>>(FetchErrorCode::kInternalError, "Fetch is not supported");
     }
 
-    Reply<void, FetchErrorCode> Session::Callbacks::FetchCancelReceived(const std::shared_ptr<Session>&, std::uint64_t)
-    {
-        return {};
-    }
+    void Session::Callbacks::FetchCancelReceived(const std::shared_ptr<Session>&, const RequestInfo&) {}
 
     Reply<TrackStatusResponse, RequestErrorCode> Session::Callbacks::TrackStatusReceived(
       const std::shared_ptr<Session>&,
@@ -58,60 +55,44 @@ namespace quicr {
         return TrackStatusResponse{};
     }
 
+    Reply<SubscribeResponse, RequestErrorCode> Session::Callbacks::SubscribeReceived(const std::shared_ptr<Session>&,
+                                                                                     const RequestInfo&,
+                                                                                     const FullTrackName&,
+                                                                                     const SubscribeAttributes&)
+    {
+        return SubscribeResponse{};
+    }
+
     Expected<void, Error<ErrorCode>> Session::Callbacks::SetupReceived(const std::shared_ptr<Session>&,
                                                                        const SetupAttributes&)
     {
         return {};
     }
 
-    // -- Session::ClientCallbacks ---------------------------------------------------------------
+    void Session::Callbacks::PublishNamespaceDoneReceived(const std::shared_ptr<Session>&, const RequestInfo&) {}
 
-    Reply<void, ErrorCode> Session::ClientCallbacks::UnpublishedSubscribeReceived(const std::shared_ptr<Session>&,
-                                                                                  const FullTrackName&,
-                                                                                  const SubscribeAttributes&)
+    void Session::Callbacks::UnsubscribeNamespaceReceived(const std::shared_ptr<Session>&, const TrackNamespace&) {}
+
+    Reply<std::vector<TrackNamespace>, RequestErrorCode> Session::Callbacks::SubscribeNamespaceReceived(
+      const std::shared_ptr<Session>&,
+      const TrackNamespace&,
+      const SubscribeNamespaceAttributes&)
+    {
+        return std::vector<TrackNamespace>{};
+    }
+
+    Reply<void, RequestErrorCode> Session::Callbacks::SubscribeTracksReceived(const std::shared_ptr<Session>&,
+                                                                              const TrackNamespace&,
+                                                                              const SubscribeNamespaceAttributes&)
     {
         return {};
     }
 
-    // -- Session::ServerCallbacks ---------------------------------------------------------------
+    void Session::Callbacks::UnsubscribeReceived(const std::shared_ptr<Session>&, const RequestInfo&) {}
 
-    void Session::ServerCallbacks::OnStreamClosed(std::uint64_t, StreamClosedFlag) {}
-    void Session::ServerCallbacks::PublishNamespaceDoneReceived(const std::shared_ptr<Session>&, std::uint64_t) {}
+    void Session::Callbacks::PublishDoneReceived(const std::shared_ptr<Session>&, const RequestInfo&) {}
 
-    void Session::ServerCallbacks::UnsubscribeNamespaceReceived(const std::shared_ptr<Session>&, const TrackNamespace&)
-    {
-    }
-
-    Reply<std::vector<TrackNamespace>, RequestErrorCode> Session::ServerCallbacks::SubscribeNamespaceReceived(
-      const std::shared_ptr<Session>&,
-      const TrackNamespace&,
-      const SubscribeNamespaceAttributes&)
-    {
-        return std::vector<TrackNamespace>{};
-    }
-
-    Reply<std::vector<TrackNamespace>, RequestErrorCode> Session::ServerCallbacks::SubscribeTracksReceived(
-      const std::shared_ptr<Session>&,
-      const TrackNamespace&,
-      const SubscribeNamespaceAttributes&)
-    {
-        return std::vector<TrackNamespace>{};
-    }
-
-    Reply<SubscribeResponse, RequestErrorCode> Session::ServerCallbacks::SubscribeReceived(
-      const std::shared_ptr<Session>&,
-      std::uint64_t,
-      const FullTrackName&,
-      const SubscribeAttributes&)
-    {
-        return SubscribeResponse{};
-    }
-
-    void Session::ServerCallbacks::UnsubscribeReceived(const std::shared_ptr<Session>&, std::uint64_t) {}
-
-    void Session::ServerCallbacks::PublishDoneReceived(const std::shared_ptr<Session>&, std::uint64_t) {}
-
-    Reply<void, ErrorCode> Session::ServerCallbacks::NewGroupRequested(const FullTrackName&, std::uint64_t)
+    Reply<void, ErrorCode> Session::Callbacks::NewGroupRequested(const FullTrackName&, std::uint64_t)
     {
         return {};
     }

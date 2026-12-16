@@ -15,6 +15,7 @@ add_executable(quicr_test
     reply.cpp
     track_handlers.cpp
     track_namespace.cpp
+    transport_picoquic.cpp
     metrics.cpp
     uintvar.cpp
 )
@@ -61,6 +62,8 @@ endif()
 include(doctest)
 
 doctest_discover_tests(quicr_test)
+
+add_subdirectory(c_api)
 
 find_program(QUICR_OPENSSL_EXECUTABLE openssl)
 if(QUICR_OPENSSL_EXECUTABLE)

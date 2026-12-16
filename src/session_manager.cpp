@@ -11,6 +11,7 @@
 #include "quicr/handlers/publish_track_handler.h"
 #include "quicr/handlers/subscribe_namespace_handler.h"
 #include "quicr/handlers/subscribe_track_handler.h"
+#include "quicr/handlers/track_status_handler.h"
 #include "quicr/log.h"
 #include "quicr/session.h"
 #include "quicr/transport.h"
@@ -81,10 +82,10 @@ namespace quicr {
     }
 
     std::weak_ptr<Session> SessionManager::AddTransport(const ClientConfig& config,
-                                                        std::shared_ptr<Session::ClientCallbacks> callbacks)
+                                                        std::shared_ptr<Session::Callbacks> callbacks)
     {
         TransportRemote relay;
-        auto parse_result = detail::ParseConnectUri(config.connect_uri);
+        auto parse_result = detail::ParseConnectUri(config.connect_uri, config.use_qmux);
         if (!parse_result) {
             return {};
         }
@@ -95,6 +96,7 @@ namespace quicr {
         if (protocol == Connection::Protocol::kWebTransport) {
             relay.web_transport_options = WebTransportOptions{ .path = std::move(path) };
         }
+        relay.qmux = config.use_qmux;
 
         auto clock = clock_ ? clock_ : Clock::Create(config.tick_service_sleep_delay_us);
         auto transport = Transport::MakeClientTransport(relay, config.transport_config, clock, logger_);
@@ -104,6 +106,7 @@ namespace quicr {
         std::unique_lock lock(mutex_);
         std::condition_variable cv;
         bool cancelled = false;
+        std::shared_ptr<Session> created_session;
 
         transport->OnNewConnection = [&, clock = std::move(clock)](const auto& connection) {
             auto session = Session::Create(config, transport, connection, std::move(callbacks), clock, logger_);
@@ -120,6 +123,7 @@ namespace quicr {
                     return;
                 }
                 transports_.try_emplace(reinterpret_cast<std::uintptr_t>(transport.get()), transport);
+                created_session = session;
                 sessions_[connection->GetID()] = std::move(session);
                 cv.notify_all();
             }
@@ -128,7 +132,7 @@ namespace quicr {
         auto connection = transport->Start();
         if (!connection || !cv.wait_for(lock,
                                         std::chrono::milliseconds(config.transport_config.idle_timeout_ms),
-                                        [this, id = connection->GetID()] { return sessions_.contains(id); })) {
+                                        [&created_session] { return created_session != nullptr; })) {
             cancelled = true;
             lock.unlock();
             transport->Shutdown();
@@ -139,10 +143,10 @@ namespace quicr {
 
         transport->OnNewConnection = nullptr;
 
-        return sessions_.at(connection->GetID());
+        return created_session;
     }
 
-    void SessionManager::AddTransport(const ServerConfig& config, std::shared_ptr<Session::ServerCallbacks> callbacks)
+    void SessionManager::AddTransport(const ServerConfig& config, std::shared_ptr<Session::Callbacks> callbacks)
     {
         TransportRemote server;
         server.host_or_ip = config.server_bind_ip;
@@ -186,8 +190,8 @@ namespace quicr {
 
     void SessionManager::AddHandler(const std::shared_ptr<Session>& session, std::shared_ptr<TrackHandler> handler)
     {
-        if (!session) {
-            throw std::invalid_argument("Session cannot be null");
+        if (!session || !handler) {
+            throw std::invalid_argument("Session and handler cannot be null");
         }
 
         if (auto h = std::dynamic_pointer_cast<PublishTrackHandler>(handler)) {
@@ -200,6 +204,8 @@ namespace quicr {
             session->SubscribeTrack(std::move(h));
         } else if (auto h = std::dynamic_pointer_cast<SubscribeNamespaceHandler>(handler)) {
             session->SubscribeNamespace(std::move(h));
+        } else if (auto h = std::dynamic_pointer_cast<TrackStatusHandler>(handler)) {
+            session->RequestTrackStatus(std::move(h));
         } else {
             throw std::invalid_argument("Unknown track handler type");
         }
@@ -208,8 +214,8 @@ namespace quicr {
     void SessionManager::RemoveHandler(const std::shared_ptr<Session>& session,
                                        const std::shared_ptr<TrackHandler>& handler)
     {
-        if (!session) {
-            throw std::invalid_argument("Session cannot be null");
+        if (!session || !handler) {
+            throw std::invalid_argument("Session and handler cannot be null");
         }
 
         if (auto h = std::dynamic_pointer_cast<PublishTrackHandler>(handler)) {
@@ -222,6 +228,8 @@ namespace quicr {
             session->UnsubscribeTrack(h);
         } else if (auto h = std::dynamic_pointer_cast<SubscribeNamespaceHandler>(handler)) {
             session->UnsubscribeNamespace(h);
+        } else if (auto h = std::dynamic_pointer_cast<TrackStatusHandler>(handler)) {
+            session->CancelTrackStatus(h);
         } else {
             throw std::invalid_argument("Unknown track handler type");
         }

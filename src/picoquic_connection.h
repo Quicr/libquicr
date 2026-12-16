@@ -41,7 +41,8 @@ namespace quicr {
       public:
         PicoQuicStream(std::uint64_t stream_id,
                        const std::shared_ptr<Connection>& connection,
-                       std::unique_ptr<timeq::time_queue<ConnData>> tx_queue);
+                       std::unique_ptr<timeq::time_queue<ConnData>> tx_queue,
+                       std::shared_ptr<QuicStreamTxMetrics> tx_metrics);
 
         ~PicoQuicStream() = default;
 
@@ -113,8 +114,8 @@ namespace quicr {
         /// WebTransport stream context (only used in WebTransport mode)
         h3zero_stream_ctx_t* wt_stream_ctx{ nullptr };
 
-        /// Metrics for this stream, taken and reset each sample period
-        QuicStreamMetrics metrics;
+        /// TX metrics container, if any.
+        const std::shared_ptr<QuicStreamTxMetrics> tx_metrics;
 
         /// Delayed transmit callbacks since the last congestion check, which runs on its own cadence
         std::uint64_t tx_delayed_since_cc_check{ 0 };
@@ -148,10 +149,6 @@ namespace quicr {
 
         virtual ~PicoQuicConnection() = default;
 
-        QuicMetricsSample TakeMetricsSample() override;
-
-        void ReportMetricsSample(const MetricsTimeStamp& sample_time, const QuicMetricsSample& sample) override;
-
         /**
          * @name Stream access
          *
@@ -175,11 +172,13 @@ namespace quicr {
         /**
          * @returns Handle to the newly created stream, replacing any existing stream with that ID.
          *
-         * @param stream_id  QUIC stream ID
-         * @param tx_queue   Transmit queue, or nullptr for a receive-only stream
+         * @param stream_id   QUIC stream ID
+         * @param tx_queue    Transmit queue, or nullptr for a receive-only stream
+         * @param tx_metrics  Transmit metrics the stream records into, if any.
          */
         std::shared_ptr<PicoQuicStream> AddStream(std::uint64_t stream_id,
-                                                  std::unique_ptr<timeq::time_queue<ConnData>> tx_queue);
+                                                  std::unique_ptr<timeq::time_queue<ConnData>> tx_queue,
+                                                  std::shared_ptr<QuicStreamTxMetrics> tx_metrics = nullptr);
 
         /**
          * @returns Handle to the existing stream, creating one if absent.
@@ -271,15 +270,7 @@ namespace quicr {
         /// Every stream on this connection, sending and receiving, keyed by stream ID
         std::map<std::uint64_t, std::shared_ptr<PicoQuicStream>> streams_;
 
-        /**
-         * What streams removed since the last sample had left to report
-         *
-         * @details A stream that opens and closes between two samples is gone before the period it
-         *      ran in ends, so what it did not report is held here for that period to carry.
-         */
-        std::vector<QuicMetricsSample::Stream> unreported_stream_metrics_;
-
-        /// Guards streams_ and unreported_stream_metrics_
+        /// Guards streams_
         mutable std::mutex stream_mutex_;
     };
 }
