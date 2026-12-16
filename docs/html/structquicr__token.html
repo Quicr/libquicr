@@ -90,99 +90,23 @@ $(document).ready(function(){initNavTree('structquicr__token.html',''); initResi
 </div><!--header-->
 <div class="contents">
 
-<p>Parsed authorization token.  
+<p>Application-facing authorization credential.  
  <a href="structquicr__token.html#details">More...</a></p>
 
 <p><code>#include &lt;<a class="el" href="quicr_8h_source.html">quicr.h</a>&gt;</code></p>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a name="pub-attribs"></a>
 Public Attributes</h2></td></tr>
-<tr class="memitem:a724242e8f0856712915a775f6699fd8a"><td class="memItemLeft" align="right" valign="top"><a class="el" href="quicr_8h.html#a76be2b6abaea5977a259826298990ef0">quicr_token_alias_type_t</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__token.html#a724242e8f0856712915a775f6699fd8a">alias_type</a></td></tr>
-<tr class="memdesc:a724242e8f0856712915a775f6699fd8a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Alias operation.  <a href="structquicr__token.html#a724242e8f0856712915a775f6699fd8a">More...</a><br /></td></tr>
-<tr class="separator:a724242e8f0856712915a775f6699fd8a"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a0bdef525b4ee1fe0ae120ea2c3910fa6"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__token.html#a0bdef525b4ee1fe0ae120ea2c3910fa6">has_token_alias</a></td></tr>
-<tr class="memdesc:a0bdef525b4ee1fe0ae120ea2c3910fa6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether token_alias is present.  <a href="structquicr__token.html#a0bdef525b4ee1fe0ae120ea2c3910fa6">More...</a><br /></td></tr>
-<tr class="separator:a0bdef525b4ee1fe0ae120ea2c3910fa6"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a94aed4503c7d0509b126438e279666c2"><td class="memItemLeft" align="right" valign="top">uint64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__token.html#a94aed4503c7d0509b126438e279666c2">token_alias</a></td></tr>
-<tr class="memdesc:a94aed4503c7d0509b126438e279666c2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Alias value when present.  <a href="structquicr__token.html#a94aed4503c7d0509b126438e279666c2">More...</a><br /></td></tr>
-<tr class="separator:a94aed4503c7d0509b126438e279666c2"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a9be7a3d6220dc32ea5f2b411638557d7"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__token.html#a9be7a3d6220dc32ea5f2b411638557d7">has_token_type</a></td></tr>
-<tr class="memdesc:a9be7a3d6220dc32ea5f2b411638557d7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether token_type is present.  <a href="structquicr__token.html#a9be7a3d6220dc32ea5f2b411638557d7">More...</a><br /></td></tr>
-<tr class="separator:a9be7a3d6220dc32ea5f2b411638557d7"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a24305e256e3b0890d872d9336eca1665"><td class="memItemLeft" align="right" valign="top">uint64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__token.html#a24305e256e3b0890d872d9336eca1665">token_type</a></td></tr>
-<tr class="memdesc:a24305e256e3b0890d872d9336eca1665"><td class="mdescLeft">&#160;</td><td class="mdescRight">Token type when present.  <a href="structquicr__token.html#a24305e256e3b0890d872d9336eca1665">More...</a><br /></td></tr>
+<tr class="memdesc:a24305e256e3b0890d872d9336eca1665"><td class="mdescLeft">&#160;</td><td class="mdescRight">Token format identifier.  <a href="structquicr__token.html#a24305e256e3b0890d872d9336eca1665">More...</a><br /></td></tr>
 <tr class="separator:a24305e256e3b0890d872d9336eca1665"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ab0ffa0ef6d86169e0cf4ef4656e8ccd6"><td class="memItemLeft" align="right" valign="top"><a class="el" href="quicr_8h.html#a823a82900ef862fa9668a0ac526e8209">quicr_byte_span_t</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__token.html#ab0ffa0ef6d86169e0cf4ef4656e8ccd6">token_value</a></td></tr>
-<tr class="memdesc:ab0ffa0ef6d86169e0cf4ef4656e8ccd6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Borrowed callback-scoped token bytes.  <a href="structquicr__token.html#ab0ffa0ef6d86169e0cf4ef4656e8ccd6">More...</a><br /></td></tr>
+<tr class="memdesc:ab0ffa0ef6d86169e0cf4ef4656e8ccd6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Opaque credential bytes.  <a href="structquicr__token.html#ab0ffa0ef6d86169e0cf4ef4656e8ccd6">More...</a><br /></td></tr>
 <tr class="separator:ab0ffa0ef6d86169e0cf4ef4656e8ccd6"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>Parsed authorization token. </p>
+<div class="textblock"><p>Application-facing authorization credential. </p>
 </div><h2 class="groupheader">Member Data Documentation</h2>
-<a id="a724242e8f0856712915a775f6699fd8a"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a724242e8f0856712915a775f6699fd8a">&#9670;&nbsp;</a></span>alias_type</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname"><a class="el" href="quicr_8h.html#a76be2b6abaea5977a259826298990ef0">quicr_token_alias_type_t</a> quicr_token::alias_type</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-<p>Alias operation. </p>
-
-</div>
-</div>
-<a id="a0bdef525b4ee1fe0ae120ea2c3910fa6"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a0bdef525b4ee1fe0ae120ea2c3910fa6">&#9670;&nbsp;</a></span>has_token_alias</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">bool quicr_token::has_token_alias</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-<p>Whether token_alias is present. </p>
-
-</div>
-</div>
-<a id="a9be7a3d6220dc32ea5f2b411638557d7"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a9be7a3d6220dc32ea5f2b411638557d7">&#9670;&nbsp;</a></span>has_token_type</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">bool quicr_token::has_token_type</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-<p>Whether token_type is present. </p>
-
-</div>
-</div>
-<a id="a94aed4503c7d0509b126438e279666c2"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a94aed4503c7d0509b126438e279666c2">&#9670;&nbsp;</a></span>token_alias</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">uint64_t quicr_token::token_alias</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-<p>Alias value when present. </p>
-
-</div>
-</div>
 <a id="a24305e256e3b0890d872d9336eca1665"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a24305e256e3b0890d872d9336eca1665">&#9670;&nbsp;</a></span>token_type</h2>
 
@@ -195,7 +119,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Token type when present. </p>
+<p>Token format identifier. </p>
 
 </div>
 </div>
@@ -211,7 +135,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Borrowed callback-scoped token bytes. </p>
+<p>Opaque credential bytes. </p>
 
 </div>
 </div>

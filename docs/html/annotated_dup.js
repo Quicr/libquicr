@@ -9,6 +9,7 @@ var annotated_dup =
         [ "Location", "structquicr_1_1messages_1_1Location.html", "structquicr_1_1messages_1_1Location" ],
         [ "FetchEndLocation", "structquicr_1_1messages_1_1FetchEndLocation.html", "structquicr_1_1messages_1_1FetchEndLocation" ],
         [ "KeyValuePair", "structquicr_1_1messages_1_1KeyValuePair.html", "structquicr_1_1messages_1_1KeyValuePair" ],
+        [ "AuthToken", "structquicr_1_1messages_1_1AuthToken.html", "structquicr_1_1messages_1_1AuthToken" ],
         [ "Token", "structquicr_1_1messages_1_1Token.html", "structquicr_1_1messages_1_1Token" ],
         [ "SubscriptionFilter", "structquicr_1_1messages_1_1SubscriptionFilter.html", "structquicr_1_1messages_1_1SubscriptionFilter" ],
         [ "TrackFilter", "structquicr_1_1messages_1_1TrackFilter.html", "structquicr_1_1messages_1_1TrackFilter" ],

@@ -103,6 +103,7 @@ $(document).ready(function(){initNavTree('ctrl__message__types_8h.html',''); ini
 <code>#include &lt;stdexcept&gt;</code><br />
 <code>#include &lt;string&gt;</code><br />
 <code>#include &lt;tuple&gt;</code><br />
+<code>#include &lt;utility&gt;</code><br />
 <code>#include &lt;variant&gt;</code><br />
 </div>
 <p><a href="ctrl__message__types_8h_source.html">Go to the source code of this file.</a></p>
@@ -120,7 +121,11 @@ Classes</h2></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1messages_1_1KeyValuePair.html">quicr::messages::KeyValuePair&lt; T &gt;</a></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1messages_1_1AuthToken.html">quicr::messages::AuthToken</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Authorization token.  <a href="structquicr_1_1messages_1_1AuthToken.html#details">More...</a><br /></td></tr>
+<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1messages_1_1Token.html">quicr::messages::Token</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Auth token wire format.  <a href="structquicr_1_1messages_1_1Token.html#details">More...</a><br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr_1_1messages_1_1SubscriptionFilter.html">quicr::messages::SubscriptionFilter</a></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -196,6 +201,9 @@ Enumerations</h2></td></tr>
  }</td></tr>
 <tr class="memdesc:a606d9262ae59e1a7e078a24f9d01bee1"><td class="mdescLeft">&#160;</td><td class="mdescRight">SETUP option type codes.  <a href="namespacequicr_1_1messages.html#a606d9262ae59e1a7e078a24f9d01bee1">More...</a><br /></td></tr>
 <tr class="separator:a606d9262ae59e1a7e078a24f9d01bee1"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a9c772f089e11ba750163ab45179bec25"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacequicr_1_1messages.html#a9c772f089e11ba750163ab45179bec25">quicr::messages::AuthTokenType</a> : std::uint64_t { <a class="el" href="namespacequicr_1_1messages.html#a9c772f089e11ba750163ab45179bec25a708726f5a1da9b65810a3035812da5a8">quicr::messages::kApplicationDefined</a> = 0
+ }</td></tr>
+<tr class="separator:a9c772f089e11ba750163ab45179bec25"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ae23e69bec511588a8ac56da335bf9d67"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacequicr_1_1messages.html#ae23e69bec511588a8ac56da335bf9d67">quicr::messages::GroupOrder</a> : uint8_t { <a class="el" href="namespacequicr_1_1messages.html#ae23e69bec511588a8ac56da335bf9d67a0d68e3b64f62d7fb0b0d23a05f09b624">quicr::messages::kAscending</a> = 0x1
 , <a class="el" href="namespacequicr_1_1messages.html#ae23e69bec511588a8ac56da335bf9d67a163fcd817692b23b6b3a308c8ace797c">quicr::messages::kDescending</a> = 0x2
  }</td></tr>

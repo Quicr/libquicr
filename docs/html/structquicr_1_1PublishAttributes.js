@@ -1,6 +1,6 @@
 var structquicr_1_1PublishAttributes =
 [
-    [ "auth_tokens", "structquicr_1_1PublishAttributes.html#a2252ef8c7178189f5543fb14ffbef077", null ],
+    [ "auth_tokens", "structquicr_1_1PublishAttributes.html#a2a8fa9af8aa0be1cba61cf62d210c7d9", null ],
     [ "default_publisher_group_order", "structquicr_1_1PublishAttributes.html#a326194b0380c1c9fd645e268c035e445", null ],
     [ "delivery_timeout", "structquicr_1_1PublishAttributes.html#a10f3af2c363494ebc9c9afe1b056f101", null ],
     [ "dynamic_groups", "structquicr_1_1PublishAttributes.html#a0d6d216972d2ac1d85f1e1a0fb058a85", null ],

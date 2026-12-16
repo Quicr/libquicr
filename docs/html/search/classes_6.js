@@ -1,5 +1,6 @@
 var searchData=
 [
-  ['keyvaluepair_1504',['KeyValuePair',['../structquicr_1_1messages_1_1KeyValuePair.html',1,'quicr::messages']]],
-  ['keyvaluepairs_1505',['KeyValuePairs',['../classquicr_1_1messages_1_1KeyValuePairs.html',1,'quicr::messages']]]
+  ['joiningfetch_1498',['JoiningFetch',['../structquicr_1_1SubscribeTrackHandler_1_1JoiningFetch.html',1,'quicr::SubscribeTrackHandler']]],
+  ['joiningfetchattributes_1499',['JoiningFetchAttributes',['../structquicr_1_1JoiningFetchAttributes.html',1,'quicr']]],
+  ['joiningfetchhandler_1500',['JoiningFetchHandler',['../classquicr_1_1JoiningFetchHandler.html',1,'quicr']]]
 ];

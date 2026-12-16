@@ -243,6 +243,9 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a7b2ed97a924d86a55bb608ac453d7d26"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1TrackHandler.html#a7b2ed97a924d86a55bb608ac453d7d26">IsRegistered</a> () const</td></tr>
 <tr class="memdesc:a7b2ed97a924d86a55bb608ac453d7d26"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether this handler is registered with a live session.  <a href="classquicr_1_1TrackHandler.html#a7b2ed97a924d86a55bb608ac453d7d26">More...</a><br /></td></tr>
 <tr class="separator:a7b2ed97a924d86a55bb608ac453d7d26"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a2244a07a10e967980761a908b3a83363"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1TrackHandler.html#a2244a07a10e967980761a908b3a83363">SetAuthTokens</a> (std::vector&lt; <a class="el" href="structquicr_1_1messages_1_1AuthToken.html">messages::AuthToken</a> &gt; auth_tokens)</td></tr>
+<tr class="memdesc:a2244a07a10e967980761a908b3a83363"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the credentials.  <a href="classquicr_1_1TrackHandler.html#a2244a07a10e967980761a908b3a83363">More...</a><br /></td></tr>
+<tr class="separator:a2244a07a10e967980761a908b3a83363"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a5c86b5813da3a2db45239f99e0c1337b"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1TrackHandler.html#a5c86b5813da3a2db45239f99e0c1337b">RequestError</a> (<a class="el" href="namespacequicr.html#afa08da627c4aa379f61774da6ba93b61">ErrorCode</a> error_code, std::string reason)</td></tr>
 <tr class="memdesc:a5c86b5813da3a2db45239f99e0c1337b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Handles a REQUEST_ERROR for this handler.  <a href="classquicr_1_1TrackHandler.html#a5c86b5813da3a2db45239f99e0c1337b">More...</a><br /></td></tr>
 <tr class="separator:a5c86b5813da3a2db45239f99e0c1337b"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -1718,6 +1721,46 @@ template&lt;typename T &gt; </div>
 <dl class="exception"><dt>Exceptions</dt><dd>
   <table class="exception">
     <tr><td class="paramname">std::runtime_error</td><td>If the handler was not registered to a session. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="a2244a07a10e967980761a908b3a83363"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2244a07a10e967980761a908b3a83363">&#9670;&nbsp;</a></span>SetAuthTokens()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void quicr::TrackHandler::SetAuthTokens </td>
+          <td>(</td>
+          <td class="paramtype">std::vector&lt; <a class="el" href="structquicr_1_1messages_1_1AuthToken.html">messages::AuthToken</a> &gt;&#160;</td>
+          <td class="paramname"><em>auth_tokens</em></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Set the credentials. </p>
+<p>These credentials can be updated at any time, and the current credentials will be used for updates or migration when needed. </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">auth_tokens</td><td>List of non-duplicated tokens. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="exception"><dt>Exceptions</dt><dd>
+  <table class="exception">
+    <tr><td class="paramname">std::invalid_argument</td><td>if tokens repeat the same type and value. </td></tr>
   </table>
   </dd>
 </dl>

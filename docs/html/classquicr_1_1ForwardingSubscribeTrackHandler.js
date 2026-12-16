@@ -54,6 +54,7 @@ var classquicr_1_1ForwardingSubscribeTrackHandler =
     [ "RequestOkReceived", "classquicr_1_1ForwardingSubscribeTrackHandler.html#a88eb0e3cb3501aef7b6d8d900f28d216", null ],
     [ "RequestUpdateReceived", "classquicr_1_1ForwardingSubscribeTrackHandler.html#a3c07d9be23f528614085804ebae6961a", null ],
     [ "Resume", "classquicr_1_1ForwardingSubscribeTrackHandler.html#a5596806e21558bae8d4e2aa4aa27821d", null ],
+    [ "SetAuthTokens", "classquicr_1_1ForwardingSubscribeTrackHandler.html#a2244a07a10e967980761a908b3a83363", null ],
     [ "SetDeliveryTimeout", "classquicr_1_1ForwardingSubscribeTrackHandler.html#a5216b2c6dd5d6903edadc2afa0f34b52", null ],
     [ "SetLatestLocation", "classquicr_1_1ForwardingSubscribeTrackHandler.html#ad0b663b054a8fa22e335f7899da57177", null ],
     [ "SetNewGroupRequestId", "classquicr_1_1ForwardingSubscribeTrackHandler.html#a8a2a11b340185d3fcc9e2863bd7413b7", null ],

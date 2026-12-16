@@ -61,6 +61,7 @@ var classquicr_1_1PublishFetchHandler =
     [ "RequestError", "classquicr_1_1PublishFetchHandler.html#a5c86b5813da3a2db45239f99e0c1337b", null ],
     [ "RequestOkReceived", "classquicr_1_1PublishFetchHandler.html#a55c7a27bc5500753f4a70b0e494e4530", null ],
     [ "RequestUpdateReceived", "classquicr_1_1PublishFetchHandler.html#a7badee3f42ce90a77e39f1fbcfff7b43", null ],
+    [ "SetAuthTokens", "classquicr_1_1PublishFetchHandler.html#a2244a07a10e967980761a908b3a83363", null ],
     [ "SetDefaultTrackMode", "classquicr_1_1PublishFetchHandler.html#a0f75935f83071281296396ac7979a83b", null ],
     [ "SetDefaultTTL", "classquicr_1_1PublishFetchHandler.html#a67d76f9c4e1c9a97d8f64451f6159677", null ],
     [ "SetPublisherPriority", "classquicr_1_1PublishFetchHandler.html#a0168276950b8feef9874780bd7259e51", null ],

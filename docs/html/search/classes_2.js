@@ -1,7 +1,7 @@
 var searchData=
 [
-  ['enqueueflags_1485',['EnqueueFlags',['../structquicr_1_1Transport_1_1EnqueueFlags.html',1,'quicr::Transport']]],
-  ['error_1486',['Error',['../structquicr_1_1Error.html',1,'quicr']]],
-  ['expected_1487',['Expected',['../classquicr_1_1Expected.html',1,'quicr']]],
-  ['expected_3c_20void_2c_20e_20_3e_1488',['Expected&lt; void, E &gt;',['../classquicr_1_1Expected_3_01void_00_01E_01_4.html',1,'quicr']]]
+  ['datagramheaderproperties_1478',['DatagramHeaderProperties',['../structquicr_1_1messages_1_1DatagramHeaderProperties.html',1,'quicr::messages']]],
+  ['datastorage_1479',['DataStorage',['../classquicr_1_1DataStorage.html',1,'quicr']]],
+  ['datastoragedynview_1480',['DataStorageDynView',['../classquicr_1_1DataStorageDynView.html',1,'quicr']]],
+  ['delegate_1481',['Delegate',['../classquicr_1_1Connection_1_1Delegate.html',1,'quicr::Connection']]]
 ];

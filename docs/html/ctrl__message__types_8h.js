@@ -4,12 +4,16 @@ var ctrl__message__types_8h =
     [ "Location", "structquicr_1_1messages_1_1Location.html", "structquicr_1_1messages_1_1Location" ],
     [ "FetchEndLocation", "structquicr_1_1messages_1_1FetchEndLocation.html", "structquicr_1_1messages_1_1FetchEndLocation" ],
     [ "KeyValuePair", "structquicr_1_1messages_1_1KeyValuePair.html", "structquicr_1_1messages_1_1KeyValuePair" ],
+    [ "AuthToken", "structquicr_1_1messages_1_1AuthToken.html", "structquicr_1_1messages_1_1AuthToken" ],
     [ "Token", "structquicr_1_1messages_1_1Token.html", "structquicr_1_1messages_1_1Token" ],
     [ "SubscriptionFilter", "structquicr_1_1messages_1_1SubscriptionFilter.html", "structquicr_1_1messages_1_1SubscriptionFilter" ],
     [ "TrackFilter", "structquicr_1_1messages_1_1TrackFilter.html", "structquicr_1_1messages_1_1TrackFilter" ],
     [ "KeyValuePairs", "classquicr_1_1messages_1_1KeyValuePairs.html", "classquicr_1_1messages_1_1KeyValuePairs" ],
     [ "TrackExtensions", "classquicr_1_1messages_1_1TrackExtensions.html", "classquicr_1_1messages_1_1TrackExtensions" ],
     [ "Filter", "ctrl__message__types_8h.html#abb444a861dc440df4991cd5e75d475aa", null ],
+    [ "AuthTokenType", "ctrl__message__types_8h.html#a9c772f089e11ba750163ab45179bec25", [
+      [ "kApplicationDefined", "ctrl__message__types_8h.html#a9c772f089e11ba750163ab45179bec25a708726f5a1da9b65810a3035812da5a8", null ]
+    ] ],
     [ "ControlMessageType", "ctrl__message__types_8h.html#ad2340d2d263efbe3a1e7630b714ed39c", [
       [ "kRequestUpdate", "ctrl__message__types_8h.html#ad2340d2d263efbe3a1e7630b714ed39ca14646f4051aaf1b040515bc5bf645ba5", null ],
       [ "kSubscribe", "ctrl__message__types_8h.html#ad2340d2d263efbe3a1e7630b714ed39cac0acd4d9ef5688b94cd5a587724a1e2e", null ],

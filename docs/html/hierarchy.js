@@ -1,5 +1,6 @@
 var hierarchy =
 [
+    [ "quicr::messages::AuthToken", "structquicr_1_1messages_1_1AuthToken.html", null ],
     [ "quicr::Cache< K, T >", "classquicr_1_1Cache.html", null ],
     [ "quicr::Session::Callbacks", "structquicr_1_1Session_1_1Callbacks.html", [
       [ "quicr::Session::ClientCallbacks", "structquicr_1_1Session_1_1ClientCallbacks.html", null ],

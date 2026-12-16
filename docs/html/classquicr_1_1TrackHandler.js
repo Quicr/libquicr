@@ -13,6 +13,7 @@ var classquicr_1_1TrackHandler =
     [ "RequestError", "classquicr_1_1TrackHandler.html#a5c86b5813da3a2db45239f99e0c1337b", null ],
     [ "RequestOkReceived", "classquicr_1_1TrackHandler.html#a448ebbcbf3b1c69f9b11c3e14e768a5d", null ],
     [ "RequestUpdateReceived", "classquicr_1_1TrackHandler.html#a99cb48b649fd59874c1417dd984277c5", null ],
+    [ "SetAuthTokens", "classquicr_1_1TrackHandler.html#a2244a07a10e967980761a908b3a83363", null ],
     [ "Session", "classquicr_1_1TrackHandler.html#afbdd63a566878ce30072e785ca7e7740", null ],
     [ "binding_operation_mutex_", "classquicr_1_1TrackHandler.html#a5f7b89a0ff6b85b1734489d165ad5fa8", null ],
     [ "full_track_name_", "classquicr_1_1TrackHandler.html#a84b841fe2b3128993a2ccaba645c1ced", null ]

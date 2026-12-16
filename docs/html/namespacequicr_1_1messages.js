@@ -4,6 +4,7 @@ var namespacequicr_1_1messages =
     [ "Location", "structquicr_1_1messages_1_1Location.html", "structquicr_1_1messages_1_1Location" ],
     [ "FetchEndLocation", "structquicr_1_1messages_1_1FetchEndLocation.html", "structquicr_1_1messages_1_1FetchEndLocation" ],
     [ "KeyValuePair", "structquicr_1_1messages_1_1KeyValuePair.html", "structquicr_1_1messages_1_1KeyValuePair" ],
+    [ "AuthToken", "structquicr_1_1messages_1_1AuthToken.html", "structquicr_1_1messages_1_1AuthToken" ],
     [ "Token", "structquicr_1_1messages_1_1Token.html", "structquicr_1_1messages_1_1Token" ],
     [ "SubscriptionFilter", "structquicr_1_1messages_1_1SubscriptionFilter.html", "structquicr_1_1messages_1_1SubscriptionFilter" ],
     [ "TrackFilter", "structquicr_1_1messages_1_1TrackFilter.html", "structquicr_1_1messages_1_1TrackFilter" ],
@@ -27,6 +28,9 @@ var namespacequicr_1_1messages =
     [ "Parameter", "namespacequicr_1_1messages.html#ac9a425a819cfb29ce80d40f9ad9da13b", null ],
     [ "Parameters", "namespacequicr_1_1messages.html#ae3085a8b393b6b12a488019656437241", null ],
     [ "SetupParameter", "namespacequicr_1_1messages.html#a6b81342fff47c7d7ca6684c0f60e1e49", null ],
+    [ "AuthTokenType", "namespacequicr_1_1messages.html#a9c772f089e11ba750163ab45179bec25", [
+      [ "kApplicationDefined", "namespacequicr_1_1messages.html#a9c772f089e11ba750163ab45179bec25a708726f5a1da9b65810a3035812da5a8", null ]
+    ] ],
     [ "ControlMessageType", "namespacequicr_1_1messages.html#ad2340d2d263efbe3a1e7630b714ed39c", [
       [ "kRequestUpdate", "namespacequicr_1_1messages.html#ad2340d2d263efbe3a1e7630b714ed39ca14646f4051aaf1b040515bc5bf645ba5", null ],
       [ "kSubscribe", "namespacequicr_1_1messages.html#ad2340d2d263efbe3a1e7630b714ed39cac0acd4d9ef5688b94cd5a587724a1e2e", null ],
@@ -185,7 +189,6 @@ var namespacequicr_1_1messages =
       [ "kInvalidAuthority", "namespacequicr_1_1messages.html#a0e3a3939117bc66e7b9f6502300f2a60a32ac2061c7c3e076f8ffcf45c6aea828", null ],
       [ "kMalformedAuthority", "namespacequicr_1_1messages.html#a0e3a3939117bc66e7b9f6502300f2a60a1c4df05cfd6e20f74c9470c483ae77b1", null ]
     ] ],
-    [ "CollectAuthTokens", "namespacequicr_1_1messages.html#a18d05bd11dcba7181dc253b58acdc5b2", null ],
     [ "ContainsAnyFilter", "namespacequicr_1_1messages.html#a60564b2ff75987d5a018e1e275e32e28", null ],
     [ "DeserializeFilter", "namespacequicr_1_1messages.html#a467c4503cc7c257170705cd5c2620274", null ],
     [ "GetFilterParameterType", "namespacequicr_1_1messages.html#aaa60f21ea98a7df6c7f8922fa9b5780e", null ],

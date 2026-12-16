@@ -29,6 +29,7 @@ var classquicr_1_1SubscribeNamespaceHandler =
     [ "RequestError", "classquicr_1_1SubscribeNamespaceHandler.html#a4ef6013879ff39766a50eb788465cc26", null ],
     [ "RequestOkReceived", "classquicr_1_1SubscribeNamespaceHandler.html#a93c9049d45e592331ece68fe8b0ace18", null ],
     [ "RequestUpdateReceived", "classquicr_1_1SubscribeNamespaceHandler.html#a5035f60d560022c50c89d0ec241cdde7", null ],
+    [ "SetAuthTokens", "classquicr_1_1SubscribeNamespaceHandler.html#a2244a07a10e967980761a908b3a83363", null ],
     [ "SetStatus", "classquicr_1_1SubscribeNamespaceHandler.html#a55a790880763d16550a4715d3c82e866", null ],
     [ "StatusChanged", "classquicr_1_1SubscribeNamespaceHandler.html#a06cb6f83135afc089906278243f3325c", null ],
     [ "Session", "classquicr_1_1SubscribeNamespaceHandler.html#afbdd63a566878ce30072e785ca7e7740", null ],

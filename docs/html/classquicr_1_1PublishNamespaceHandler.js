@@ -22,6 +22,7 @@ var classquicr_1_1PublishNamespaceHandler =
     [ "RequestError", "classquicr_1_1PublishNamespaceHandler.html#a7fcc760eba2cf1e3010703255b75638a", null ],
     [ "RequestOkReceived", "classquicr_1_1PublishNamespaceHandler.html#a931641441fbf1629df24c6799e094d76", null ],
     [ "RequestUpdateReceived", "classquicr_1_1PublishNamespaceHandler.html#a089f0bbdb9ca35f339305d707f5a6c66", null ],
+    [ "SetAuthTokens", "classquicr_1_1PublishNamespaceHandler.html#a2244a07a10e967980761a908b3a83363", null ],
     [ "SetStatus", "classquicr_1_1PublishNamespaceHandler.html#a54647210b596ee9e9f4850d996c7802e", null ],
     [ "StatusChanged", "classquicr_1_1PublishNamespaceHandler.html#aadd951b5ff1c6ee5e1eba6fa1b59f176", null ],
     [ "Session", "classquicr_1_1PublishNamespaceHandler.html#afbdd63a566878ce30072e785ca7e7740", null ],

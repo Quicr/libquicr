@@ -28,7 +28,6 @@ var parameters_8h =
       [ "kTrackFilter", "parameters_8h.html#ab6bd53f5f6274adbe9cdb49b927273eea48fcda3d801de1e5e23631da67395fe0", null ],
       [ "kInvalid", "parameters_8h.html#ab6bd53f5f6274adbe9cdb49b927273eeab10913c938482a8aa4ba85b7a1116cb4", null ]
     ] ],
-    [ "CollectAuthTokens", "parameters_8h.html#a18d05bd11dcba7181dc253b58acdc5b2", null ],
     [ "ContainsAnyFilter", "parameters_8h.html#a60564b2ff75987d5a018e1e275e32e28", null ],
     [ "GetFilterParameterType", "parameters_8h.html#aaa60f21ea98a7df6c7f8922fa9b5780e", null ],
     [ "GetParameterSpec", "parameters_8h.html#a9eb8821ba88706418b42ecd026a2e63e", null ],

@@ -1,6 +1,7 @@
 var quicr_8h =
 [
     [ "quicr_byte_span", "structquicr__byte__span.html", "structquicr__byte__span" ],
+    [ "quicr_token", "structquicr__token.html", "structquicr__token" ],
     [ "quicr_location", "structquicr__location.html", "structquicr__location" ],
     [ "quicr_fetch_end_location", "structquicr__fetch__end__location.html", "structquicr__fetch__end__location" ],
     [ "quicr_transport_config", "structquicr__transport__config.html", "structquicr__transport__config" ],
@@ -43,7 +44,6 @@ var quicr_8h =
     [ "quicr_publish_namespace_attributes", "structquicr__publish__namespace__attributes.html", "structquicr__publish__namespace__attributes" ],
     [ "quicr_standalone_fetch_attributes", "structquicr__standalone__fetch__attributes.html", "structquicr__standalone__fetch__attributes" ],
     [ "quicr_joining_fetch_attributes", "structquicr__joining__fetch__attributes.html", "structquicr__joining__fetch__attributes" ],
-    [ "quicr_token", "structquicr__token.html", "structquicr__token" ],
     [ "quicr_session_manager_callbacks", "structquicr__session__manager__callbacks.html", "structquicr__session__manager__callbacks" ],
     [ "quicr_byte_span_t", "quicr_8h.html#a823a82900ef862fa9668a0ac526e8209", null ],
     [ "quicr_client_config_t", "quicr_8h.html#a9da809773cf251eda2ff88f274220d88", null ],
@@ -120,7 +120,6 @@ var quicr_8h =
     [ "quicr_subscribe_track_metrics_t", "quicr_8h.html#a0223aa92dcd9329fd29eb1090161be4c", null ],
     [ "quicr_subscription_filter_t", "quicr_8h.html#a303a339e95f321dad206dd51bf5783a8", null ],
     [ "quicr_subscription_filter_type_t", "quicr_8h.html#a99c353f3b03e0e7e3f5516835dac8f97", null ],
-    [ "quicr_token_alias_type_t", "quicr_8h.html#a76be2b6abaea5977a259826298990ef0", null ],
     [ "quicr_token_t", "quicr_8h.html#a15d29eb545886e75d1e8462f836c6292", null ],
     [ "quicr_track_extensions_t", "quicr_8h.html#ac10d927a3a171f0ab55527df69a51f24", null ],
     [ "quicr_track_filter_t", "quicr_8h.html#a313e84b937af7ddac1b08233ac5180d2", null ],
@@ -190,6 +189,7 @@ var quicr_8h =
     [ "quicr_publish_track_handler_get_publisher_priority", "quicr_8h.html#a5adde745724f35131b157f0003ef61e9", null ],
     [ "quicr_publish_track_handler_get_status", "quicr_8h.html#acbdb4a234b3f59520d7f00a5684309d4", null ],
     [ "quicr_publish_track_handler_publish_object", "quicr_8h.html#a43860c8ceeeacc8e9549119dddcf60d7", null ],
+    [ "quicr_publish_track_handler_set_auth_tokens", "quicr_8h.html#af29a07a9bec9ebccc039f4c099c17792", null ],
     [ "quicr_publish_track_handler_set_default_track_mode", "quicr_8h.html#a0a212fdacb75777dc354f312b52b5a50", null ],
     [ "quicr_publish_track_handler_set_default_ttl", "quicr_8h.html#a2b1342f610536b2d9199c8788d038dfd", null ],
     [ "quicr_publish_track_handler_set_publish_object_priority", "quicr_8h.html#a6ac1eeb5088d5e3221714ef91a39f221", null ],

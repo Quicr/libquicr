@@ -102,6 +102,9 @@ Classes</h2></td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__byte__span.html">quicr_byte_span</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Non-owning byte span.  <a href="structquicr__byte__span.html#details">More...</a><br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__token.html">quicr_token</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Application-facing authorization credential.  <a href="structquicr__token.html#details">More...</a><br /></td></tr>
+<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__location.html">quicr_location</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Object location within a track.  <a href="structquicr__location.html#details">More...</a><br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -228,9 +231,6 @@ Classes</h2></td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__joining__fetch__attributes.html">quicr_joining_fetch_attributes</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Inbound joining-fetch attributes, callback-scoped.  <a href="structquicr__joining__fetch__attributes.html#details">More...</a><br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__token.html">quicr_token</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Parsed authorization token.  <a href="structquicr__token.html#details">More...</a><br /></td></tr>
-<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structquicr__session__manager__callbacks.html">quicr_session_manager_callbacks</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Optional callbacks copied at manager creation.  <a href="structquicr__session__manager__callbacks.html#details">More...</a><br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -240,6 +240,9 @@ Typedefs</h2></td></tr>
 <tr class="memitem:a823a82900ef862fa9668a0ac526e8209"><td class="memItemLeft" align="right" valign="top">typedef struct <a class="el" href="structquicr__byte__span.html">quicr_byte_span</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="quicr_8h.html#a823a82900ef862fa9668a0ac526e8209">quicr_byte_span_t</a></td></tr>
 <tr class="memdesc:a823a82900ef862fa9668a0ac526e8209"><td class="mdescLeft">&#160;</td><td class="mdescRight">Non-owning byte span.  <a href="quicr_8h.html#a823a82900ef862fa9668a0ac526e8209">More...</a><br /></td></tr>
 <tr class="separator:a823a82900ef862fa9668a0ac526e8209"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a15d29eb545886e75d1e8462f836c6292"><td class="memItemLeft" align="right" valign="top">typedef struct <a class="el" href="structquicr__token.html">quicr_token</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="quicr_8h.html#a15d29eb545886e75d1e8462f836c6292">quicr_token_t</a></td></tr>
+<tr class="memdesc:a15d29eb545886e75d1e8462f836c6292"><td class="mdescLeft">&#160;</td><td class="mdescRight">Application-facing authorization credential.  <a href="quicr_8h.html#a15d29eb545886e75d1e8462f836c6292">More...</a><br /></td></tr>
+<tr class="separator:a15d29eb545886e75d1e8462f836c6292"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ad219daca70aec36381dd9cac4c76f0cf"><td class="memItemLeft" align="right" valign="top">typedef struct <a class="el" href="structquicr__location.html">quicr_location</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="quicr_8h.html#ad219daca70aec36381dd9cac4c76f0cf">quicr_location_t</a></td></tr>
 <tr class="memdesc:ad219daca70aec36381dd9cac4c76f0cf"><td class="mdescLeft">&#160;</td><td class="mdescRight">Object location within a track.  <a href="quicr_8h.html#ad219daca70aec36381dd9cac4c76f0cf">More...</a><br /></td></tr>
 <tr class="separator:ad219daca70aec36381dd9cac4c76f0cf"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -420,9 +423,6 @@ Typedefs</h2></td></tr>
 <tr class="memitem:acb85d5da1801fcd42392e3c2b7ab1786"><td class="memItemLeft" align="right" valign="top">typedef struct <a class="el" href="structquicr__track__status__handler__callbacks.html">quicr_track_status_handler_callbacks</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="quicr_8h.html#acb85d5da1801fcd42392e3c2b7ab1786">quicr_track_status_handler_callbacks_t</a></td></tr>
 <tr class="memdesc:acb85d5da1801fcd42392e3c2b7ab1786"><td class="mdescLeft">&#160;</td><td class="mdescRight">Optional callbacks copied at track-status handler creation.  <a href="quicr_8h.html#acb85d5da1801fcd42392e3c2b7ab1786">More...</a><br /></td></tr>
 <tr class="separator:acb85d5da1801fcd42392e3c2b7ab1786"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a15d29eb545886e75d1e8462f836c6292"><td class="memItemLeft" align="right" valign="top">typedef struct <a class="el" href="structquicr__token.html">quicr_token</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="quicr_8h.html#a15d29eb545886e75d1e8462f836c6292">quicr_token_t</a></td></tr>
-<tr class="memdesc:a15d29eb545886e75d1e8462f836c6292"><td class="mdescLeft">&#160;</td><td class="mdescRight">Parsed authorization token.  <a href="quicr_8h.html#a15d29eb545886e75d1e8462f836c6292">More...</a><br /></td></tr>
-<tr class="separator:a15d29eb545886e75d1e8462f836c6292"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a11eb4c4d4e5f5814216cba722465122b"><td class="memItemLeft" align="right" valign="top">typedef struct quicr_session_manager&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="quicr_8h.html#a11eb4c4d4e5f5814216cba722465122b">quicr_session_manager_t</a></td></tr>
 <tr class="memdesc:a11eb4c4d4e5f5814216cba722465122b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Opaque owner of transports, sessions, session handles, and handler registrations.  <a href="quicr_8h.html#a11eb4c4d4e5f5814216cba722465122b">More...</a><br /></td></tr>
 <tr class="separator:a11eb4c4d4e5f5814216cba722465122b"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -516,6 +516,9 @@ Functions</h2></td></tr>
 <tr class="memitem:aa5b427758c4d4bdb4c56f5ffd5bcee1c"><td class="memItemLeft" align="right" valign="top">QUICR_C_API <a class="el" href="quicr_8h.html#ae4955ef5a4d15bee2bc3feef0b705f9a">quicr_status_t</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="quicr_8h.html#aa5b427758c4d4bdb4c56f5ffd5bcee1c">quicr_publish_track_handler_create</a> (const <a class="el" href="quicr_8h.html#a9b14d11157159e2f55768a6e58aad003">quicr_publish_track_handler_callbacks_t</a> *callbacks, const <a class="el" href="quicr_8h.html#a1dc8e31539781d7e466db5a2822a73b4">quicr_full_track_name_t</a> *ftn, <a class="el" href="quicr_8h.html#a39c7a037bdab18794e51746930991ab9">quicr_track_mode_t</a> track_mode, uint8_t publisher_priority, uint8_t publish_object_priority, uint32_t default_ttl, const <a class="el" href="quicr_8h.html#ad219daca70aec36381dd9cac4c76f0cf">quicr_location_t</a> *largest_location, <a class="el" href="quicr_8h.html#a8c70a1ea3e14d053beaddac5699aba2f">quicr_publish_track_handler_t</a> **handler)</td></tr>
 <tr class="memdesc:aa5b427758c4d4bdb4c56f5ffd5bcee1c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Create a detached publish-track handler, copying ftn and callback table.  <a href="quicr_8h.html#aa5b427758c4d4bdb4c56f5ffd5bcee1c">More...</a><br /></td></tr>
 <tr class="separator:aa5b427758c4d4bdb4c56f5ffd5bcee1c"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:af29a07a9bec9ebccc039f4c099c17792"><td class="memItemLeft" align="right" valign="top">QUICR_C_API <a class="el" href="quicr_8h.html#ae4955ef5a4d15bee2bc3feef0b705f9a">quicr_status_t</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="quicr_8h.html#af29a07a9bec9ebccc039f4c099c17792">quicr_publish_track_handler_set_auth_tokens</a> (<a class="el" href="quicr_8h.html#a8c70a1ea3e14d053beaddac5699aba2f">quicr_publish_track_handler_t</a> *handler, const <a class="el" href="quicr_8h.html#a15d29eb545886e75d1e8462f836c6292">quicr_token_t</a> *tokens, size_t count)</td></tr>
+<tr class="memdesc:af29a07a9bec9ebccc039f4c099c17792"><td class="mdescLeft">&#160;</td><td class="mdescRight">Copy the credentials for PUBLISH before starting the handler.  <a href="quicr_8h.html#af29a07a9bec9ebccc039f4c099c17792">More...</a><br /></td></tr>
+<tr class="separator:af29a07a9bec9ebccc039f4c099c17792"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ae9b103d784270ca459c7e7cb5bd221ca"><td class="memItemLeft" align="right" valign="top">QUICR_C_API void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="quicr_8h.html#ae9b103d784270ca459c7e7cb5bd221ca">quicr_publish_track_handler_destroy</a> (<a class="el" href="quicr_8h.html#a8c70a1ea3e14d053beaddac5699aba2f">quicr_publish_track_handler_t</a> *handler)</td></tr>
 <tr class="memdesc:ae9b103d784270ca459c7e7cb5bd221ca"><td class="mdescLeft">&#160;</td><td class="mdescRight">Synchronously remove and destroy a publish handler.  <a href="quicr_8h.html#ae9b103d784270ca459c7e7cb5bd221ca">More...</a><br /></td></tr>
 <tr class="separator:ae9b103d784270ca459c7e7cb5bd221ca"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -1224,17 +1227,6 @@ Functions</h2></td></tr>
 <tr class="memitem:a5c33bc6d35c9573c434a4d9f4f50ef12"><td class="memItemLeft" align="right" valign="top">typedef uint8_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="quicr_8h.html#a5c33bc6d35c9573c434a4d9f4f50ef12">quicr_track_status_handler_status_t</a></td></tr>
 <tr class="memdesc:a5c33bc6d35c9573c434a4d9f4f50ef12"><td class="mdescLeft">&#160;</td><td class="mdescRight">Track-status query lifecycle status.  <a href="quicr_8h.html#a5c33bc6d35c9573c434a4d9f4f50ef12">More...</a><br /></td></tr>
 <tr class="separator:a5c33bc6d35c9573c434a4d9f4f50ef12"><td class="memSeparator" colspan="2">&#160;</td></tr>
-</table><table class="memberdecls">
-<tr class="heading"><td colspan="2"><h2 class="groupheader">Authorization token alias operations</h2></td></tr>
-<tr class="memitem:a39fca1837c5ce7715cbf571669660c13"><td class="memItemLeft" align="right" valign="top">enum &#160;</td><td class="memItemRight" valign="bottom">{ <a class="el" href="quicr_8h.html#a39fca1837c5ce7715cbf571669660c13a40428836531af41d233f2731f22ce14f">QUICR_TOKEN_ALIAS_TYPE_DELETE</a> = 0
-, <a class="el" href="quicr_8h.html#a39fca1837c5ce7715cbf571669660c13a5773f6f4c1bc974f240393c9093562ee">QUICR_TOKEN_ALIAS_TYPE_REGISTER</a> = 1
-, <a class="el" href="quicr_8h.html#a39fca1837c5ce7715cbf571669660c13abc51445e420064c7ada8ed8b63faf55b">QUICR_TOKEN_ALIAS_TYPE_USE_ALIAS</a> = 2
-, <a class="el" href="quicr_8h.html#a39fca1837c5ce7715cbf571669660c13aef2366f0aa20c6559103594554149f67">QUICR_TOKEN_ALIAS_TYPE_USE_VALUE</a> = 3
- }</td></tr>
-<tr class="separator:a39fca1837c5ce7715cbf571669660c13"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a76be2b6abaea5977a259826298990ef0"><td class="memItemLeft" align="right" valign="top">typedef uint64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="quicr_8h.html#a76be2b6abaea5977a259826298990ef0">quicr_token_alias_type_t</a></td></tr>
-<tr class="memdesc:a76be2b6abaea5977a259826298990ef0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Authorization-token alias operation.  <a href="quicr_8h.html#a76be2b6abaea5977a259826298990ef0">More...</a><br /></td></tr>
-<tr class="separator:a76be2b6abaea5977a259826298990ef0"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <h2 class="groupheader">Typedef Documentation</h2>
 <a id="a823a82900ef862fa9668a0ac526e8209"></a>
@@ -2457,22 +2449,6 @@ Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="a76be2b6abaea5977a259826298990ef0"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a76be2b6abaea5977a259826298990ef0">&#9670;&nbsp;</a></span>quicr_token_alias_type_t</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">typedef uint64_t <a class="el" href="quicr_8h.html#a76be2b6abaea5977a259826298990ef0">quicr_token_alias_type_t</a></td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-<p>Authorization-token alias operation. </p>
-
-</div>
-</div>
 <a id="a15d29eb545886e75d1e8462f836c6292"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a15d29eb545886e75d1e8462f836c6292">&#9670;&nbsp;</a></span>quicr_token_t</h2>
 
@@ -2485,7 +2461,7 @@ Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Parsed authorization token. </p>
+<p>Application-facing authorization credential. </p>
 
 </div>
 </div>
@@ -3098,30 +3074,6 @@ Functions</h2></td></tr>
 <tr><td class="fieldname"><a id="aae05225933a42f81e7c4a9fb286596f9a1b469b169d0766b463342712c533fbb9"></a>QUICR_TRACK_STATUS_HANDLER_STATUS_DONE_BY_RESET&#160;</td><td class="fielddoc"><p>Completed by reset. </p>
 </td></tr>
 <tr><td class="fieldname"><a id="aae05225933a42f81e7c4a9fb286596f9aae334f4df3f06dec83a8da6dc6e04165"></a>QUICR_TRACK_STATUS_HANDLER_STATUS_NOT_CONNECTED&#160;</td><td class="fielddoc"><p>Session disconnected. </p>
-</td></tr>
-</table>
-
-</div>
-</div>
-<a id="a39fca1837c5ce7715cbf571669660c13"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a39fca1837c5ce7715cbf571669660c13">&#9670;&nbsp;</a></span>anonymous enum</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">anonymous enum</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-<table class="fieldtable">
-<tr><th colspan="2">Enumerator</th></tr><tr><td class="fieldname"><a id="a39fca1837c5ce7715cbf571669660c13a40428836531af41d233f2731f22ce14f"></a>QUICR_TOKEN_ALIAS_TYPE_DELETE&#160;</td><td class="fielddoc"><p>Delete an alias. </p>
-</td></tr>
-<tr><td class="fieldname"><a id="a39fca1837c5ce7715cbf571669660c13a5773f6f4c1bc974f240393c9093562ee"></a>QUICR_TOKEN_ALIAS_TYPE_REGISTER&#160;</td><td class="fielddoc"><p>Register value under an alias. </p>
-</td></tr>
-<tr><td class="fieldname"><a id="a39fca1837c5ce7715cbf571669660c13abc51445e420064c7ada8ed8b63faf55b"></a>QUICR_TOKEN_ALIAS_TYPE_USE_ALIAS&#160;</td><td class="fielddoc"><p>Refer to a registered alias. </p>
-</td></tr>
-<tr><td class="fieldname"><a id="a39fca1837c5ce7715cbf571669660c13aef2366f0aa20c6559103594554149f67"></a>QUICR_TOKEN_ALIAS_TYPE_USE_VALUE&#160;</td><td class="fielddoc"><p>Carry a token value directly. </p>
 </td></tr>
 </table>
 
@@ -5507,6 +5459,52 @@ Functions</h2></td></tr>
 <dl class="section return"><dt>Returns</dt><dd><code>OK</code> when the call is valid; <code>INVALID_ARGUMENT</code> for invalid inputs; <code>OUT_OF_MEMORY</code> if allocation fails; otherwise <code>INTERNAL_ERROR</code>. Inspect status for the publish outcome. </dd></dl>
 <dl class="section examples"><dt>Examples</dt><dd><a class="el" href="simple_publish_2main_8c-example.html#a42">simple_publish/main.c</a>.</dd>
 </dl>
+
+</div>
+</div>
+<a id="af29a07a9bec9ebccc039f4c099c17792"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af29a07a9bec9ebccc039f4c099c17792">&#9670;&nbsp;</a></span>quicr_publish_track_handler_set_auth_tokens()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">QUICR_C_API <a class="el" href="quicr_8h.html#ae4955ef5a4d15bee2bc3feef0b705f9a">quicr_status_t</a> quicr_publish_track_handler_set_auth_tokens </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="quicr_8h.html#a8c70a1ea3e14d053beaddac5699aba2f">quicr_publish_track_handler_t</a> *&#160;</td>
+          <td class="paramname"><em>handler</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="quicr_8h.html#a15d29eb545886e75d1e8462f836c6292">quicr_token_t</a> *&#160;</td>
+          <td class="paramname"><em>tokens</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t&#160;</td>
+          <td class="paramname"><em>count</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Copy the credentials for PUBLISH before starting the handler. </p>
+<p>The same credentials are reused when PUBLISH is reissued during migration.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">handler</td><td>Publish handler to configure. </td></tr>
+    <tr><td class="paramname">tokens</td><td>Credentials to copy. May be NULL when count is zero. </td></tr>
+    <tr><td class="paramname">count</td><td>Number of credentials. Zero clears the configured list.</td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd><code>OK</code> on success, <code>INVALID_ARGUMENT</code> for invalid inputs or duplicates, or an allocation error. </dd></dl>
 
 </div>
 </div>
