@@ -86,9 +86,10 @@ namespace quicr {
         std::shared_ptr<Connection> GetConnection() const;
 
         /**
-         * @brief Get the full track name
+         * @brief Get the full track name.
          *
-         * @return A copy of the full track name.
+         * @return A copy of the full track name, or a default-constructed name for a namespace-only handler.
+         *         Use the namespace handler's GetPrefix() to read its namespace.
          */
         FullTrackName GetFullTrackName() const noexcept { return { full_track_name_ }; }
 

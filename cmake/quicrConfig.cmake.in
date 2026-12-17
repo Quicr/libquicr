@@ -6,6 +6,7 @@
 include(CMakeFindDependencyMacro)
 
 find_dependency(timeq CONFIG REQUIRED)
+find_dependency(moq-name CONFIG REQUIRED)
 find_dependency(picoquic CONFIG REQUIRED)
 
 if(NOT "@QUICR_HAS_STD_FORMAT@")

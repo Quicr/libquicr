@@ -11,21 +11,22 @@
 #include <functional>
 #include <limits>
 #include <memory>
+#include <span>
 #include <string>
+#include <string_view>
 
 using namespace quicr;
 using namespace quicr::messages;
 using namespace std::string_literals;
 
-static Bytes
-FromASCII(const std::string& ascii)
+static std::span<const std::byte>
+FromASCII(std::string_view ascii)
 {
-    return std::vector<uint8_t>(ascii.begin(), ascii.end());
+    return std::as_bytes(std::span{ ascii });
 }
 
 const TrackNamespace kTrackNamespaceConf{ FromASCII("conf.example.com"), FromASCII("conf"), FromASCII("1") };
-const Bytes kTrackNameAliceVideo = FromASCII("alice/video");
-const UintVar kTrackAliasAliceVideo{ 0xA11CE };
+const std::span<const std::byte> kTrackNameAliceVideo = FromASCII("alice/video");
 
 // Values that will encode to the corresponding UintVar values.
 const Bytes kExampleBytes = {
@@ -627,7 +628,9 @@ TEST_CASE("TrackExtensions Get returns value when present and nullopt when absen
 
 TEST_CASE("Get is non-repeatable and GetAll is")
 {
-    const Token token{ .alias_type = Token::AliasType::kUseAlias, .token_alias = 7 };
+    const Token token{
+        .alias_type = Token::AliasType::kUseAlias, .token_alias = 7, .token_type = {}, .token_value = {}
+    };
     const auto params =
       Parameters{}.Add(ParameterType::kForward, std::uint8_t{ 1 }).Add(ParameterType::kAuthorizationToken, token);
 
