@@ -26,7 +26,10 @@ CPMAddPackage(
 )
 
 set(MOQ_NAME_INSTALL ${QUICR_INSTALL})
-CPMAddPackage("gh:quicr/moq-name#main")
+CPMAddPackage(
+    URI "gh:quicr/moq-name@0.1.0"
+    EXCLUDE_FROM_ALL YES
+)
 
 if(QUICR_INSTALL)
     set_property(DIRECTORY "${timeq_SOURCE_DIR}" PROPERTY EXCLUDE_FROM_ALL NO)

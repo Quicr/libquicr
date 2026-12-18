@@ -6,7 +6,7 @@
 #include "quicr/session.h"
 
 quicr::PublishNamespaceHandler::PublishNamespaceHandler(const TrackNamespace& prefix)
-  : TrackHandler(FullTrackName{})
+  : TrackHandler(FullTrackName{ prefix, "" })
   , prefix_(prefix)
 {
 }
