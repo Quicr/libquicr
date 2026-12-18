@@ -21,7 +21,9 @@
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <array>
 #include <atomic>
+#include <cstddef>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
@@ -977,9 +979,7 @@ TEST_CASE("Integration - Subscribe")
         auto [session, callbacks] = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
 
         // Make a subscription.
-        FullTrackName ftn;
-        ftn.name_space = TrackNamespace({ "namespace" });
-        ftn.name = { 1, 2, 3 };
+        const FullTrackName ftn{ TrackNamespace{ "namespace" }, "\x01\x02\x03" };
         const messages::Filter filter = messages::TrackFilter{ 1, 2, 3 };
         const auto handler = TestSubscribeHandler::Create(ftn, 0, std::nullopt, filter);
         const auto rendezvous_timeout = std::chrono::seconds{ 30 };
@@ -997,8 +997,7 @@ TEST_CASE("Integration - Subscribe")
         auto status = future.wait_for(kDefaultTimeout);
         REQUIRE(status == std::future_status::ready);
         const auto& details = future.get();
-        CHECK_EQ(details.track_full_name.name, ftn.name);
-        CHECK_EQ(details.track_full_name.name_space, ftn.name_space);
+        CHECK_EQ(details.track_full_name, ftn);
         CHECK_EQ(details.subscribe_attributes.filter, filter);
         CHECK_EQ(details.subscribe_attributes.rendezvous_timeout, rendezvous_timeout);
 
@@ -1047,7 +1046,7 @@ TEST_CASE("Integration - Publisher subscriber and transport priorities remain di
         auto session_mgr = MakeTestSessionManager();
         auto server = MakeTestServer(session_mgr);
         auto [subscriber, callbacks] = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
-        const FullTrackName ftn{ TrackNamespace(std::vector<std::string>{ "priorities", "distinct" }), { 1 } };
+        const FullTrackName ftn{ TrackNamespace{ "priorities", "distinct" }, "\x01" };
         auto subscribe_handler = TestSubscribeHandler::Create(ftn, subscriber_priority, std::nullopt);
 
         std::promise<TestServer::SubscribeDetails> subscribe_promise;
@@ -1136,7 +1135,7 @@ TEST_CASE("Integration - GOAWAY migration")
         REQUIRE(old_server_session != nullptr);
 
         // Establish the original subscription on relay A.
-        const FullTrackName ftn{ TrackNamespace(std::vector<std::string>{ "goaway", "migration" }), { 1, 2, 3 } };
+        const FullTrackName ftn{ TrackNamespace{ "goaway", "migration" }, "\x01\x02\x03" };
         const messages::Filter filter = messages::TrackFilter{ 4, 5, 6 };
         const auto original_handler = TestSubscribeHandler::Create(ftn, 7, std::nullopt, filter);
 
@@ -1154,8 +1153,7 @@ TEST_CASE("Integration - GOAWAY migration")
         const auto original_request_id = original_handler->GetRequestId();
         REQUIRE(original_request_id.has_value());
 
-        const FullTrackName publish_name{ TrackNamespace(std::vector<std::string>{ "goaway", "published" }),
-                                          { 4, 5, 6 } };
+        const FullTrackName publish_name{ TrackNamespace{ "goaway", "published" }, "\x04\x05\x06" };
         const auto publish_handler =
           PublishTrackHandler::Create(publish_name, TrackMode::kStream, 3, 3, 5000, { 0, 0 });
         const std::vector<messages::AuthToken> publish_auth_tokens{
@@ -1183,8 +1181,7 @@ TEST_CASE("Integration - GOAWAY migration")
         const auto new_subscribe = new_subscribe_future.get();
 
         CHECK_EQ(new_subscribe.request_id, old_subscribe.request_id);
-        CHECK_EQ(new_subscribe.track_full_name.name_space, old_subscribe.track_full_name.name_space);
-        CHECK_EQ(new_subscribe.track_full_name.name, old_subscribe.track_full_name.name);
+        CHECK_EQ(new_subscribe.track_full_name, old_subscribe.track_full_name);
         CHECK_EQ(new_subscribe.subscribe_attributes.filter, old_subscribe.subscribe_attributes.filter);
         REQUIRE(migrated_auth_future.wait_for(kDefaultTimeout) == std::future_status::ready);
         CHECK_EQ(migrated_auth_future.get(), publish_auth_tokens);
@@ -1251,7 +1248,7 @@ TEST_CASE("Integration - QMUX GOAWAY keeps the session on its connection")
     REQUIRE(old_server_session_future.wait_for(kDefaultTimeout) == std::future_status::ready);
     const auto old_server_session = old_server_session_future.get();
 
-    const FullTrackName ftn{ TrackNamespace(std::vector<std::string>{ "goaway", "qmux" }), { 1 } };
+    const FullTrackName ftn{ TrackNamespace{ "goaway", "qmux" }, "\x01" };
     const auto handler = TestSubscribeHandler::Create(ftn, 7, std::nullopt);
     session->SubscribeTrack(handler);
     REQUIRE(WaitFor([&handler] { return handler->GetStatus() == SubscribeTrackHandler::Status::kOk; }));
@@ -1304,9 +1301,9 @@ TEST_CASE("Integration - request GOAWAY migrates part of a session")
         const auto old_server_session = old_server_session_future.get();
         REQUIRE(old_server_session != nullptr);
 
-        const TrackNamespace track_namespace(std::vector<std::string>{ "partial", "migration" });
-        const FullTrackName migrating_name{ track_namespace, { 1 } };
-        const FullTrackName staying_name{ track_namespace, { 2 } };
+        const TrackNamespace track_namespace{ "partial", "migration" };
+        const FullTrackName migrating_name{ track_namespace, "\x01" };
+        const FullTrackName staying_name{ track_namespace, "\x02" };
         const auto migrating_handler = TestSubscribeHandler::Create(migrating_name, 0, std::nullopt);
         const auto staying_handler = TestSubscribeHandler::Create(staying_name, 0, std::nullopt);
 
@@ -1371,7 +1368,7 @@ TEST_CASE("Integration - Subscribe rejection preserves rendezvous error codes")
             auto server = MakeTestServer(session_mgr);
             server->SetSubscribeError(callback_error, "Publisher unavailable");
             auto [session, callbacks] = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
-            const FullTrackName ftn{ TrackNamespace(std::vector<std::string>{ "rendezvous", "missing" }), { 1 } };
+            const FullTrackName ftn{ TrackNamespace{ "rendezvous", "missing" }, "\x01" };
             auto handler = TestSubscribeHandler::Create(ftn, 0, std::nullopt);
             session->SubscribeTrack(handler);
             REQUIRE(WaitFor([&handler] { return handler->RequestErrorReceived(); }));
@@ -1399,16 +1396,17 @@ TEST_CASE("Integration - REQUEST_ERROR redirect migration")
     auto new_relay =
       MakeTestServer(session_mgr, false, std::nullopt, std::nullopt, std::nullopt, std::nullopt, new_relay_port);
 
-    const FullTrackName redirected_name{ TrackNamespace(std::vector<std::string>{ "request-error", "replacement" }),
-                                         { 2 } };
-    old_relay->SetSubscribeError(RequestErrorCode::kRedirect,
-                                 "Use the replacement relay",
-                                 Redirect{
-                                   .uri = "moq://" + kIp + ":" + std::to_string(new_relay_port) + "/relay",
-                                   .track_namespace = redirected_name.name_space,
-                                   .track_name = redirected_name.name,
-                                   .request_id = std::nullopt,
-                                 });
+    const FullTrackName redirected_name{ TrackNamespace{ "request-error", "replacement" }, "\x02" };
+    const auto redirected_name_bytes = redirected_name.name();
+    old_relay->SetSubscribeError(
+      RequestErrorCode::kRedirect,
+      "Use the replacement relay",
+      Redirect{
+        .uri = "moq://" + kIp + ":" + std::to_string(new_relay_port) + "/relay",
+        .track_namespace = redirected_name.name_space(),
+        .track_name = std::vector<std::byte>{ redirected_name_bytes.begin(), redirected_name_bytes.end() },
+        .request_id = std::nullopt,
+      });
 
     std::promise<TestServer::SubscribeDetails> old_subscribe_promise;
     auto old_subscribe_future = old_subscribe_promise.get_future();
@@ -1422,7 +1420,7 @@ TEST_CASE("Integration - REQUEST_ERROR redirect migration")
     const auto old_connection = session->GetDefaultConnection();
     REQUIRE(old_connection != nullptr);
 
-    const FullTrackName ftn{ TrackNamespace(std::vector<std::string>{ "request-error", "redirect" }), { 1 } };
+    const FullTrackName ftn{ TrackNamespace{ "request-error", "redirect" }, "\x01" };
     const auto handler = TestSubscribeHandler::Create(ftn, 0, std::nullopt);
     session->SubscribeTrack(handler);
 
@@ -1431,10 +1429,8 @@ TEST_CASE("Integration - REQUEST_ERROR redirect migration")
     REQUIRE(new_subscribe_future.wait_for(kDefaultTimeout) == std::future_status::ready);
     const auto new_subscribe = new_subscribe_future.get();
     CHECK_EQ(new_subscribe.request_id, old_subscribe.request_id);
-    CHECK_EQ(new_subscribe.track_full_name.name_space, redirected_name.name_space);
-    CHECK_EQ(new_subscribe.track_full_name.name, redirected_name.name);
-    CHECK_EQ(handler->GetFullTrackName().name_space, ftn.name_space);
-    CHECK_EQ(handler->GetFullTrackName().name, ftn.name);
+    CHECK_EQ(new_subscribe.track_full_name, redirected_name);
+    CHECK_EQ(handler->GetFullTrackName(), ftn);
     REQUIRE(WaitFor([&handler, &old_connection] {
         const auto connection = handler->GetConnection();
         return connection != nullptr && connection != old_connection &&
@@ -1452,7 +1448,7 @@ TEST_CASE("Integration - Datagram object roundtrip")
         auto [subscriber, subscriber_callbacks] = MakeTestClient(
           session_mgr, true, std::nullopt, subscriber_scheme.empty() ? protocol_scheme : subscriber_scheme);
 
-        const FullTrackName ftn{ TrackNamespace(std::vector<std::string>{ "datagram", "roundtrip" }), { 1 } };
+        const FullTrackName ftn{ TrackNamespace{ "datagram", "roundtrip" }, "\x01" };
         auto publish_handler = PublishTrackHandler::Create(ftn, TrackMode::kDatagram, 3, 3, 5000, { 0, 0 });
         publisher->PublishTrack(publish_handler);
         REQUIRE(WaitFor([&publish_handler]() { return publish_handler->CanPublish(); }));
@@ -1523,7 +1519,7 @@ TEST_CASE("Integration - Subscribe metrics report received payload")
         auto [subscriber, _] = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme, kMetricsTestIntervalMs);
         auto [publisher, __] = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
 
-        const FullTrackName ftn{ TrackNamespace(std::vector<std::string>{ "metrics", "subscribe" }), { 1 } };
+        const FullTrackName ftn{ TrackNamespace{ "metrics", "subscribe" }, "\x01" };
 
         auto publish_handler = std::make_shared<CallbackPublishTrackHandler>(ftn, 3, 5000, [](const auto&) {});
         publisher->PublishTrack(publish_handler);
@@ -1623,7 +1619,7 @@ TEST_CASE("Integration - Publish metrics report transmitted objects")
     auto test_metrics = [&](const std::string& protocol_scheme) {
         auto [publisher, _] = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme, kMetricsTestIntervalMs);
 
-        const FullTrackName ftn{ TrackNamespace(std::vector<std::string>{ "metrics", "publish" }), { 1 } };
+        const FullTrackName ftn{ TrackNamespace{ "metrics", "publish" }, "\x01" };
         auto publish_handler = std::make_shared<CallbackPublishTrackHandler>(ftn, 3, 5000, [](const auto&) {});
 
         std::promise<PublishTrackMetrics> initial_metrics_promise;
@@ -1692,7 +1688,7 @@ TEST_CASE("Integration - Publish metrics include a stream that closed during the
 
     auto [publisher, _] = MakeTestClient(session_mgr, true, std::nullopt, "moq", kMetricsTestIntervalMs);
 
-    const FullTrackName ftn{ TrackNamespace(std::vector<std::string>{ "metrics", "closed_stream" }), { 1 } };
+    const FullTrackName ftn{ TrackNamespace{ "metrics", "closed_stream" }, "\x01" };
     auto publish_handler = std::make_shared<CallbackPublishTrackHandler>(ftn, 3, 5000, [](const auto&) {});
 
     std::promise<PublishTrackMetrics> initial_metrics_promise;
@@ -1785,7 +1781,7 @@ TEST_CASE("Integration - Queued objects that expire are counted as expired")
     REQUIRE(publisher != nullptr);
     REQUIRE(WaitFor([&] { return publisher->GetStatus() == Session::Status::kReady; }));
 
-    const FullTrackName ftn{ TrackNamespace(std::vector<std::string>{ "metrics", "expired" }), { 1 } };
+    const FullTrackName ftn{ TrackNamespace{ "metrics", "expired" }, "\x01" };
     auto publish_handler = std::make_shared<CallbackPublishTrackHandler>(ftn, 3, 1, [](const auto&) {});
     publisher->PublishTrack(publish_handler);
     REQUIRE(WaitFor([&publish_handler]() { return publish_handler->CanPublish(); }));
@@ -1806,7 +1802,7 @@ TEST_CASE("Integration - Objects still queued when a subgroup is reset are count
     auto server = MakeTestServer(session_mgr, false, std::nullopt, std::nullopt, 1024);
     auto [publisher, _] = MakeTestClient(session_mgr, true, std::nullopt, "moq", kMetricsTestIntervalMs);
 
-    const FullTrackName ftn{ TrackNamespace(std::vector<std::string>{ "metrics", "discarded" }), { 1 } };
+    const FullTrackName ftn{ TrackNamespace{ "metrics", "discarded" }, "\x01" };
     auto publish_handler = std::make_shared<CallbackPublishTrackHandler>(ftn, 3, 2000, [](const auto&) {});
     publisher->PublishTrack(publish_handler);
     REQUIRE(WaitFor([&publish_handler]() { return publish_handler->CanPublish(); }));
@@ -1828,7 +1824,7 @@ TEST_CASE("Integration - A stream draining after its handler is gone keeps recor
     auto server = MakeTestServer(session_mgr);
     auto [publisher, _] = MakeTestClient(session_mgr, true, std::nullopt, "moq", kMetricsTestIntervalMs);
 
-    const FullTrackName ftn{ TrackNamespace(std::vector<std::string>{ "metrics", "orphaned" }), { 1 } };
+    const FullTrackName ftn{ TrackNamespace{ "metrics", "orphaned" }, "\x01" };
     auto publish_handler = std::make_shared<CallbackPublishTrackHandler>(ftn, 3, 5000, [](const auto&) {});
     publisher->PublishTrack(publish_handler);
     REQUIRE(WaitFor([&publish_handler]() { return publish_handler->CanPublish(); }));
@@ -1851,7 +1847,7 @@ TEST_CASE("Integration - Track metrics do not recount a stream's bytes each samp
     auto [subscriber, _] = MakeTestClient(session_mgr, true, std::nullopt, "moq", kMetricsTestIntervalMs);
     auto [publisher, __] = MakeTestClient(session_mgr, true, std::nullopt, "moq");
 
-    const FullTrackName ftn{ TrackNamespace(std::vector<std::string>{ "metrics", "no_recount" }), { 1 } };
+    const FullTrackName ftn{ TrackNamespace{ "metrics", "no_recount" }, "\x01" };
 
     auto publish_handler = std::make_shared<CallbackPublishTrackHandler>(ftn, 3, 5000, [](const auto&) {});
     publisher->PublishTrack(publish_handler);
@@ -1912,9 +1908,7 @@ TEST_CASE("Integration - Unsubscribe resets the subscribe request stream")
         const auto& session = client.first;
         const auto& callbacks = client.second;
 
-        FullTrackName ftn;
-        ftn.name_space = TrackNamespace({ "namespace" });
-        ftn.name = { 1, 2, 3 };
+        const FullTrackName ftn{ TrackNamespace{ "namespace" }, "\x01\x02\x03" };
         const auto handler = TestSubscribeHandler::Create(ftn, 0, std::nullopt);
 
         std::promise<TestServer::SubscribeDetails> sub_promise;
@@ -2023,7 +2017,7 @@ TEST_CASE("Integration - Unsubscribe cancels a publisher-initiated subscription"
         const auto& session = client.first;
         const auto& callbacks = client.second;
 
-        const FullTrackName ftn{ TrackNamespace(std::vector<std::string>{ "unsubscribe", "publish" }), { 1 } };
+        const FullTrackName ftn{ { "unsubscribe", "publish" }, "\0x01" };
         const auto publisher = TestPublishTrackHandler::Create(ftn, TrackMode::kStream, 1, 1, 5000, { 0, 0 });
         CHECK_NOTHROW(session->PublishTrack(publisher));
         REQUIRE(WaitFor([&] { return publisher->GetStatus() == PublishTrackHandler::Status::kOk; }));
@@ -2072,9 +2066,7 @@ TEST_CASE("Integration - UnsubscribeReceived when client UnsubscribeTrack")
     auto test_unsubscribe_received = [&](const std::string& protocol_scheme) {
         auto [session, callbacks] = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
 
-        FullTrackName ftn;
-        ftn.name_space = TrackNamespace({ "namespace" });
-        ftn.name = { 1, 2, 3 };
+        const FullTrackName ftn{ TrackNamespace{ "namespace" }, "\x01\x02\x03" };
         const auto handler = SubscribeTrackHandler::Create(ftn, 0, std::nullopt);
 
         std::promise<TestServer::SubscribeDetails> sub_promise;
@@ -2131,7 +2123,7 @@ TEST_CASE("Integration - Rejected request closes both stream directions")
         const auto& callbacks = client.second;
 
         // Subscribe and get our request's stream ID.
-        const FullTrackName ftn{ TrackNamespace({ "missing" }), { 1 } };
+        const FullTrackName ftn{ TrackNamespace{ "missing" }, "\x01" };
         auto handler = TestSubscribeHandler::Create(ftn, 0, std::nullopt);
         CHECK_NOTHROW(session->SubscribeTrack(handler));
 
@@ -2169,7 +2161,7 @@ TEST_CASE("Integration - Rejected publish ends the publish handler")
         const auto& session = client.first;
         const auto& callbacks = client.second;
 
-        const FullTrackName ftn{ TrackNamespace({ "rejected" }), { 1 } };
+        const FullTrackName ftn{ TrackNamespace{ "rejected" }, "\x01" };
         const auto handler = TestPublishTrackHandler::Create(ftn, TrackMode::kStream, 1, 1, 5000, { 0, 0 });
         CHECK_NOTHROW(session->PublishTrack(handler));
 
@@ -2215,7 +2207,7 @@ TEST_CASE("Integration - PUBLISH authorization tokens reach the receiving applic
             server->SetPublishError(PublishErrorCode::kNotAuthorized, "Publish not authorized");
         }
 
-        const FullTrackName ftn{ TrackNamespace({ "auth" }), { 1 } };
+        const FullTrackName ftn{ { "auth" }, "\0x01" };
         const auto handler = std::make_shared<AuthPublishHandler>(ftn, TrackMode::kStream, 1, 1, 5000);
         const std::vector<messages::AuthToken> tokens{ { messages::AuthTokenType::kApplicationDefined, { 0xAB, 0x00 } },
                                                        { messages::AuthTokenType::kApplicationDefined, { 0xCD } } };
@@ -2273,9 +2265,7 @@ TEST_CASE("Integration - Cancelling a subgroup")
           MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
         auto [publisher_client, publisher_callbacks] = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
 
-        FullTrackName ftn;
-        ftn.name_space = TrackNamespace(std::vector<std::string>{ "test", "subgroup", "cancel" });
-        ftn.name = { 0x01 };
+        const FullTrackName ftn{ TrackNamespace{ "test", "subgroup", "cancel" }, "\x01" };
         const auto track_alias = TrackHash(ftn).track_fullname_hash;
 
         // Lookup subscriber on relay.
@@ -2359,7 +2349,7 @@ TEST_CASE("Integration - Publish namespace done resets the request stream")
         const auto& session = client.first;
         const auto& callbacks = client.second;
 
-        TrackNamespace ns(std::vector<std::string>{ "ns", "done" });
+        TrackNamespace ns{ "ns", "done" };
 
         std::promise<TestServer::PublishNamespaceDetails> recv_promise;
         std::future<TestServer::PublishNamespaceDetails> recv_future = recv_promise.get_future();
@@ -2439,7 +2429,7 @@ TEST_CASE("Integration - Publish namespace request stream FIN")
     auto done_future = done_promise.get_future();
     server->SetPublishNamespaceDonePromise(std::move(done_promise));
 
-    const auto handler = PublishNamespaceHandler::Create(TrackNamespace(std::vector<std::string>{ "ns", "fin" }));
+    const auto handler = PublishNamespaceHandler::Create(TrackNamespace{ "ns", "fin" });
     session->PublishNamespace(handler);
     REQUIRE(recv_future.wait_for(kDefaultTimeout) == std::future_status::ready);
     const auto received = recv_future.get();
@@ -2483,9 +2473,7 @@ TEST_CASE("Integration - Rejected Fetch closes both request stream directions")
 
     auto test_fetch = [&](const std::string& protocol_scheme) {
         auto [session, callbacks] = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
-        FullTrackName ftn;
-        ftn.name_space = TrackNamespace({ "namespace" });
-        ftn.name = { 1, 2, 3 };
+        const FullTrackName ftn{ TrackNamespace{ "namespace" }, "\x01\x02\x03" };
         const auto handler = std::make_shared<RejectedFetchHandler>(ftn);
         session->FetchTrack(handler);
 
@@ -2518,7 +2506,7 @@ TEST_CASE("Integration - Joining Fetch")
 
     auto test_joining_fetch = [&](const std::string& protocol_scheme) {
         auto [session, callbacks] = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
-        const FullTrackName ftn{ TrackNamespace({ "namespace" }), { 1, 2, 3 } };
+        const FullTrackName ftn{ TrackNamespace{ "namespace" }, "\x01\x02\x03" };
         const SubscribeTrackHandler::JoiningFetch joining_fetch{
             .priority = 4,
             .group_order = messages::GroupOrder::kAscending,
@@ -2556,8 +2544,7 @@ TEST_CASE("Integration - Joining Fetch")
         REQUIRE(fetch_future.wait_for(kDefaultTimeout) == std::future_status::ready);
         const auto fetch = fetch_future.get();
 
-        CHECK_EQ(fetch.track_full_name.name_space, ftn.name_space);
-        CHECK_EQ(fetch.track_full_name.name, ftn.name);
+        CHECK_EQ(fetch.track_full_name, ftn);
         CHECK_EQ(fetch.attributes.joining_request_id, subscribe.request_id);
         CHECK_EQ(fetch.attributes.priority, joining_fetch.priority);
         CHECK_EQ(fetch.attributes.group_order, joining_fetch.group_order);
@@ -2627,9 +2614,7 @@ TEST_CASE("Group ID Gap")
 
     auto test_group_id_gap = [&](const std::string& protocol_scheme) {
         auto [session, callbacks] = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
-        FullTrackName ftn;
-        ftn.name_space = TrackNamespace({ "namespace" });
-        ftn.name = { 1, 2, 3 };
+        const FullTrackName ftn{ TrackNamespace{ "namespace" }, "\x01\x02\x03" };
 
         // Pub.
         const auto pub = PublishTrackHandler::Create(ftn, TrackMode::kStream, 0, 0, 500, { 0, 0 });
@@ -2747,7 +2732,7 @@ TEST_CASE("Integration - Raw Subscribe Tracks")
         auto [session, callbacks] = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
 
         // Set up the prefix namespace we want to subscribe to
-        TrackNamespace prefix_namespace(std::vector<std::string>{ "foo", "bar" });
+        TrackNamespace prefix_namespace{ "foo", "bar" };
 
         // Set up promise to capture server-side callback
         std::promise<TestServer::SubscribeNamespaceDetails> server_promise;
@@ -2842,12 +2827,11 @@ TEST_CASE("Integration - Subscribe Namespace notifications and fanout")
 
     for (const std::string protocol_scheme : { "moq", "https" }) {
         CAPTURE(protocol_scheme);
-        const TrackNamespace prefix(std::vector<std::string>{ "foo", "bar" });
-        check_notification(protocol_scheme, prefix, TrackNamespace({ "foo", "bar", "baz" }), true);
+        const TrackNamespace prefix{ "foo", "bar" };
+        check_notification(protocol_scheme, prefix, TrackNamespace{ "foo", "bar", "baz" }, true);
         check_notification(protocol_scheme, prefix, prefix, true);
-        check_notification(
-          protocol_scheme, TrackNamespace(std::vector<std::string>{}), TrackNamespace({ "foo", "bar", "baz" }), true);
-        check_notification(protocol_scheme, prefix, TrackNamespace({ "other" }), false);
+        check_notification(protocol_scheme, TrackNamespace{}, TrackNamespace{ "foo", "bar", "baz" }, true);
+        check_notification(protocol_scheme, prefix, TrackNamespace{ "other" }, false);
     }
 
     auto session_mgr = MakeTestSessionManager();
@@ -2859,9 +2843,9 @@ TEST_CASE("Integration - Subscribe Namespace notifications and fanout")
     REQUIRE(server_session_future.wait_for(kDefaultTimeout) == std::future_status::ready);
     const auto server_session = server_session_future.get();
 
-    const TrackNamespace matching_prefix({ "fanout" });
-    const TrackNamespace other_prefix({ "other" });
-    const TrackNamespace published(std::vector<std::string>{ "fanout", "child" });
+    const TrackNamespace matching_prefix{ "fanout" };
+    const TrackNamespace other_prefix{ "other" };
+    const TrackNamespace published{ "fanout", "child" };
     const auto matching = TestSubscribeNamespaceHandler::Create(matching_prefix);
     const auto other = TestSubscribeNamespaceHandler::Create(other_prefix);
     auto namespace_future = matching->NamespaceFuture();
@@ -2895,7 +2879,7 @@ TEST_CASE("Integration - Rejected Subscribe Namespace is removed before later no
     REQUIRE(server_session_future.wait_for(kDefaultTimeout) == std::future_status::ready);
     const auto server_session = server_session_future.get();
 
-    const TrackNamespace prefix({ "rejected" });
+    const TrackNamespace prefix{ "rejected" };
     const auto handler = TestSubscribeNamespaceHandler::Create(prefix);
     auto namespace_future = handler->NamespaceFuture();
     client_session->SubscribeNamespace(handler);
@@ -2904,7 +2888,7 @@ TEST_CASE("Integration - Rejected Subscribe Namespace is removed before later no
     server->RejectDeferredSubscribeNamespace(RequestErrorCode::kInternalError, "Rejected");
     REQUIRE(WaitFor([&] { return handler->GetStatus() == SubscribeNamespaceHandler::Status::kError; }));
 
-    server_session->SendNamespace(TrackNamespace(std::vector<std::string>{ "rejected", "late" }));
+    server_session->SendNamespace(TrackNamespace{ "rejected", "late" });
     CHECK(namespace_future.wait_for(kNegativeTimeout) == std::future_status::timeout);
 }
 
@@ -2919,7 +2903,7 @@ TEST_CASE("Integration - Unsubscribe Namespace removes notification fanout")
     REQUIRE(server_session_future.wait_for(kDefaultTimeout) == std::future_status::ready);
     const auto server_session = server_session_future.get();
 
-    const TrackNamespace prefix({ "unsubscribe" });
+    const TrackNamespace prefix{ "unsubscribe" };
     const auto handler = TestSubscribeNamespaceHandler::Create(prefix);
     auto namespace_future = handler->NamespaceFuture();
     client_session->SubscribeNamespace(handler);
@@ -2932,7 +2916,7 @@ TEST_CASE("Integration - Unsubscribe Namespace removes notification fanout")
     REQUIRE(unsubscribe_future.wait_for(kDefaultTimeout) == std::future_status::ready);
     CHECK(unsubscribe_future.get() == prefix);
 
-    server_session->SendNamespace(TrackNamespace(std::vector<std::string>{ "unsubscribe", "late" }));
+    server_session->SendNamespace(TrackNamespace{ "unsubscribe", "late" });
     CHECK(namespace_future.wait_for(kNegativeTimeout) == std::future_status::timeout);
 }
 
@@ -2947,7 +2931,7 @@ TEST_CASE("Integration - Subscribe Namespace request closure removes notificatio
     REQUIRE(server_session_future.wait_for(kDefaultTimeout) == std::future_status::ready);
     const auto server_session = server_session_future.get();
 
-    const TrackNamespace prefix({ "closed" });
+    const TrackNamespace prefix{ "closed" };
     const auto handler = TestSubscribeNamespaceHandler::Create(prefix);
     auto namespace_future = handler->NamespaceFuture();
     client_session->SubscribeNamespace(handler);
@@ -2965,7 +2949,7 @@ TEST_CASE("Integration - Subscribe Namespace request closure removes notificatio
     REQUIRE(unsubscribe_future.wait_for(kDefaultTimeout) == std::future_status::ready);
     CHECK(unsubscribe_future.get() == prefix);
 
-    server_session->SendNamespace(TrackNamespace(std::vector<std::string>{ "closed", "late" }));
+    server_session->SendNamespace(TrackNamespace{ "closed", "late" });
     CHECK(namespace_future.wait_for(kNegativeTimeout) == std::future_status::timeout);
 }
 
@@ -2980,10 +2964,10 @@ TEST_CASE("Integration - Subscribe Tracks with matching track")
         auto [session, callbacks] = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
 
         // Track.
-        TrackNamespace prefix_namespace(std::vector<std::string>{ "foo", "bar" });
+        TrackNamespace prefix_namespace{ "foo", "bar" };
 
         // Existing track.
-        const FullTrackName existing_track{ prefix_namespace, { 0x01 } };
+        const FullTrackName existing_track{ prefix_namespace, "\x01" };
         const auto existing_track_hash = TrackHash(existing_track);
 
         // Set up promise to verify client received matching PUBLISH_NAMESPACE.
@@ -3007,15 +2991,13 @@ TEST_CASE("Integration - Subscribe Tracks with matching track")
         auto publish_status = publish_future.wait_for(kDefaultTimeout);
         REQUIRE(publish_status == std::future_status::ready);
         const auto& received_name = publish_future.get();
-        CHECK_EQ(received_name.name_space, existing_track.name_space);
-        CHECK_EQ(received_name.name, existing_track.name);
+        CHECK_EQ(received_name, existing_track);
 
         // Client accepts, server should receive PUBLISH_OK (wired to SubscribeReceived).
         auto publish_ok_status = publish_ok_future.wait_for(kDefaultTimeout);
         REQUIRE(publish_ok_status == std::future_status::ready);
         const auto& received_publish_ok = publish_ok_future.get();
-        CHECK_EQ(received_publish_ok.name_space, existing_track.name_space);
-        CHECK_EQ(received_publish_ok.name, existing_track.name);
+        CHECK_EQ(received_publish_ok, existing_track);
     };
 
     SUBCASE("Raw QUIC")
@@ -3041,12 +3023,10 @@ TEST_CASE("Integration - Subscribe Tracks with ongoing match")
         auto [publisher, _] = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
 
         // Track.
-        TrackNamespace prefix_namespace(std::vector<std::string>{ "foo", "bar" });
+        TrackNamespace prefix_namespace{ "foo", "bar" };
 
         // Existing track.
-        FullTrackName existing_track;
-        existing_track.name_space = prefix_namespace;
-        existing_track.name = { 0x01 };
+        const FullTrackName existing_track{ prefix_namespace, "\x01" };
 
         // Set up promise to verify client received matching PUBLISH_NAMESPACE.
         std::promise<FullTrackName> publish_promise;
@@ -3073,15 +3053,13 @@ TEST_CASE("Integration - Subscribe Tracks with ongoing match")
         auto publish_status = publish_future.wait_for(kDefaultTimeout);
         REQUIRE(publish_status == std::future_status::ready);
         const auto& received_name = publish_future.get();
-        CHECK_EQ(received_name.name_space, existing_track.name_space);
-        CHECK_EQ(received_name.name, existing_track.name);
+        CHECK_EQ(received_name, existing_track);
 
         // Client accepts, server should receive PUBLISH_OK (wired to SubscribeReceived).
         auto publish_ok_status = publish_ok_future.wait_for(kDefaultTimeout);
         REQUIRE(publish_ok_status == std::future_status::ready);
         const auto& received_publish_ok = publish_ok_future.get();
-        CHECK_EQ(received_publish_ok.name_space, existing_track.name_space);
-        CHECK_EQ(received_publish_ok.name, existing_track.name);
+        CHECK_EQ(received_publish_ok, existing_track);
     };
 
     SUBCASE("Raw QUIC")
@@ -3106,8 +3084,8 @@ TEST_CASE("Integration - Subscribe Tracks with non-matching namespace")
         auto [session, callbacks] = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
 
         // Target namespace.
-        TrackNamespace prefix_namespace(std::vector<std::string>{ "foo", "bar" });
-        TrackNamespace non_match({ "baz" });
+        TrackNamespace prefix_namespace{ "foo", "bar" };
+        TrackNamespace non_match{ "baz" };
 
         // Set up promise to verify client received matching PUBLISH_NAMESPACE.
         std::promise<TrackNamespace> publish_namespace_promise;
@@ -3146,7 +3124,7 @@ TEST_CASE("Integration - Announce Flow")
         auto [session, callbacks] = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
 
         // Create a track with announce enabled.
-        const TrackNamespace prefix(std::vector<std::string>{ "test", "namespace" });
+        const TrackNamespace prefix{ "test", "namespace" };
         auto ns_handler = PublishNamespaceHandler::Create(prefix);
 
         // Set up promise to capture server receiving PUBLISH_NAMESPACE.
@@ -3166,8 +3144,7 @@ TEST_CASE("Integration - Announce Flow")
           WaitFor([&ns_handler]() { return ns_handler->GetStatus() == PublishNamespaceHandler::Status::kOk; });
         CHECK(ns_ok);
 
-        const std::string name = "test";
-        const FullTrackName ftn{ prefix, quicr::Bytes{ name.begin(), name.end() } };
+        const FullTrackName ftn{ prefix, "test" };
 
         std::weak_ptr<PublishTrackHandler> w_pub_handler;
         auto pub_h = TestPublishTrackHandler::Create(ftn, TrackMode::kStream, 1, 1, 5000, { 0, 0 });
@@ -3217,7 +3194,7 @@ TEST_CASE("Integration - Client serves a subscribe from SubscribeReceived")
     callbacks->SetSubscribeReceivedPromise(std::move(subscribe_received_promise));
 
     // The client has no handler for the track until its callback binds one.
-    const FullTrackName ftn{ TrackNamespace(std::vector<std::string>{ "client", "on-demand" }), { 1 } };
+    const FullTrackName ftn{ TrackNamespace{ "client", "on-demand" }, "\x01" };
     const auto subscribe_handler = TestSubscribeHandler::Create(ftn, 3, std::nullopt);
     server_session->SubscribeTrack(subscribe_handler);
 
@@ -3295,9 +3272,7 @@ TEST_CASE("Integration - Fetch object roundtrip")
     auto test_fetch_roundtrip = [&](const std::string& protocol_scheme) {
         auto [session, callbacks] = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
 
-        FullTrackName ftn;
-        ftn.name_space = TrackNamespace(std::vector<std::string>{ "test", "namespace" });
-        ftn.name = { 1, 2, 3 };
+        const FullTrackName ftn{ TrackNamespace{ "test", "namespace" }, "\x01\x02\x03" };
 
         std::vector<TestServer::FetchResponseData> cached(6);
         cached[0].headers = { .group_id = 100,
@@ -3404,9 +3379,7 @@ TEST_CASE("Integration - Subgroup and Stream Testing")
         auto [publisher_session, __] = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
 
         // Track configuration
-        FullTrackName ftn;
-        ftn.name_space = TrackNamespace(std::vector<std::string>{ "test", "subgroups" });
-        ftn.name = { 0x01, 0x02, 0x03 };
+        const FullTrackName ftn{ TrackNamespace{ "test", "subgroups" }, "\x01\x02\x03" };
 
         // Constants for test
         constexpr std::size_t num_groups = 2;
@@ -3626,7 +3599,7 @@ TEST_CASE("Integration - Subgroup and Stream Testing")
         auto [subscriber, subscriber_callbacks] = MakeTestClient(
           session_mgr, true, std::nullopt, subscriber_scheme.empty() ? protocol_scheme : subscriber_scheme);
 
-        const FullTrackName ftn{ TrackNamespace(std::vector<std::string>{ "stream", "roundtrip" }), { 1 } };
+        const FullTrackName ftn{ TrackNamespace{ "stream", "roundtrip" }, "\x01" };
         auto publish_handler = PublishTrackHandler::Create(ftn, TrackMode::kStream, 3, 3, 5000, { 0, 0 });
         publisher->PublishTrack(publish_handler);
         REQUIRE(WaitFor([&publish_handler]() { return publish_handler->CanPublish(); }));
@@ -3704,7 +3677,7 @@ TEST_CASE("Integration - Small data callbacks assemble")
     auto [publisher, __] = MakeTestClient(session_mgr);
 
     // Pub.
-    const FullTrackName ftn{ TrackNamespace(std::vector<std::string>{ "small", "callbacks" }), { 1 } };
+    const FullTrackName ftn{ TrackNamespace{ "small", "callbacks" }, "\x01" };
     auto publish_handler = PublishTrackHandler::Create(ftn, TrackMode::kStream, 3, 3, 5000, { 0, 0 });
     publisher->PublishTrack(publish_handler);
     REQUIRE(WaitFor([&publish_handler] { return publish_handler->CanPublish(); }));
@@ -3740,7 +3713,7 @@ TEST_CASE("Integration - A forwarding subscriber is given subgroup bytes rather 
     auto [subscriber, _] = MakeTestClient(session_mgr);
     auto [publisher, __] = MakeTestClient(session_mgr);
 
-    const FullTrackName ftn{ TrackNamespace(std::vector<std::string>{ "forward", "bytes" }), { 1 } };
+    const FullTrackName ftn{ TrackNamespace{ "forward", "bytes" }, "\x01" };
 
     auto subscribe_handler = TestForwardingSubscribeHandler::Create(ftn, 3);
     subscriber->SubscribeTrack(subscribe_handler);
@@ -3819,7 +3792,7 @@ TEST_CASE("Integration - A forwarded subgroup framed from its first object is st
     auto [subscriber, _] = MakeTestClient(session_mgr);
     auto [publisher, __] = MakeTestClient(session_mgr);
 
-    const FullTrackName ftn{ TrackNamespace(std::vector<std::string>{ "forward", "first-object" }), { 1 } };
+    const FullTrackName ftn{ TrackNamespace{ "forward", "first-object" }, "\x01" };
 
     auto subscribe_handler = TestForwardingSubscribeHandler::Create(ftn, 3);
     subscriber->SubscribeTrack(subscribe_handler);
@@ -3870,7 +3843,7 @@ TEST_CASE("Integration - Invalid stream type is a PROTOCOL_VIOLATION")
     auto [subscriber, _] = MakeTestClient(session_mgr);
     auto [publisher, __] = MakeTestClient(session_mgr);
 
-    const FullTrackName ftn{ TrackNamespace(std::vector<std::string>{ "invalid", "stream-type" }), { 1 } };
+    const FullTrackName ftn{ TrackNamespace{ "invalid", "stream-type" }, "\x01" };
 
     auto subscribe_handler = TestSubscribeHandler::Create(ftn, 3, std::nullopt);
     subscriber->SubscribeTrack(subscribe_handler);
@@ -3926,9 +3899,7 @@ TEST_CASE("Integration - Failed publish does not create subgroup state")
     auto server = MakeTestServer(session_mgr, false, std::nullopt, 2);
     auto [subscriber, _] = MakeTestClient(session_mgr);
     auto [publisher, __] = MakeTestClient(session_mgr);
-    FullTrackName ftn;
-    ftn.name_space = TrackNamespace(std::vector<std::string>{ "test", "paused_publish" });
-    ftn.name = { 0x01 };
+    const FullTrackName ftn{ TrackNamespace{ "test", "paused_publish" }, "\x01" };
 
     auto sub_handler = TestSubscribeHandler::Create(ftn, 3, std::nullopt);
     subscriber->SubscribeTrack(sub_handler);
@@ -4011,9 +3982,7 @@ TEST_CASE("Integration - New subgroup preserves object IDs")
         auto [subscriber_session, _] = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
         auto [publisher_session, __] = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
 
-        FullTrackName ftn;
-        ftn.name_space = TrackNamespace(std::vector<std::string>{ "test", "subgroup_roll" });
-        ftn.name = { 0x01 };
+        const FullTrackName ftn{ TrackNamespace{ "test", "subgroup_roll" }, "\x01" };
 
         // Publisher.
         auto pub_handler = PublishTrackHandler::Create(ftn, TrackMode::kStream, 3, 3, 1000, { 0, 0 });
@@ -4123,9 +4092,7 @@ TEST_CASE("Integration - Dynamic groups support roundtrip")
         auto [publisher, _] = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
         auto [subscriber, __] = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
 
-        FullTrackName ftn;
-        ftn.name_space = TrackNamespace({ "namespace" });
-        ftn.name = { 1, 2, 3 };
+        const FullTrackName ftn{ TrackNamespace{ "namespace" }, "\x01\x02\x03" };
 
         // Publish the track, watching for a new group request.
         auto new_group_was_requested = std::make_shared<std::atomic_bool>(false);
@@ -4166,11 +4133,9 @@ TEST_CASE("Integration - Dynamic groups support roundtrip")
         auto [publisher, _] = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
         auto [subscriber, sub_callbacks] = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
 
-        TrackNamespace prefix_namespace({ "dyngrp" });
+        TrackNamespace prefix_namespace{ "dyngrp" };
 
-        FullTrackName ftn;
-        ftn.name_space = prefix_namespace;
-        ftn.name = { 1, 2, 3 };
+        const FullTrackName ftn{ prefix_namespace, "\x01\x02\x03" };
 
         // Subscriber sets up SubscribeNamespace first, then publisher publishes.
         std::promise<FullTrackName> publish_promise;
@@ -4201,8 +4166,7 @@ TEST_CASE("Integration - Dynamic groups support roundtrip")
         auto publish_status = publish_future.wait_for(std::chrono::milliseconds(3000));
         REQUIRE(publish_status == std::future_status::ready);
         const auto& received_name = publish_future.get();
-        CHECK_EQ(received_name.name_space, ftn.name_space);
-        CHECK_EQ(received_name.name, ftn.name);
+        CHECK_EQ(received_name, ftn);
 
         // Get the subscribe handler created by PublishReceived.
         auto sub_handler = sub_callbacks->GetLastPublishReceivedSubHandler();
@@ -4251,7 +4215,7 @@ TEST_CASE("Integration - Dedicated bidirectional request streams")
     auto test_dedicated_request_streams = [&](const std::string& protocol_scheme) {
         auto [session, callbacks] = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
 
-        TrackNamespace prefix(std::vector<std::string>{ "ctrl", "stream" });
+        TrackNamespace prefix{ "ctrl", "stream" };
 
         std::promise<TestServer::SubscribeNamespaceDetails> ns_server_promise;
         std::future<TestServer::SubscribeNamespaceDetails> ns_server_future = ns_server_promise.get_future();
@@ -4271,9 +4235,7 @@ TEST_CASE("Integration - Dedicated bidirectional request streams")
         const auto ns_stream_ids = GetOpenRequestStreamIds(session);
         REQUIRE(ns_stream_ids.size() == 1);
 
-        FullTrackName ftn;
-        ftn.name_space = prefix;
-        ftn.name = { 1, 2, 3 };
+        const FullTrackName ftn{ prefix, "\x01\x02\x03" };
 
         const auto sub_handler = SubscribeTrackHandler::Create(ftn, 0, std::nullopt);
         CHECK_NOTHROW(session->SubscribeTrack(sub_handler));
@@ -4292,7 +4254,7 @@ TEST_CASE("Integration - Dedicated bidirectional request streams")
         const auto pub_stream_ids = GetOpenRequestStreamIds(publisher);
         REQUIRE(pub_stream_ids.size() == 1);
 
-        TrackNamespace pub_ns(std::vector<std::string>{ "ctrl", "publish" });
+        TrackNamespace pub_ns{ "ctrl", "publish" };
         std::promise<TestServer::PublishNamespaceDetails> pub_ns_server_promise;
         std::future<TestServer::PublishNamespaceDetails> pub_ns_server_future = pub_ns_server_promise.get_future();
         server->SetPublishNamespacePromise(std::move(pub_ns_server_promise));
@@ -4328,9 +4290,7 @@ TEST_CASE("Integration - Unbound publish track cannot create streams")
     auto test_unbound_publish = [&](const std::string& protocol_scheme) {
         auto [subscriber, _] = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
 
-        FullTrackName ftn;
-        ftn.name_space = TrackNamespace(std::vector<std::string>{ "unbind", "publish" });
-        ftn.name = { 7, 8, 9 };
+        const FullTrackName ftn{ TrackNamespace{ "unbind", "publish" }, "\x07\x08\x09" };
         const auto track_alias = TrackHash(ftn).track_fullname_hash;
 
         std::promise<TestServer::SubscribeDetails> subscribe_promise;
@@ -4420,7 +4380,7 @@ TEST_CASE("Integration - PUBLISH_DONE Stream Count")
 
     std::uint8_t next_track = 0;
     const auto make_track = [&next_track](const std::string& path) {
-        return FullTrackName{ TrackNamespace(std::vector<std::string>{ "publish-done", path }), { next_track++ } };
+        return FullTrackName{ TrackNamespace{ "publish-done", path }, std::array{ std::byte{ next_track++ } } };
     };
 
     // The server unbinds the handler it bound for a subscribing client.
@@ -4509,7 +4469,7 @@ TEST_CASE("Integration - New group requests preserve server forwarding state")
     }
 
     auto [subscriber, callbacks] = MakeTestClient(session_mgr, true, std::nullopt, scheme);
-    const FullTrackName ftn{ TrackNamespace({ "paused-new-group" }), { 1 } };
+    const FullTrackName ftn{ TrackNamespace{ "paused-new-group" }, "\x01" };
     const auto sub_handler = TestSubscribeHandler::Create(ftn, 0, std::nullopt);
     subscriber->SubscribeTrack(sub_handler);
     REQUIRE(WaitFor([&]() { return sub_handler->GetStatus() == SubscribeTrackHandler::Status::kOk; }));
@@ -4572,9 +4532,7 @@ TEST_CASE("Integration - Request updates reuse the handler's request stream")
         auto [publisher, _] = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
         auto [subscriber, __] = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
 
-        FullTrackName ftn;
-        ftn.name_space = TrackNamespace(std::vector<std::string>{ "ctrl", "update" });
-        ftn.name = { 4, 5, 6 };
+        const FullTrackName ftn{ TrackNamespace{ "ctrl", "update" }, "\x04\x05\x06" };
 
         auto new_group_was_requested = std::make_shared<std::atomic_bool>(false);
         const auto pub_handler = std::make_shared<CallbackPublishTrackHandler>(
@@ -4626,7 +4584,7 @@ TEST_CASE("Integration - Stream data is delivered before its FIN callback")
     auto [subscriber, _] = MakeTestClient(session_mgr, true, std::nullopt, "moq", 50);
     auto [publisher, __] = MakeTestClient(session_mgr);
 
-    const FullTrackName ftn{ TrackNamespace(std::vector<std::string>{ "stream", "close-ordering" }), { 1 } };
+    const FullTrackName ftn{ TrackNamespace{ "stream", "close-ordering" }, "\x01" };
 
     auto subscribe_handler = CloseOrderingSubscribeHandler::Create(ftn);
     subscriber->SubscribeTrack(subscribe_handler);
@@ -4667,7 +4625,7 @@ TEST_CASE("Integration - Subscription subgroup close")
           MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme, kStreamSweepDisabledMs);
         auto [publisher, _] = MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme);
 
-        const FullTrackName ftn{ TrackNamespace(std::vector<std::string>{ "stream", "release" }), { 1 } };
+        const FullTrackName ftn{ TrackNamespace{ "stream", "release" }, "\x01" };
 
         auto subscribe_handler = SubscribeTrackHandler::Create(ftn, 0, std::nullopt);
         subscriber->SubscribeTrack(subscribe_handler);
@@ -4740,7 +4698,7 @@ TEST_CASE("Integration - Track Status")
     auto test_track_status = [&](const std::string& protocol_scheme) {
         auto [subscriber, subscriber_client] =
           MakeTestClient(session_mgr, true, std::nullopt, protocol_scheme, kStreamSweepDisabledMs);
-        const FullTrackName track{ TrackNamespace(std::vector<std::string>{ "ctrl", "update" }), { 4, 5, 6 } };
+        const FullTrackName track{ TrackNamespace{ "ctrl", "update" }, "\x04\x05\x06" };
         const TrackStatusResponse expected{
             .largest_location = messages::Location{ 1, 2 },
             .track_properties =
@@ -4794,8 +4752,7 @@ TEST_CASE("Integration - Deferred TRACK_STATUS response")
     server->DeferTrackStatusReply();
 
     auto [subscriber, _] = MakeTestClient(session_mgr);
-    const auto handler =
-      TrackStatusHandler::Create({ TrackNamespace(std::vector<std::string>{ "track", "status" }), { 1 } });
+    const auto handler = TrackStatusHandler::Create({ TrackNamespace{ "track", "status" }, "\x01" });
     session_mgr.AddHandler(subscriber, handler);
 
     REQUIRE(WaitFor([&] { return server->HasDeferredTrackStatusReply(); }));

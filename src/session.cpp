@@ -689,7 +689,7 @@ namespace quicr {
                         AsOwnedBytes(reason),
                         AsOwnedBytes(redirect->uri),
                         redirect->track_namespace,
-                        redirect->track_name.value_or(Bytes{}));
+                        redirect->track_name.value_or(std::vector<std::byte>{}));
         } else {
             SendCtrlMsg(stream,
                         close_stream,
@@ -711,7 +711,7 @@ namespace quicr {
                            "Sending PublishNamespace to conn_id: {} request_id: {} namespace_hash: {}",
                            stream->GetConnectionID(),
                            request_id,
-                           TrackHash({ track_namespace, {} }).track_namespace_hash);
+                           moq::hash(track_namespace));
 
         SendCtrlMsg(stream, ControlMessageType::kPublishNamespace, UintVar(request_id), track_namespace, Parameters{});
         return true;
@@ -727,8 +727,13 @@ namespace quicr {
         QUICR_LOGGER_DEBUG(
           logger_, "Sending TRACK_STATUS to conn_id: {} request_id: {}", stream->GetConnectionID(), request_id);
 
-        SendCtrlMsg(
-          stream, true, ControlMessageType::kTrackStatus, UintVar(request_id), tfn.name_space, tfn.name, Parameters{});
+        SendCtrlMsg(stream,
+                    true,
+                    ControlMessageType::kTrackStatus,
+                    UintVar(request_id),
+                    tfn.name_space(),
+                    tfn.name(),
+                    Parameters{});
     } catch (const std::exception& e) {
         QUICR_LOGGER_ERROR(logger_, "Caught exception sending TRACK_STATUS (error={})", std::string_view(e.what()));
         // TODO: add error handling in libquicr in calling function
@@ -780,7 +785,7 @@ namespace quicr {
                            th.track_namespace_hash,
                            th.track_name_hash);
 
-        SendCtrlMsg(stream, ControlMessageType::kSubscribe, UintVar(request_id), tfn.name_space, tfn.name, params);
+        SendCtrlMsg(stream, ControlMessageType::kSubscribe, UintVar(request_id), tfn.name_space(), tfn.name(), params);
         return true;
     } catch (const std::exception& e) {
         QUICR_LOGGER_ERROR(logger_, "Caught exception sending Subscribe (error={})", std::string_view(e.what()));
@@ -826,8 +831,8 @@ namespace quicr {
         SendCtrlMsg(stream,
                     ControlMessageType::kPublish,
                     UintVar(request_id),
-                    publish.track_full_name.name_space,
-                    publish.track_full_name.name,
+                    publish.track_full_name.name_space(),
+                    publish.track_full_name.name(),
                     UintVar(publish.track_alias),
                     params,
                     extensions);
@@ -921,14 +926,12 @@ namespace quicr {
         const std::string_view log_name =
           type == ControlMessageType::kSubscribeNamespace ? "SUBSCRIBE_NAMESPACE" : "SUBSCRIBE_TRACKS";
 
-        [[maybe_unused]] auto th = TrackHash({ prefix, {} });
-
         QUICR_LOGGER_DEBUG(logger_,
                            "Sending {} to conn_id: {} request_id: {} prefix_hash: {}",
                            log_name,
                            stream->GetConnectionID(),
                            request_id,
-                           th.track_namespace_hash);
+                           moq::hash(prefix));
 
         SendCtrlMsg(stream, type, UintVar(request_id), prefix, params);
         return true;
@@ -963,22 +966,25 @@ namespace quicr {
                     continue;
                 }
 
-                const auto& prefix = request->name.name_space;
-                const auto match = prefix.IsPrefixOf(track_namespace);
+                const auto& prefix = request->name.name_space();
+                const auto match = prefix.is_prefix_of(track_namespace);
                 if (match == std::partial_ordering::unordered || match == std::partial_ordering::greater) {
                     continue;
                 }
 
-                const auto suffix_size = track_namespace.GetEntries().size() - prefix.GetEntries().size();
-                outgoing.emplace_back(stream, track_namespace.GetSuffix(suffix_size));
+                const auto suffix_size = track_namespace.entries().size() - prefix.entries().size();
+                outgoing.emplace_back(stream, track_namespace.suffix(suffix_size));
             }
         }
 
         const std::string_view log_name = type == ControlMessageType::kNamespace ? "NAMESPACE" : "NAMESPACE_DONE";
         for (const auto& [stream, suffix] : outgoing) {
             try {
-                QUICR_LOGGER_DEBUG(
-                  logger_, "Sending {} to conn_id: {} suffix: {}", log_name, stream->GetConnectionID(), suffix.Str());
+                QUICR_LOGGER_DEBUG(logger_,
+                                   "Sending {} to conn_id: {} suffix: {}",
+                                   log_name,
+                                   stream->GetConnectionID(),
+                                   suffix.to_string());
                 SendCtrlMsg(stream, type, suffix);
             } catch (const std::exception& e) {
                 QUICR_LOGGER_ERROR(
@@ -999,12 +1005,12 @@ namespace quicr {
         }
 
         const auto& prefix = handler->GetPrefix();
-        [[maybe_unused]] auto th = TrackHash({ prefix, {} });
+        [[maybe_unused]] const auto prefix_hash = moq::hash(prefix);
 
         QUICR_LOGGER_INFO(logger_,
                           "Subscribe namespace conn_id: {} prefix_hash: {} mode: {}",
                           connection->GetID(),
-                          th.track_namespace_hash,
+                          prefix_hash,
                           std::string_view(handler->GetMode() == SubscribeNamespaceHandler::Mode::kNamespaces
                                              ? "namespaces"
                                              : "tracks"));
@@ -1022,7 +1028,7 @@ namespace quicr {
               .request_id = GetNextRequestID(),
               .type = is_tracks ? Request::Type::kSubscribeTracks : Request::Type::kSubscribeNamespace,
               .stream = quic_transport_->CreateRequestStream(connection),
-              .name = { prefix, {} },
+              .name = { prefix, std::string_view{} },
               .handlers = {},
               .is_locally_initiated = true,
             });
@@ -1033,7 +1039,7 @@ namespace quicr {
         QUICR_LOGGER_INFO(logger_,
                           "Subscribe namespace conn_id: {} prefix_hash: {} mode: {}",
                           connection->GetID(),
-                          TrackHash({ prefix, {} }).track_namespace_hash,
+                          prefix_hash,
                           std::string_view(is_tracks ? "tracks" : "namespaces"));
 
         SendSubscribeNamespace(request->GetStream(),
@@ -1052,15 +1058,13 @@ namespace quicr {
 
         handler->UnregisterSession(GetSharedPtr());
 
-        const auto& prefix = handler->GetPrefix();
-        [[maybe_unused]] auto th = TrackHash({ prefix, {} });
         const auto& request = handler->GetRequest();
         const auto request_stream = request ? request->GetStream() : nullptr;
 
         QUICR_LOGGER_INFO(logger_,
                           "Unsubscribe namespace conn_id: {} prefix_hash: {}",
                           request_stream ? request_stream->GetConnectionID() : 0,
-                          th.track_namespace_hash);
+                          moq::hash(handler->GetPrefix()));
 
         std::shared_ptr<Stream> stream;
         {
@@ -1108,8 +1112,8 @@ namespace quicr {
                     ControlMessageType::kFetch,
                     UintVar(request_id),
                     messages::FetchType::kStandalone,
-                    tfn.name_space,
-                    tfn.name,
+                    tfn.name_space(),
+                    tfn.name(),
                     start_location,
                     wire_end_location,
                     params);
@@ -1188,8 +1192,8 @@ namespace quicr {
         QUICR_LOGGER_INFO(logger_,
                           "Requesting track status conn_id: {} tfn: {} ({})",
                           connection->GetID(),
-                          ftn.NamespaceStr(),
-                          ftn.NameStr());
+                          ftn.to_string(),
+                          ftn.to_string());
 
         std::shared_ptr<Request> request;
         {
@@ -1466,7 +1470,7 @@ namespace quicr {
             // Incoming SUBSCRIBE_NAMESPACE and PUBLISH_NAMESPACE requests are not handler based.
             // Closing the bidirectional request stream ends the subscription.
             if (request && request->type == Request::Type::kSubscribeNamespace && !request->is_locally_initiated) {
-                sub_ns_prefix = request->name.name_space;
+                sub_ns_prefix = request->name.name_space();
                 RemoveRequest(request);
                 is_sub_ns = true;
             } else if (request && request->type == Request::Type::kPublishNamespace && !request->is_locally_initiated) {
@@ -1644,8 +1648,8 @@ namespace quicr {
                           "Publish track conn_id: {} hash: {} tfn: {} ({})",
                           connection->GetID(),
                           th.track_fullname_hash,
-                          tfn.NamespaceStr(),
-                          tfn.NameStr());
+                          tfn.to_string(),
+                          tfn.to_string());
 
         std::lock_guard lock(state_mutex_);
         RequireRequestReady(*connection);
@@ -1718,7 +1722,7 @@ namespace quicr {
           .request_id = GetNextRequestID(),
           .type = Request::Type::kPublishNamespace,
           .stream = quic_transport_->CreateRequestStream(connection),
-          .name = ns_handler->GetFullTrackName(),
+          .name = { ns_handler->GetPrefix(), std::string_view{} },
           .handlers = {},
           .is_locally_initiated = true,
         });
@@ -3123,14 +3127,13 @@ namespace quicr {
                 };
             }
 
-            const auto redirected_name = [&](FullTrackName name) {
-                if (!redirect.track_namespace.GetEntries().empty()) {
-                    name.name_space = redirect.track_namespace;
-                }
-                if (redirect.track_name.has_value() && !redirect.track_name->empty()) {
-                    name.name = *redirect.track_name;
-                }
-                return name;
+            const auto redirected_name = [&](FullTrackName name) -> FullTrackName {
+                return {
+                    redirect.track_namespace.empty() ? name.name_space() : redirect.track_namespace,
+                    !redirect.track_name.has_value() || redirect.track_name->empty()
+                      ? name.name()
+                      : std::as_bytes(std::span{ redirect.track_name.value() }),
+                };
             };
 
             try {
@@ -3209,8 +3212,8 @@ namespace quicr {
                         const auto message_type = ns_handler->GetMode() == SubscribeNamespaceHandler::Mode::kNamespaces
                                                     ? ControlMessageType::kSubscribeNamespace
                                                     : ControlMessageType::kSubscribeTracks;
-                        const auto& prefix = redirect.track_namespace.GetEntries().empty() ? ns_handler->GetPrefix()
-                                                                                           : redirect.track_namespace;
+                        const auto& prefix = redirect.track_namespace.entries().empty() ? ns_handler->GetPrefix()
+                                                                                        : redirect.track_namespace;
                         if (!SendSubscribeNamespace(
                               request_stream, request_id, prefix, ns_handler->GetFilter(), message_type)) {
                             throw std::runtime_error("Failed to send migrated namespace subscription");
@@ -3220,8 +3223,8 @@ namespace quicr {
                     }
                     case MigrationRequestType::kPublishNamespace: {
                         const auto ns_handler = handler->Get<PublishNamespaceHandler>();
-                        const auto& prefix = redirect.track_namespace.GetEntries().empty() ? ns_handler->GetPrefix()
-                                                                                           : redirect.track_namespace;
+                        const auto& prefix = redirect.track_namespace.entries().empty() ? ns_handler->GetPrefix()
+                                                                                        : redirect.track_namespace;
                         if (!SendPublishNamespace(request_stream, request_id, prefix)) {
                             throw std::runtime_error("Failed to send migrated PUBLISH_NAMESPACE");
                         }
@@ -3814,7 +3817,7 @@ namespace quicr {
             case messages::ControlMessageType::kSubscribe: {
                 const auto request_id = messages::Message::ParseField<std::uint64_t>(msg_bytes);
                 const auto track_namespace = messages::Message::ParseField<TrackNamespace>(msg_bytes);
-                const auto track_name = messages::Message::ParseField<Bytes>(msg_bytes);
+                const auto track_name = messages::Message::ParseField<std::vector<std::byte>>(msg_bytes);
                 const auto parameters = messages::Message::ParseField<messages::Parameters>(msg_bytes);
 
                 auto tfn = FullTrackName{ track_namespace, track_name };
@@ -4112,7 +4115,7 @@ namespace quicr {
                     const auto uri_bytes = messages::Message::ParseField<Bytes>(msg_bytes);
                     const auto redirect_uri = std::string(uri_bytes.begin(), uri_bytes.end());
                     const auto redirect_namespace = messages::Message::ParseField<TrackNamespace>(msg_bytes);
-                    const auto redirect_name = messages::Message::ParseField<Bytes>(msg_bytes);
+                    const auto redirect_name = messages::Message::ParseField<std::vector<std::byte>>(msg_bytes);
 
                     if (!msg_bytes.empty()) {
                         throw ProtocolViolationException("REQUEST_ERROR has trailing bytes after Redirect");
@@ -4218,7 +4221,7 @@ namespace quicr {
             case messages::ControlMessageType::kTrackStatus: {
                 const auto request_id = messages::Message::ParseField<std::uint64_t>(msg_bytes);
                 const auto track_namespace = messages::Message::ParseField<TrackNamespace>(msg_bytes);
-                const auto track_name = messages::Message::ParseField<Bytes>(msg_bytes);
+                const auto track_name = messages::Message::ParseField<std::vector<std::byte>>(msg_bytes);
                 const auto parameters = messages::Message::ParseField<messages::Parameters>(msg_bytes);
 
                 auto tfn = FullTrackName{ track_namespace, track_name };
@@ -4305,7 +4308,7 @@ namespace quicr {
                   .request_id = request_id,
                   .type = Request::Type::kPublishNamespace,
                   .stream = stream,
-                  .name = { track_namespace, {} },
+                  .name = { track_namespace, std::string_view{} },
                   .handlers = {},
                   .is_locally_initiated = false,
                 });
@@ -4396,7 +4399,7 @@ namespace quicr {
                           .request_id = request_id,
                           .type = Request::Type::kSubscribeTracks,
                           .stream = stream,
-                          .name = { track_namespace_prefix, {} },
+                          .name = { track_namespace_prefix, std::string_view{} },
                           .handlers = {},
                           .is_locally_initiated = false,
                         }));
@@ -4428,7 +4431,7 @@ namespace quicr {
                       .request_id = request_id,
                       .type = Request::Type::kSubscribeNamespace,
                       .stream = stream,
-                      .name = { track_namespace_prefix, {} },
+                      .name = { track_namespace_prefix, std::string_view{} },
                       .handlers = {},
                       .is_locally_initiated = false,
                     });
@@ -4463,7 +4466,7 @@ namespace quicr {
                           self->SendSubscribeNamespaceOk(stream);
 
                           for (const auto& name_space : result.value()) {
-                              const auto match = track_namespace_prefix.IsPrefixOf(name_space);
+                              const auto match = track_namespace_prefix.is_prefix_of(name_space);
                               if (match == std::partial_ordering::unordered ||
                                   match == std::partial_ordering::greater) {
                                   QUICR_LOGGER_WARN(self->logger_, "Dropping non prefix match");
@@ -4471,9 +4474,9 @@ namespace quicr {
                               }
 
                               const auto suffix_size =
-                                name_space.GetEntries().size() - track_namespace_prefix.GetEntries().size();
+                                name_space.entries().size() - track_namespace_prefix.entries().size();
                               self->SendCtrlMsg(
-                                stream, messages::ControlMessageType::kNamespace, name_space.GetSuffix(suffix_size));
+                                stream, messages::ControlMessageType::kNamespace, name_space.suffix(suffix_size));
                           }
                       });
                 }
@@ -4659,7 +4662,7 @@ namespace quicr {
                 switch (fetch_type) {
                     case messages::FetchType::kStandalone: {
                         const auto track_namespace = messages::Message::ParseField<TrackNamespace>(msg_bytes);
-                        const auto track_name = messages::Message::ParseField<Bytes>(msg_bytes);
+                        const auto track_name = messages::Message::ParseField<std::vector<std::byte>>(msg_bytes);
                         const auto start = messages::Message::ParseField<messages::Location>(msg_bytes);
                         const auto end = messages::Message::ParseField<messages::Location>(msg_bytes);
                         const auto parameters = messages::Message::ParseField<messages::Parameters>(msg_bytes);
@@ -4844,7 +4847,7 @@ namespace quicr {
             case messages::ControlMessageType::kPublish: {
                 const auto request_id = messages::Message::ParseField<std::uint64_t>(msg_bytes);
                 const auto track_namespace = messages::Message::ParseField<TrackNamespace>(msg_bytes);
-                const auto track_name = messages::Message::ParseField<Bytes>(msg_bytes);
+                const auto track_name = messages::Message::ParseField<std::vector<std::byte>>(msg_bytes);
                 const auto track_alias = messages::Message::ParseField<std::uint64_t>(msg_bytes);
                 const auto parameters = messages::Message::ParseField<messages::Parameters>(msg_bytes);
                 const auto track_extensions = messages::Message::ParseField<messages::TrackExtensions>(msg_bytes);
@@ -4921,7 +4924,7 @@ namespace quicr {
                     for (auto request = begin; request != end; ++request) {
                         const auto handler = GetRequestHandler(request->second);
                         if (auto h = handler ? handler->Get<SubscribeNamespaceHandler>() : nullptr) {
-                            if (h->GetPrefix().HasSamePrefix(publish.track_full_name.name_space)) {
+                            if (h->GetPrefix().has_same_prefix(publish.track_full_name.name_space())) {
                                 sub_ns_handler = h;
                                 break;
                             }
@@ -5128,8 +5131,7 @@ namespace quicr {
                     std::lock_guard _(state_mutex_);
                     for (const auto& [_, request] : requests) {
                         if ((request->type != Request::Type::kPublish && request->type != Request::Type::kSubscribe) ||
-                            request->name.name_space != updated_request->name.name_space ||
-                            request->name.name != updated_request->name.name) {
+                            request->name != updated_request->name) {
                             continue;
                         }
                         for (const auto& candidate : request->handlers) {

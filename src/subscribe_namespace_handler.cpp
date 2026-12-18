@@ -14,7 +14,7 @@
 quicr::SubscribeNamespaceHandler::SubscribeNamespaceHandler(const TrackNamespace& prefix,
                                                             const Mode mode,
                                                             const messages::Filter& filter)
-  : TrackHandler({ prefix, {} })
+  : TrackHandler(FullTrackName{})
   , mode_(mode)
   , prefix_(prefix)
   , filter_(std::move(filter))
@@ -60,9 +60,5 @@ quicr::SubscribeNamespaceHandler::RequestUpdateReceived([[maybe_unused]] const m
 quicr::TrackNamespace
 quicr::SubscribeNamespaceHandler::ExpandSuffix(const TrackNamespace& suffix) const
 {
-    std::vector<std::span<const std::uint8_t>> entries = prefix_.GetEntries();
-    const auto& suffix_entries = suffix.GetEntries();
-    entries.reserve(entries.size() + suffix_entries.size());
-    entries.insert(entries.end(), suffix_entries.begin(), suffix_entries.end());
-    return TrackNamespace{ std::span{ entries } };
+    return TrackNamespace{ std::array{ prefix_.entries(), suffix.entries() } | std::views::join };
 }

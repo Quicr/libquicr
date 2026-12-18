@@ -20,9 +20,14 @@ set(BUILD_SHARED_LIBS OFF)
 set(BUILD_STATIC_LIBS ON)
 
 set(TIMEQ_INSTALL ${QUICR_INSTALL})
-
 CPMAddPackage(
     URI "gh:quicr/timeq@1.0.0"
+    EXCLUDE_FROM_ALL YES
+)
+
+set(MOQ_NAME_INSTALL ${QUICR_INSTALL})
+CPMAddPackage(
+    URI "gh:quicr/moq-name@0.1.0"
     EXCLUDE_FROM_ALL YES
 )
 

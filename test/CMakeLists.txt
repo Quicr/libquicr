@@ -15,7 +15,6 @@ add_executable(quicr_test
     priority_queue.cpp
     reply.cpp
     track_handlers.cpp
-    track_namespace.cpp
     transport_picoquic.cpp
     metrics.cpp
     uintvar.cpp

@@ -13,14 +13,14 @@ using namespace quicr;
 using namespace quicr::messages;
 using namespace std::string_literals;
 
-static Bytes
-FromASCII(const std::string& ascii)
+static std::span<const std::byte>
+FromASCII(std::string_view ascii)
 {
-    return std::vector<uint8_t>(ascii.begin(), ascii.end());
+    return std::as_bytes(std::span{ ascii });
 }
 
 const TrackNamespace kTrackNamespaceConf{ FromASCII("conf.example.com"), FromASCII("conf"), FromASCII("1") };
-const Bytes kTrackNameAliceVideo = FromASCII("alice/video");
+const std::span<const std::byte> kTrackNameAliceVideo = FromASCII("alice/video");
 const UintVar kTrackAliasAliceVideo{ 0xA11CE };
 
 // Values that will encode to the corresponding UintVar values.

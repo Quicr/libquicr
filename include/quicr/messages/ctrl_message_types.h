@@ -6,35 +6,14 @@
 #include "quicr/messages/uintvar.h"
 #include "quicr/track_name.h"
 
-#include <algorithm>
 #include <limits>
 #include <map>
 #include <optional>
 #include <source_location>
 #include <stdexcept>
 #include <string>
-#include <tuple>
 #include <utility>
 #include <variant>
-
-namespace quicr {
-    /**
-     * Parses a counted TrackNamespace and advances the span.
-     * @param buffer Input span.
-     * @param msg Namespace receiving up to 32 copied entries.
-     * @return Unconsumed suffix.
-     * @throws std::invalid_argument if the entry count exceeds 32 or input is malformed.
-     */
-    BytesSpan operator>>(BytesSpan buffer, TrackNamespace& msg);
-
-    /**
-     * Appends a counted TrackNamespace.
-     * @param buffer Destination bytes.
-     * @param msg Namespace to encode.
-     * @return @p buffer.
-     */
-    Bytes& operator<<(Bytes& buffer, const TrackNamespace& msg);
-}
 
 namespace quicr::messages {
 
@@ -100,6 +79,7 @@ namespace quicr::messages {
      * @return @p buffer.
      */
     Bytes& operator<<(Bytes& buffer, const BytesSpan& bytes);
+    Bytes& operator<<(Bytes& buffer, const std::span<const std::byte>& bytes);
 
     /**
      * Parses length-prefixed bytes.
@@ -109,6 +89,7 @@ namespace quicr::messages {
      * @throws ProtocolViolationException if the length exceeds the remaining bytes.
      */
     BytesSpan operator>>(BytesSpan buffer, Bytes& value);
+    BytesSpan operator>>(BytesSpan buffer, std::vector<std::byte>& value);
 
     /**
      * Appends a value as UintVar.
@@ -167,6 +148,23 @@ namespace quicr::messages {
      * @return @p buffer.
      */
     Bytes& operator<<(Bytes& buffer, const UintVar& value);
+
+    /**
+     * Parses a counted TrackNamespace and advances the span.
+     * @param buffer Input span.
+     * @param msg Namespace receiving up to 32 copied entries.
+     * @return Unconsumed suffix.
+     * @throws std::invalid_argument if the entry count exceeds 32 or input is malformed.
+     */
+    BytesSpan operator>>(BytesSpan buffer, TrackNamespace& msg);
+
+    /**
+     * Appends a counted TrackNamespace.
+     * @param buffer Destination bytes.
+     * @param msg Namespace to encode.
+     * @return @p buffer.
+     */
+    Bytes& operator<<(Bytes& buffer, const TrackNamespace& msg);
 
     /// Absolute group/object location ordered lexicographically by group then object.
     struct Location
