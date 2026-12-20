@@ -37,6 +37,9 @@ namespace quicr {
         /// The peer finished the request stream of a fetch whose objects are still to arrive on their own stream.
         bool awaiting_fetch_data{ false };
 
+        /// The objects stream of a fetch closed. Without ordering across streams, this can precede FETCH_OK.
+        bool fetch_data_ended{ false };
+
         std::shared_ptr<Stream> GetStream() const noexcept { return stream; }
     };
 

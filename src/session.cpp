@@ -1490,7 +1490,8 @@ namespace quicr {
                 // The request stays until that stream closes.
                 const bool fetch_data_pending =
                   flag == StreamClosedFlag::kFin && request->type == Request::Type::kFetch &&
-                  request->is_locally_initiated && std::ranges::any_of(handlers, [](const auto& handler) {
+                  request->is_locally_initiated && !request->fetch_data_ended &&
+                  std::ranges::any_of(handlers, [](const auto& handler) {
                       const auto fetch_handler = handler ? handler->template Get<FetchTrackHandler>() : nullptr;
                       return fetch_handler && fetch_handler->GetStatus() == FetchTrackHandler::Status::kOk;
                   });
@@ -2626,6 +2627,7 @@ namespace quicr {
 
                 if (request) {
                     std::lock_guard _(state_mutex_);
+                    request->fetch_data_ended = true;
                     if (request->awaiting_fetch_data) {
                         RemoveRequest(request);
                     }
