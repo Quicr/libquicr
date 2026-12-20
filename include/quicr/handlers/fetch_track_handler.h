@@ -81,9 +81,13 @@ namespace quicr {
          */
         constexpr const messages::FetchEndLocation& GetEndLocation() const noexcept { return end_location_; }
 
+        /// @return Whether the publisher's FETCH_OK said the fetch reaches the end of the track.
+        bool IsEndOfTrack() const noexcept { return end_of_track_.load(std::memory_order_relaxed); }
+
       private:
         messages::Location start_location_;
         messages::FetchEndLocation end_location_;
+        std::atomic_bool end_of_track_{ false };
 
         friend class Session;
     };

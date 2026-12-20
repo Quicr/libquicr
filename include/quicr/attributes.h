@@ -280,6 +280,8 @@ namespace quicr {
 
         messages::GroupOrder publisher_default_group_order =
           messages::GroupOrder::kAscending; ///< Publisher's default group delivery order.
+
+        bool end_of_track{ false }; ///< Whether the fetch reaches the end of the track.
     };
 
 }

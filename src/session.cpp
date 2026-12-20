@@ -1398,6 +1398,7 @@ namespace quicr {
             track_handler->SetDeliveryTimeout(std::chrono::milliseconds(*publish_attributes.delivery_timeout));
         }
         track_handler->SetPublisherDefaultGroupOrder(publish_attributes.default_publisher_group_order);
+        track_handler->SetPublisherDefaultPriority(publish_attributes.publisher_priority);
         track_handler->SetNewGroupRequestSupported(publish_attributes.dynamic_groups);
 
         if (!track_handler->GetTrackAlias().has_value()) {
@@ -1458,6 +1459,7 @@ namespace quicr {
         std::vector<std::shared_ptr<TrackHandler>> handlers;
         bool is_pub_ns = false;
         bool is_sub_ns = false;
+        bool close_request_stream_only = false;
         TrackNamespace sub_ns_prefix;
         {
             std::lock_guard _(state_mutex_);
@@ -1483,7 +1485,22 @@ namespace quicr {
 
                 // Common request cleanup.
                 handlers = request->handlers;
-                RemoveRequest(request);
+
+                // After FETCH_OK the objects come on a stream of their own, which finishing this one does not end.
+                // The request stays until that stream closes.
+                const bool fetch_data_pending =
+                  flag == StreamClosedFlag::kFin && request->type == Request::Type::kFetch &&
+                  request->is_locally_initiated && std::ranges::any_of(handlers, [](const auto& handler) {
+                      const auto fetch_handler = handler ? handler->template Get<FetchTrackHandler>() : nullptr;
+                      return fetch_handler && fetch_handler->GetStatus() == FetchTrackHandler::Status::kOk;
+                  });
+                if (fetch_data_pending) {
+                    request->awaiting_fetch_data = true;
+                    handlers.clear();
+                    close_request_stream_only = true;
+                } else {
+                    RemoveRequest(request);
+                }
 
                 // Request specific cleanup.
                 for (const auto& handler : handlers) {
@@ -1510,6 +1527,10 @@ namespace quicr {
         const bool is_reset = operation == StreamOperation::kCancel;
 
         quic_transport_->CloseStream(stream, operation);
+        if (close_request_stream_only) {
+            return;
+        }
+
         if (is_sub_ns) {
             if (callbacks_) {
                 callbacks_->UnsubscribeNamespaceReceived(GetSharedPtr(), sub_ns_prefix);
@@ -2602,6 +2623,13 @@ namespace quicr {
                 flag != StreamClosedFlag::kStopSending) {
                 handler_ptr->SetStatus(reset ? FetchTrackHandler::Status::kDoneByReset
                                              : FetchTrackHandler::Status::kDoneByFin);
+
+                if (request) {
+                    std::lock_guard _(state_mutex_);
+                    if (request->awaiting_fetch_data) {
+                        RemoveRequest(request);
+                    }
+                }
             }
 
             /*
@@ -3509,7 +3537,10 @@ namespace quicr {
             return;
         }
 
-        SendFetchOk(request_stream, response.publisher_default_group_order, false, response.largest_location.value());
+        SendFetchOk(request_stream,
+                    response.publisher_default_group_order,
+                    response.end_of_track,
+                    response.largest_location.value());
     }
 
     std::optional<std::uint64_t> Session::FindRequestIdByStream(const Stream& stream)
@@ -3969,6 +4000,7 @@ namespace quicr {
 
                     sub_handler->SetReceivedTrackAlias(track_alias);
                     sub_handler->SetPublisherDefaultGroupOrder(publisher_default_group_order);
+                    sub_handler->SetPublisherDefaultPriority(ResolveDefaultPublisherPriority(track_extensions));
                     sub_handler->SetStatus(SubscribeTrackHandler::Status::kOk);
                     sub_by_recv_track_alias[{ connection->GetID(), track_alias }] = sub_handler;
                 }
@@ -4609,7 +4641,7 @@ namespace quicr {
                 return true;
             }
             case messages::ControlMessageType::kFetchOk: {
-                [[maybe_unused]] const auto end_of_track = messages::Message::ParseField<std::uint8_t>(msg_bytes);
+                const auto end_of_track = messages::Message::ParseField<std::uint8_t>(msg_bytes);
                 const auto end_location = messages::Message::ParseField<messages::Location>(msg_bytes);
                 [[maybe_unused]] const auto parameters = messages::Message::ParseField<messages::Parameters>(msg_bytes);
                 const auto track_extensions = messages::Message::ParseField<messages::TrackExtensions>(msg_bytes);
@@ -4645,6 +4677,7 @@ namespace quicr {
                         .value_or(messages::GroupOrder::kAscending);
                     h->SetLatestLocation(end_location);
                     h->SetPublisherDefaultGroupOrder(publisher_default_group_order);
+                    h->end_of_track_.store(end_of_track != 0, std::memory_order_relaxed);
                     h->SetStatus(FetchTrackHandler::Status::kOk);
                 }
 
