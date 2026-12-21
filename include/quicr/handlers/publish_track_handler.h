@@ -191,7 +191,7 @@ namespace quicr {
         // Various getter/setters
         // --------------------------------------------------------------------------
         /**
-         * @brief Sets the publisher priority used in future datagram and subgroup headers.
+         * @brief Sets the default publisher priority used for future objects that don't use an explicit value.
          * @param priority New protocol priority; already-open subgroup headers are unchanged.
          */
         void SetPublisherPriority(const uint8_t priority) noexcept { publisher_priority_ = priority; }
@@ -327,6 +327,7 @@ namespace quicr {
          * @return Publication result.
          * @throws TransportException if enqueueing fails.
          * @throws std::bad_optional_access if required track alias or stream properties were not set.
+         * @throws std::invalid_argument if `stream_mode` or `priority` change mid-subgroup.
          * @note `data` is borrowed and copied into an owned queue buffer before return. Calls must
          * be externally serialized.
          */
@@ -438,6 +439,7 @@ namespace quicr {
             const std::shared_ptr<Stream> stream;
 
             messages::StreamHeaderProperties properties;            ///< Subgroup framing in use.
+            const std::optional<std::uint8_t> priority;             ///< Publisher priority, unless inherited.
             std::optional<uint64_t> last_object_id{ std::nullopt }; ///< Last object used for delta encoding.
         };
 

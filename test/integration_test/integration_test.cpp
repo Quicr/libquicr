@@ -1109,6 +1109,117 @@ TEST_CASE("Integration - Publisher subscriber and transport priorities remain di
     }
 }
 
+TEST_CASE("Integration - A datagram has its own priority alongside an open subgroup")
+{
+    auto session_mgr = MakeTestSessionManager();
+    auto server = MakeTestServer(session_mgr);
+    auto [subscriber, callbacks] = MakeTestClient(session_mgr);
+    const FullTrackName ftn{ TrackNamespace(std::vector<std::string>{ "priorities", "mixed" }), { 1 } };
+    auto subscribe_handler = TestSubscribeHandler::Create(ftn, 3, std::nullopt);
+    subscriber->SubscribeTrack(subscribe_handler);
+    REQUIRE(WaitFor([&] { return subscribe_handler->GetStatus() == SubscribeTrackHandler::Status::kOk; }));
+
+    auto publish_handler = server->GetSubscriberPublishHandler(TrackHash(ftn).track_fullname_hash);
+    REQUIRE(publish_handler != nullptr);
+    const Bytes payload{ 0xAA, 0xBB, 0xCC };
+    const ObjectHeaders first{ .group_id = 1, .object_id = 0, .payload_length = payload.size(), .priority = 7 };
+    auto datagram = first;
+    datagram.object_id = 1;
+    datagram.priority = 9;
+    datagram.track_mode = TrackMode::kDatagram;
+    auto last = first;
+    last.object_id = 2;
+    last.track_mode = TrackMode::kStream;
+
+    REQUIRE_EQ(publish_handler->PublishObject(first, payload), PublishTrackHandler::PublishObjectStatus::kOk);
+    REQUIRE_EQ(publish_handler->PublishObject(datagram, payload), PublishTrackHandler::PublishObjectStatus::kOk);
+    REQUIRE_EQ(publish_handler->PublishObject(last, payload), PublishTrackHandler::PublishObjectStatus::kOk);
+
+    REQUIRE(WaitFor([&] { return subscribe_handler->GetReceivedCount() == 3; }));
+    const auto objects = subscribe_handler->GetReceivedObjects();
+    for (const auto& expected : { first, datagram, last }) {
+        const auto it =
+          std::ranges::find(objects, expected.object_id, &TestSubscribeHandler::ReceivedObject::object_id);
+        REQUIRE(it != objects.end());
+        CHECK_EQ(it->group_id, expected.group_id);
+        CHECK_EQ(it->priority, expected.priority);
+        CHECK_EQ(it->track_mode, expected.track_mode.value_or(TrackMode::kStream));
+        CHECK_EQ(it->data, payload);
+    }
+}
+
+TEST_CASE("Integration - An inherited priority is resolved where it was advertised")
+{
+    // The test server advertises a default publisher priority of 1 in its SUBSCRIBE_OK, and
+    // gives its own handlers the subscriber's priority, so neither can be mistaken for 37.
+    constexpr std::uint8_t publish_default = 37;
+    constexpr std::uint8_t subscribe_ok_default = 1;
+    const messages::StreamHeaderProperties inherit{ true, messages::SubgroupIdType::kExplicit, false, true, true };
+    const Bytes payload{ 0xAA, 0xBB, 0xCC };
+    const ObjectHeaders headers{ .group_id = 1, .object_id = 0, .payload_length = payload.size() };
+    const FullTrackName ftn{ TrackNamespace(std::vector<std::string>{ "priorities", "inherited" }), { 1 } };
+
+    auto session_mgr = MakeTestSessionManager();
+    auto server = MakeTestServer(session_mgr, false, std::nullopt, 2);
+
+    SUBCASE("Advertised in SUBSCRIBE_OK")
+    {
+        auto [subscriber, _] = MakeTestClient(session_mgr);
+        auto subscribe_handler = TestSubscribeHandler::Create(ftn, 3, std::nullopt);
+        subscriber->SubscribeTrack(subscribe_handler);
+        REQUIRE(WaitFor([&] { return subscribe_handler->GetStatus() == SubscribeTrackHandler::Status::kOk; }));
+
+        auto publish_handler = server->GetSubscriberPublishHandler(TrackHash(ftn).track_fullname_hash);
+        REQUIRE(publish_handler != nullptr);
+        REQUIRE_EQ(publish_handler->PublishObject(headers, payload, inherit),
+                   PublishTrackHandler::PublishObjectStatus::kOk);
+
+        REQUIRE(WaitFor([&] { return subscribe_handler->GetReceivedCount() == 1; }));
+        const auto object = subscribe_handler->GetReceivedObjects().front();
+        CHECK_EQ(object.priority, std::optional<std::uint8_t>{ subscribe_ok_default });
+        REQUIRE(object.stream_mode.has_value());
+        CHECK_FALSE(object.stream_mode->default_priority);
+    }
+
+    SUBCASE("Advertised in PUBLISH and relayed by a server advertising another")
+    {
+        auto [publisher, _] = MakeTestClient(session_mgr);
+        auto [subscriber, __] = MakeTestClient(session_mgr);
+        auto publish_handler = PublishTrackHandler::Create(ftn, TrackMode::kStream, publish_default, 3, 5000, { 0, 0 });
+        publisher->PublishTrack(publish_handler);
+        REQUIRE(WaitFor([&] { return publish_handler->CanPublish(); }));
+
+        auto subscribe_handler = TestSubscribeHandler::Create(ftn, 3, std::nullopt);
+        subscriber->SubscribeTrack(subscribe_handler);
+        REQUIRE(WaitFor([&] { return subscribe_handler->GetStatus() == SubscribeTrackHandler::Status::kOk; }));
+
+        REQUIRE_EQ(publish_handler->PublishObject(headers, payload, inherit),
+                   PublishTrackHandler::PublishObjectStatus::kOk);
+
+        REQUIRE(WaitFor([&] { return subscribe_handler->GetReceivedCount() == 1; }));
+        const auto object = subscribe_handler->GetReceivedObjects().front();
+        CHECK_EQ(object.priority, std::optional<std::uint8_t>{ publish_default });
+    }
+
+    SUBCASE("Handed to a forwarding subscriber")
+    {
+        auto [subscriber, _] = MakeTestClient(session_mgr);
+        auto subscribe_handler = TestForwardingSubscribeHandler::Create(ftn, 3);
+        subscriber->SubscribeTrack(subscribe_handler);
+        REQUIRE(WaitFor([&] { return subscribe_handler->GetStatus() == SubscribeTrackHandler::Status::kOk; }));
+
+        auto publish_handler = server->GetSubscriberPublishHandler(TrackHash(ftn).track_fullname_hash);
+        REQUIRE(publish_handler != nullptr);
+        REQUIRE_EQ(publish_handler->PublishObject(headers, payload, inherit),
+                   PublishTrackHandler::PublishObjectStatus::kOk);
+
+        REQUIRE(WaitFor([&] { return subscribe_handler->GetSubgroupCount() == 1; }));
+        const auto subgroup = subscribe_handler->GetSubgroups().front();
+        CHECK_EQ(subgroup.priority, std::optional<std::uint8_t>{ subscribe_ok_default });
+        CHECK_FALSE(subgroup.properties.default_priority);
+    }
+}
+
 TEST_CASE("Integration - GOAWAY migration")
 {
     const auto test_migration = [](const std::string& protocol_scheme) {
@@ -1470,7 +1581,7 @@ TEST_CASE("Integration - Datagram object roundtrip")
                                          .object_id = 20 + i,
                                          .payload_length = payload.size(),
                                          .status = ObjectStatus::kAvailable,
-                                         .priority = 7,
+                                         .priority = static_cast<std::uint8_t>(7 + i),
                                          .ttl = 5000,
                                          .track_mode = TrackMode::kDatagram,
                                          .extensions = extensions };
@@ -1489,7 +1600,7 @@ TEST_CASE("Integration - Datagram object roundtrip")
             CHECK_EQ(object.group_id, 10 + i);
             CHECK_EQ(object.object_id, 20 + i);
             CHECK_EQ(object.status, ObjectStatus::kAvailable);
-            CHECK_EQ(object.priority, std::optional<std::uint8_t>{ 3 });
+            CHECK_EQ(object.priority, std::optional<std::uint8_t>{ static_cast<std::uint8_t>(7 + i) });
             CHECK_EQ(object.track_mode, TrackMode::kDatagram);
             CHECK_EQ(object.extensions, extensions);
             CHECK_EQ(object.data, (Bytes{ static_cast<std::uint8_t>(i), 0x5A, 0xA5 }));
@@ -3314,20 +3425,20 @@ TEST_CASE("Integration - Fetch object roundtrip")
                               .object_id = 3,
                               .subgroup_id = 1,
                               .payload_length = 0,
-                              .priority = 4,
+                              .priority = 9,
                               .track_mode = TrackMode::kStream };
         cached[3].headers = { .group_id = 102,
                               .object_id = 0,
                               .subgroup_id = 1,
                               .payload_length = 1,
-                              .priority = 4,
+                              .priority = 9,
                               .track_mode = TrackMode::kStream };
         cached[3].payload = { 2 };
         cached[4].headers = { .group_id = 102,
                               .object_id = 1,
                               .subgroup_id = 0,
                               .payload_length = 1,
-                              .priority = 4,
+                              .priority = 2,
                               .track_mode = TrackMode::kDatagram };
         cached[4].payload = { 3 };
         cached[5].headers = { .group_id = 103,
@@ -3644,7 +3755,7 @@ TEST_CASE("Integration - Subgroup and Stream Testing")
                                          .object_id = 20 + i,
                                          .payload_length = payload.size(),
                                          .status = ObjectStatus::kAvailable,
-                                         .priority = 7,
+                                         .priority = static_cast<std::uint8_t>(7 + i),
                                          .ttl = 5000,
                                          .track_mode = TrackMode::kStream,
                                          .extensions = extensions };
@@ -3662,7 +3773,7 @@ TEST_CASE("Integration - Subgroup and Stream Testing")
             CHECK_EQ(object.group_id, 10 + i);
             CHECK_EQ(object.object_id, 20 + i);
             CHECK_EQ(object.status, ObjectStatus::kAvailable);
-            CHECK_EQ(object.priority, std::optional<std::uint8_t>{ 3 });
+            CHECK_EQ(object.priority, std::optional<std::uint8_t>{ static_cast<std::uint8_t>(7 + i) });
             CHECK_EQ(object.track_mode, TrackMode::kStream);
             CHECK_EQ(object.extensions, extensions);
             CHECK_EQ(object.data, Bytes(40'000, static_cast<std::uint8_t>(i)));
