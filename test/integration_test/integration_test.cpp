@@ -1109,6 +1109,45 @@ TEST_CASE("Integration - Publisher subscriber and transport priorities remain di
     }
 }
 
+TEST_CASE("Integration - A datagram has its own priority alongside an open subgroup")
+{
+    auto session_mgr = MakeTestSessionManager();
+    auto server = MakeTestServer(session_mgr);
+    auto [subscriber, callbacks] = MakeTestClient(session_mgr);
+    const FullTrackName ftn{ TrackNamespace(std::vector<std::string>{ "priorities", "mixed" }), { 1 } };
+    auto subscribe_handler = TestSubscribeHandler::Create(ftn, 3, std::nullopt);
+    subscriber->SubscribeTrack(subscribe_handler);
+    REQUIRE(WaitFor([&] { return subscribe_handler->GetStatus() == SubscribeTrackHandler::Status::kOk; }));
+
+    auto publish_handler = server->GetSubscriberPublishHandler(TrackHash(ftn).track_fullname_hash);
+    REQUIRE(publish_handler != nullptr);
+    const Bytes payload{ 0xAA, 0xBB, 0xCC };
+    const ObjectHeaders first{ .group_id = 1, .object_id = 0, .payload_length = payload.size(), .priority = 7 };
+    auto datagram = first;
+    datagram.object_id = 1;
+    datagram.priority = 9;
+    datagram.track_mode = TrackMode::kDatagram;
+    auto last = first;
+    last.object_id = 2;
+    last.track_mode = TrackMode::kStream;
+
+    REQUIRE_EQ(publish_handler->PublishObject(first, payload), PublishTrackHandler::PublishObjectStatus::kOk);
+    REQUIRE_EQ(publish_handler->PublishObject(datagram, payload), PublishTrackHandler::PublishObjectStatus::kOk);
+    REQUIRE_EQ(publish_handler->PublishObject(last, payload), PublishTrackHandler::PublishObjectStatus::kOk);
+
+    REQUIRE(WaitFor([&] { return subscribe_handler->GetReceivedCount() == 3; }));
+    const auto objects = subscribe_handler->GetReceivedObjects();
+    for (const auto& expected : { first, datagram, last }) {
+        const auto it =
+          std::ranges::find(objects, expected.object_id, &TestSubscribeHandler::ReceivedObject::object_id);
+        REQUIRE(it != objects.end());
+        CHECK_EQ(it->group_id, expected.group_id);
+        CHECK_EQ(it->priority, expected.priority);
+        CHECK_EQ(it->track_mode, expected.track_mode.value_or(TrackMode::kStream));
+        CHECK_EQ(it->data, payload);
+    }
+}
+
 TEST_CASE("Integration - An inherited priority is resolved where it was advertised")
 {
     // The test server advertises a default publisher priority of 1 in its SUBSCRIBE_OK, and

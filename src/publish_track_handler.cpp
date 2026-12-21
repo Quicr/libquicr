@@ -257,6 +257,7 @@ namespace quicr {
 
         std::uint16_t ttl = object_headers.ttl.value_or(default_ttl_);
         const std::uint8_t priority = object_headers.priority.value_or(GetPublisherPriority());
+        const auto track_mode = object_headers.track_mode.value_or(default_track_mode_);
 
         std::map<std::uint64_t, StreamInfo> subgroup_it;
         bool is_stream_header_needed{ false };
@@ -264,7 +265,7 @@ namespace quicr {
         std::shared_ptr<Stream> stream;
         std::optional<messages::StreamHeaderProperties> subgroup_properties;
 
-        if (default_track_mode_ == TrackMode::kStream) {
+        if (track_mode == TrackMode::kStream) {
             // If this is the first time this group/subgroup has been seen, then a new stream is required
             auto group_it = stream_info_by_group_.find(object_headers.group_id);
             decltype(group_it->second.begin()) subgroup_it;
@@ -325,8 +326,8 @@ namespace quicr {
             largest_location_.object = object_headers.object_id;
         }
 
-        if (object_headers.track_mode.has_value() && object_headers.track_mode != default_track_mode_) {
-            SetDefaultTrackMode(*object_headers.track_mode);
+        if (track_mode != default_track_mode_) {
+            SetDefaultTrackMode(track_mode);
         }
 
         publish_track_metrics_.bytes_published += data.size();
@@ -336,7 +337,7 @@ namespace quicr {
 
         object_msg_buffer_.clear();
 
-        switch (default_track_mode_) {
+        switch (track_mode) {
             case TrackMode::kDatagram: {
                 messages::ObjectDatagram object;
                 object.group_id = object_headers.group_id;
