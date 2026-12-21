@@ -99,7 +99,8 @@ class TestSubscribeTrackHandler : public quicr::SubscribeTrackHandler
         received_objects.push_back({ object_headers.group_id,
                                      object_headers.object_id,
                                      quicr::Bytes(data.begin(), data.end()),
-                                     std::move(stream_mode) });
+                                     std::move(stream_mode),
+                                     object_headers.priority });
     }
 
     void SubgroupEnded(std::uint64_t group_id, std::uint64_t subgroup_id, bool reset) override
@@ -113,6 +114,7 @@ class TestSubscribeTrackHandler : public quicr::SubscribeTrackHandler
         uint64_t object_id;
         quicr::Bytes payload;
         std::optional<quicr::messages::StreamHeaderProperties> stream_mode;
+        std::optional<std::uint8_t> priority;
     };
 
     std::optional<ReceivedStatus> last_status;
@@ -140,6 +142,33 @@ TEST_CASE("Subscribe status and priority support concurrent access")
 
     writer.join();
     reader.join();
+}
+
+TEST_CASE("Datagrams that inherit their priority are given the publisher's default")
+{
+    auto handler = TestSubscribeTrackHandler::Create();
+    handler->SetPublisherDefaultPriority(37);
+
+    quicr::messages::ObjectDatagram object{};
+    object.group_id = 1;
+    object.object_id = 2;
+    object.payload = { 0xAA };
+    quicr::Bytes object_bytes;
+    object_bytes << object;
+    handler->DgramDataRecv(std::make_shared<std::vector<uint8_t>>(object_bytes.begin(), object_bytes.end()));
+
+    quicr::messages::ObjectDatagramStatus status{};
+    status.group_id = 1;
+    status.object_id = 3;
+    status.status = quicr::ObjectStatus::kDoesNotExist;
+    quicr::Bytes status_bytes;
+    status_bytes << status;
+    handler->DgramDataRecv(std::make_shared<std::vector<uint8_t>>(status_bytes.begin(), status_bytes.end()));
+
+    REQUIRE_EQ(handler->received_objects.size(), 1);
+    CHECK_EQ(handler->received_objects.front().priority, std::optional<std::uint8_t>{ 37 });
+    REQUIRE(handler->last_status.has_value());
+    CHECK_EQ(handler->last_status->priority, 37);
 }
 
 TEST_CASE("Subscribe Track Handler ObjectStatusReceived - kDoesNotExist")
@@ -431,8 +460,9 @@ class AcceptSubscribeCallbacks : public quicr::Session::ServerCallbacks
 class TestStreamPublishTrackHandler : public quicr::PublishTrackHandler
 {
   public:
-    TestStreamPublishTrackHandler()
-      : PublishTrackHandler({ {}, {} }, quicr::TrackMode::kStream, 0, 0, 1000)
+    explicit TestStreamPublishTrackHandler(
+      std::optional<quicr::messages::StreamHeaderProperties> stream_mode = std::nullopt)
+      : PublishTrackHandler({ {}, {} }, quicr::TrackMode::kStream, 0, 0, 1000, stream_mode)
     {
     }
 
@@ -682,6 +712,88 @@ TEST_CASE("Publishing retains framing for each subgroup stream")
             CHECK(object.object_status == ObjectStatus::kAvailable);
         }
         CHECK(buffer.Empty());
+    }
+}
+
+TEST_CASE("Publishing keeps one priority per subgroup stream")
+{
+    using namespace quicr;
+    using namespace quicr::messages;
+    auto transport = std::make_shared<TestTransport>();
+    auto session = CreateTestSession(transport);
+    auto handler = std::make_shared<TestStreamPublishTrackHandler>();
+    handler->SetTrackAlias(0);
+    session->PublishTrack(handler);
+    transport->enqueue_count = 0;
+    transport->stream_data.clear();
+    handler->SetStatus(PublishTrackHandler::Status::kOk);
+    handler->SetPublisherPriority(5);
+    const Bytes payload{ 0xAA };
+
+    REQUIRE(handler->PublishObject({ .group_id = 0, .object_id = 0, .subgroup_id = 1, .priority = 7 }, payload) ==
+            PublishTrackHandler::PublishObjectStatus::kOk);
+    REQUIRE(handler->PublishObject({ .group_id = 0, .object_id = 1, .subgroup_id = 1 }, payload) ==
+            PublishTrackHandler::PublishObjectStatus::kOk);
+    CHECK_THROWS_AS(static_cast<void>(handler->PublishObject(
+                      { .group_id = 0, .object_id = 2, .subgroup_id = 1, .priority = 9 }, payload)),
+                    std::invalid_argument);
+    CHECK(transport->enqueue_count == 2);
+    CHECK(handler->GetLargestLocation() == Location{ .group = 0, .object = 1 });
+    REQUIRE(handler->PublishObject({ .group_id = 0, .object_id = 0, .subgroup_id = 2 }, payload) ==
+            PublishTrackHandler::PublishObjectStatus::kOk);
+
+    std::map<std::uint64_t, unsigned> priority_by_subgroup;
+    for (const auto& [_, wire] : transport->stream_data) {
+        StreamBuffer<std::uint8_t> buffer;
+        buffer.Push(BytesSpan{ wire });
+        StreamHeaderSubGroup header{};
+        const bool parsed_header = buffer >> header;
+        REQUIRE(parsed_header);
+        REQUIRE(header.subgroup_id.has_value());
+        REQUIRE(header.publisher_priority.has_value());
+        priority_by_subgroup[*header.subgroup_id] = *header.publisher_priority;
+    }
+    CHECK(priority_by_subgroup == std::map<std::uint64_t, unsigned>{ { 1, 7 }, { 2, 5 } });
+}
+
+TEST_CASE("Reject an explicit priority when using default priority")
+{
+    using namespace quicr;
+    using namespace quicr::messages;
+    auto transport = std::make_shared<TestTransport>();
+    auto session = CreateTestSession(transport);
+    constexpr StreamHeaderProperties default_priority{ true, SubgroupIdType::kExplicit, false, true, true };
+    const auto publish = [&](std::optional<StreamHeaderProperties> handler_stream_mode) {
+        auto handler = std::make_shared<TestStreamPublishTrackHandler>(handler_stream_mode);
+        handler->SetTrackAlias(0);
+        session->PublishTrack(handler);
+        transport->enqueue_count = 0;
+        handler->SetStatus(PublishTrackHandler::Status::kOk);
+        return handler;
+    };
+    const Bytes payload{ 0xAA };
+    const ObjectHeaders with_priority{ .group_id = 0, .object_id = 1, .subgroup_id = 1, .priority = 0 };
+
+    SUBCASE("Explicit throws")
+    {
+        auto handler = publish(std::nullopt);
+        CHECK_THROWS_AS(static_cast<void>(handler->PublishObject(with_priority, payload, default_priority)),
+                        std::invalid_argument);
+        CHECK(transport->created_streams == 0);
+    }
+    SUBCASE("Matching default still throws")
+    {
+        auto handler = publish(default_priority);
+        CHECK_THROWS_AS(static_cast<void>(handler->PublishObject(with_priority, payload)), std::invalid_argument);
+        CHECK(transport->created_streams == 0);
+    }
+    SUBCASE("Altering a subgroup throws")
+    {
+        auto handler = publish(default_priority);
+        REQUIRE(handler->PublishObject({ .group_id = 0, .object_id = 0, .subgroup_id = 1 }, payload) ==
+                PublishTrackHandler::PublishObjectStatus::kOk);
+        CHECK_THROWS_AS(static_cast<void>(handler->PublishObject(with_priority, payload)), std::invalid_argument);
+        CHECK(transport->enqueue_count == 1);
     }
 }
 

@@ -2338,7 +2338,11 @@ namespace quicr {
             const bool same_subgroup = next_object_id.has_value() && carried.has_value() &&
                                        carried->group_id == s_hdr.group_id && carried->subgroup_id == s_hdr.subgroup_id;
             if (!next_object_id.has_value()) {
-                stream_mode.emplace(*s_hdr.properties);
+                stream_mode.emplace(s_hdr.properties->extensions,
+                                    s_hdr.properties->subgroup_id_mode,
+                                    s_hdr.properties->end_of_group,
+                                    false, // Priority is always resolved on receive.
+                                    s_hdr.properties->first_object);
             }
             next_object_id = same_subgroup ? *next_object_id + partial.object_delta : partial.object_delta;
 
@@ -2358,7 +2362,7 @@ namespace quicr {
                         *s_hdr.subgroup_id,
                         payload.size(),
                         partial.object_status,
-                        s_hdr.publisher_priority,
+                        s_hdr.publisher_priority.value_or(handler.GetPublisherDefaultPriority()),
                         std::nullopt,
                         TrackMode::kStream,
                         std::move(partial.extensions),
@@ -2419,8 +2423,12 @@ namespace quicr {
                 }
 
                 stream.rx_parse.subgroup = { s_hdr.group_id, *subgroup_id };
-                start_properties.emplace(*s_hdr.properties);
-                start_priority = s_hdr.publisher_priority;
+                start_properties.emplace(s_hdr.properties->extensions,
+                                         s_hdr.properties->subgroup_id_mode,
+                                         s_hdr.properties->end_of_group,
+                                         false, // Priority is always resolved on receive.
+                                         s_hdr.properties->first_object);
+                start_priority = s_hdr.publisher_priority.value_or(handler.GetPublisherDefaultPriority());
 
                 // TODO: This shouldn't override subscriber priority, but keeping existing behaviour.
                 if (s_hdr.publisher_priority.has_value()) {

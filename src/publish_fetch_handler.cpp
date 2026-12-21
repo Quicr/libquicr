@@ -87,7 +87,8 @@ namespace quicr {
         }
 
         auto next_serialization_state = serialization_state_;
-        auto object = next_serialization_state.Encode(object_headers, GetPublisherPriority(), data);
+        auto object = next_serialization_state.Encode(
+          object_headers, object_headers.priority.value_or(GetPublisherPriority()), data);
         object_msg_buffer_ << object;
 
         auto result =

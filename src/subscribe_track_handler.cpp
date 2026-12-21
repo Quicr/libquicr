@@ -33,8 +33,7 @@ namespace quicr {
 
                 ObjectStatusReceived(status_msg.group_id,
                                      status_msg.object_id,
-                                     status_msg.publisher_priority.value_or(
-                                       subscriber_priority_), // TODO: This should be publisher priority.
+                                     status_msg.publisher_priority.value_or(GetPublisherDefaultPriority()),
                                      status_msg.status,
                                      std::move(status_msg.extensions),
                                      std::move(status_msg.immutable_extensions));
@@ -56,7 +55,7 @@ namespace quicr {
                 0, // datagrams don't have subgroups
                 msg.payload.size(),
                 ObjectStatus::kAvailable,
-                msg.priority,
+                msg.priority.value_or(GetPublisherDefaultPriority()),
                 std::nullopt,
                 TrackMode::kDatagram,
                 std::move(msg.extensions),

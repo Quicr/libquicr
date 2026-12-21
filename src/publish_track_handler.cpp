@@ -256,14 +256,7 @@ namespace quicr {
         const auto connection = request_stream->GetConnection();
 
         std::uint16_t ttl = object_headers.ttl.value_or(default_ttl_);
-
-        if (object_headers.group_id > largest_location_.group) {
-            largest_location_.group = object_headers.group_id;
-            largest_location_.object = object_headers.object_id;
-
-        } else if (largest_location_.group == object_headers.group_id) {
-            largest_location_.object = object_headers.object_id;
-        }
+        const std::uint8_t priority = object_headers.priority.value_or(GetPublisherPriority());
 
         std::map<std::uint64_t, StreamInfo> subgroup_it;
         bool is_stream_header_needed{ false };
@@ -284,19 +277,27 @@ namespace quicr {
             subgroup_it = group_it->second.find(object_headers.subgroup_id);
             if (subgroup_it == group_it->second.end()) {
                 const auto properties = stream_mode ? *stream_mode : GetStreamMode().value();
+                if (properties.default_priority && object_headers.priority) {
+                    throw std::invalid_argument("Cannot give an explicit priority to a subgroup that inherits one");
+                }
                 is_stream_header_needed = true;
                 stream =
                   session->CreateStream(std::static_pointer_cast<PublishTrackHandler>(shared_from_this()), connection);
                 publish_track_metrics_.opened_streams++;
 
                 auto& subgroup_map = stream_info_by_group_[object_headers.group_id];
-                auto [it, _] = subgroup_map.emplace(object_headers.subgroup_id, StreamInfo{ stream, properties });
+                const auto opened_priority = properties.default_priority ? std::nullopt : std::optional{ priority };
+                auto [it, _] =
+                  subgroup_map.emplace(object_headers.subgroup_id, StreamInfo{ stream, properties, opened_priority });
                 subgroup_it = std::move(it);
             }
 
             const auto& properties = subgroup_it->second.properties;
             if (stream_mode && stream_mode->GetType() != properties.GetType()) {
                 throw std::invalid_argument("Cannot change framing on an open subgroup stream");
+            }
+            if (object_headers.priority && object_headers.priority != subgroup_it->second.priority) {
+                throw std::invalid_argument("Cannot change priority on an open subgroup stream");
             }
             subgroup_properties.emplace(properties);
 
@@ -316,6 +317,14 @@ namespace quicr {
             stream = subgroup_it->second.stream;
         }
 
+        if (object_headers.group_id > largest_location_.group) {
+            largest_location_.group = object_headers.group_id;
+            largest_location_.object = object_headers.object_id;
+
+        } else if (largest_location_.group == object_headers.group_id) {
+            largest_location_.object = object_headers.object_id;
+        }
+
         if (object_headers.track_mode.has_value() && object_headers.track_mode != default_track_mode_) {
             SetDefaultTrackMode(*object_headers.track_mode);
         }
@@ -332,7 +341,7 @@ namespace quicr {
                 messages::ObjectDatagram object;
                 object.group_id = object_headers.group_id;
                 object.object_id = object_headers.object_id;
-                object.priority = GetPublisherPriority();
+                object.priority = priority;
                 object.track_alias = GetTrackAlias().value();
                 object.extensions = object_headers.extensions;
                 object.immutable_extensions = object_headers.immutable_extensions;
@@ -353,7 +362,7 @@ namespace quicr {
                         subgroup_hdr.subgroup_id = object_headers.subgroup_id;
                     }
 
-                    subgroup_hdr.publisher_priority = GetPublisherPriority();
+                    subgroup_hdr.publisher_priority = priority;
                     subgroup_hdr.track_alias = GetTrackAlias().value();
                     object_msg_buffer_ << subgroup_hdr;
                 }
