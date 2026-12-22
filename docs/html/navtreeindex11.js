@@ -1,5 +1,15 @@
 var NAVTREEINDEX11 =
 {
+"structquicr__track__namespace__list.html#a547ef7faa37532ba607c5df3f69ed0ca":[2,0,43,0],
+"structquicr__track__namespace__list.html#aa3061de918e6203f4b87fcffe45aa05f":[2,0,43,1],
+"structquicr__track__status__handler__callbacks.html":[2,0,44],
+"structquicr__track__status__handler__callbacks.html#a32935e93bee0e7a4792878c686abf102":[2,0,44,1],
+"structquicr__track__status__handler__callbacks.html#a77006fb0b3dd76e808f83f0eeec1d4fa":[2,0,44,0],
+"structquicr__track__status__response.html":[2,0,45],
+"structquicr__track__status__response.html#a2d8a891c3e1c2abe950696405eaac021":[2,0,45,2],
+"structquicr__track__status__response.html#acbd3df7f65aea02e655e8849d2e1daf1":[2,0,45,1],
+"structquicr__track__status__response.html#ad0ef805dbb0036b6668f8f13d996e3a7":[2,0,45,0],
+"structquicr__transport__config.html":[2,0,46],
 "structquicr__transport__config.html#a0bac85679a9d1274d09a902a8d805866":[2,0,46,22],
 "structquicr__transport__config.html#a227c3bdd47c864cc114ae287d69381d1":[2,0,46,3],
 "structquicr__transport__config.html#a29941dc586b31daa6e9e21019101bd0f":[2,0,46,8],

@@ -170,6 +170,11 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a92974e9d9893b51cc3fd1b2fe05c89a6"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1SubscribeTrackHandler.html#a92974e9d9893b51cc3fd1b2fe05c89a6">SetPublisherDefaultGroupOrder</a> (<a class="el" href="namespacequicr_1_1messages.html#ae23e69bec511588a8ac56da335bf9d67">messages::GroupOrder</a> group_order) noexcept</td></tr>
 <tr class="memdesc:a92974e9d9893b51cc3fd1b2fe05c89a6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Stores the publisher's default group order.  <a href="classquicr_1_1SubscribeTrackHandler.html#a92974e9d9893b51cc3fd1b2fe05c89a6">More...</a><br /></td></tr>
 <tr class="separator:a92974e9d9893b51cc3fd1b2fe05c89a6"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a86a96622a4f2e58e547fd9f7cb563ad7"><td class="memItemLeft" align="right" valign="top">std::uint8_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1SubscribeTrackHandler.html#a86a96622a4f2e58e547fd9f7cb563ad7">GetPublisherDefaultPriority</a> () const noexcept</td></tr>
+<tr class="separator:a86a96622a4f2e58e547fd9f7cb563ad7"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a26d7dc63e4f721afbe22c092c94b460a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1SubscribeTrackHandler.html#a26d7dc63e4f721afbe22c092c94b460a">SetPublisherDefaultPriority</a> (std::uint8_t priority) noexcept</td></tr>
+<tr class="memdesc:a26d7dc63e4f721afbe22c092c94b460a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Stores the publisher's default priority.  <a href="classquicr_1_1SubscribeTrackHandler.html#a26d7dc63e4f721afbe22c092c94b460a">More...</a><br /></td></tr>
+<tr class="separator:a26d7dc63e4f721afbe22c092c94b460a"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ade7aef64f60baf135719f408151ac137"><td class="memItemLeft" align="right" valign="top"><a class="el" href="namespacequicr_1_1messages.html#ad7e454633bfb227a4a8da17cfddd9bc8">messages::FilterType</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classquicr_1_1SubscribeTrackHandler.html#ade7aef64f60baf135719f408151ac137">GetFilterType</a> () const noexcept</td></tr>
 <tr class="memdesc:ade7aef64f60baf135719f408151ac137"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get subscription filter type.  <a href="classquicr_1_1SubscribeTrackHandler.html#ade7aef64f60baf135719f408151ac137">More...</a><br /></td></tr>
 <tr class="separator:ade7aef64f60baf135719f408151ac137"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -937,6 +942,32 @@ template&lt;typename T &gt; </div>
 </table>
 </div><div class="memdoc">
 <dl class="section return"><dt>Returns</dt><dd>Publisher's default group order learned for this subscription. </dd></dl>
+
+</div>
+</div>
+<a id="a86a96622a4f2e58e547fd9f7cb563ad7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a86a96622a4f2e58e547fd9f7cb563ad7">&#9670;&nbsp;</a></span>GetPublisherDefaultPriority()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::uint8_t quicr::SubscribeTrackHandler::GetPublisherDefaultPriority </td>
+          <td>(</td>
+          <td class="paramname"></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span><span class="mlabel">noexcept</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<dl class="section return"><dt>Returns</dt><dd>Priority the publisher applies to objects and subgroups that omit their own. </dd></dl>
 
 </div>
 </div>
@@ -1858,6 +1889,40 @@ template&lt;typename T &gt; </div>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">group_order</td><td>New default. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="a26d7dc63e4f721afbe22c092c94b460a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a26d7dc63e4f721afbe22c092c94b460a">&#9670;&nbsp;</a></span>SetPublisherDefaultPriority()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void quicr::SubscribeTrackHandler::SetPublisherDefaultPriority </td>
+          <td>(</td>
+          <td class="paramtype">std::uint8_t&#160;</td>
+          <td class="paramname"><em>priority</em></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span><span class="mlabel">noexcept</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Stores the publisher's default priority. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">priority</td><td>New default. </td></tr>
   </table>
   </dd>
 </dl>
