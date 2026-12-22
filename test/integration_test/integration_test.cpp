@@ -3918,6 +3918,77 @@ TEST_CASE("Integration - Invalid stream type is a PROTOCOL_VIOLATION")
     CHECK_FALSE(WaitFor([&subscribe_handler] { return subscribe_handler->GetReceivedCount() >= 1; }, kNegativeTimeout));
 }
 
+TEST_CASE("Integration - Padding streams and datagrams are discarded")
+{
+    auto session_mgr = MakeTestSessionManager();
+
+    auto server = MakeTestServer(session_mgr, false, std::nullopt, 2);
+    auto [subscriber, _] = MakeTestClient(session_mgr);
+    auto [publisher, __] = MakeTestClient(session_mgr);
+
+    const FullTrackName ftn{ TrackNamespace(std::vector<std::string>{ "padding", "discarded" }), { 1 } };
+
+    auto subscribe_handler = TestSubscribeHandler::Create(ftn, 3, std::nullopt);
+    subscriber->SubscribeTrack(subscribe_handler);
+    REQUIRE(
+      WaitFor([&subscribe_handler] { return subscribe_handler->GetStatus() == SubscribeTrackHandler::Status::kOk; }));
+
+    auto publish_handler = PublishTrackHandler::Create(ftn, TrackMode::kStream, 3, 3, 10'000, { 0, 0 });
+    publisher->PublishTrack(publish_handler);
+    REQUIRE(WaitFor([&publish_handler] { return publish_handler->CanPublish(); }));
+
+    const auto connection = subscriber->GetDefaultConnection();
+    const auto pq_connection = std::dynamic_pointer_cast<PicoQuicConnection>(connection);
+    REQUIRE(pq_connection != nullptr);
+
+    constexpr std::uint64_t peer_unidirectional_stream_id = 203;
+    const auto stream = pq_connection->AddStream(peer_unidirectional_stream_id, nullptr);
+    REQUIRE(stream != nullptr);
+
+    Bytes padding_stream;
+    messages::operator<<(padding_stream, messages::kPaddingStreamType);
+    padding_stream.resize(padding_stream.size() + 64, 0);
+    {
+        std::lock_guard _(stream->rx_mutex);
+        stream->rx_data.Push(std::span<const std::uint8_t>{ padding_stream });
+    }
+    CHECK_FALSE(connection->OnRecvStream(stream));
+    CHECK_EQ(stream->RxDataSize(), 0);
+
+    // Later bytes on the same stream are discarded too.
+    const std::vector<std::uint8_t> more_padding(32, 0);
+    {
+        std::lock_guard _(stream->rx_mutex);
+        stream->rx_data.Push(std::span<const std::uint8_t>{ more_padding });
+    }
+    CHECK_FALSE(connection->OnRecvStream(stream));
+    CHECK_EQ(stream->RxDataSize(), 0);
+
+    Bytes padding_datagram;
+    messages::operator<<(padding_datagram, messages::kPaddingDatagramType);
+    padding_datagram.resize(padding_datagram.size() + 32, 0);
+    pq_connection->dgram_rx_data->Push(std::make_shared<const Bytes>(padding_datagram));
+    connection->OnRecvDgram();
+
+    CHECK_EQ(connection->metrics.rx_stream_invalid_type, 0);
+    CHECK_EQ(connection->metrics.rx_dgram_invalid_type, 0);
+    CHECK_FALSE(
+      WaitFor([&connection] { return connection->GetStatus() != Connection::Status::kReady; }, kNegativeTimeout));
+
+    // Objects still arrive after the padding.
+    const std::vector<std::uint8_t> payload(8, 0x5c);
+    const ObjectHeaders headers{ .group_id = 0,
+                                 .object_id = 0,
+                                 .subgroup_id = 0,
+                                 .payload_length = payload.size(),
+                                 .status = ObjectStatus::kAvailable,
+                                 .priority = 3,
+                                 .ttl = 10'000,
+                                 .track_mode = TrackMode::kStream };
+    publish_handler->PublishObject(headers, payload);
+    CHECK(WaitFor([&subscribe_handler] { return subscribe_handler->GetReceivedCount() >= 1; }));
+}
+
 TEST_CASE("Integration - Failed publish does not create subgroup state")
 {
     auto session_mgr = MakeTestSessionManager();
