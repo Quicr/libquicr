@@ -180,6 +180,18 @@ namespace quicr {
             publisher_default_group_order_ = group_order;
         }
 
+        /// @return Priority the publisher applies to objects and subgroups that omit their own.
+        std::uint8_t GetPublisherDefaultPriority() const noexcept
+        {
+            return publisher_default_priority_.load(std::memory_order_relaxed);
+        }
+
+        /// @brief Stores the publisher's default priority. @param priority New default.
+        void SetPublisherDefaultPriority(std::uint8_t priority) noexcept
+        {
+            publisher_default_priority_.store(priority, std::memory_order_relaxed);
+        }
+
         /**
          * @brief Get subscription filter type
          *
@@ -550,6 +562,7 @@ namespace quicr {
         std::atomic_uint8_t subscriber_priority_;
         std::optional<messages::GroupOrder> group_order_;
         messages::GroupOrder publisher_default_group_order_{ messages::GroupOrder::kAscending };
+        std::atomic_uint8_t publisher_default_priority_{ 128 };
         messages::Filter filter_;
         std::optional<messages::Location> latest_location_;
         mutable std::mutex delivered_location_mutex_;
