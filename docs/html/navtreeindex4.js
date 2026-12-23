@@ -1,6 +1,5 @@
 var NAVTREEINDEX4 =
 {
-"classquicr_1_1messages_1_1Message.html":[2,0,0,1,10],
 "classquicr_1_1messages_1_1Message.html#a0e7aa0ee4e436c2db12d3065af219090":[2,0,0,1,10,4],
 "classquicr_1_1messages_1_1Message.html#a15fc95f50cf3871d1f3b54591040351c":[2,0,0,1,10,10],
 "classquicr_1_1messages_1_1Message.html#a3adc8faca65814a0ebf072b3f917514f":[2,0,0,1,10,6],
@@ -249,5 +248,6 @@ var NAVTREEINDEX4 =
 "forwarding__subscribe__track__handler_8h_source.html":[3,0,1,0,1,1],
 "functions.html":[2,3,0],
 "functions.html":[2,3,0,0],
-"functions_b.html":[2,3,0,1]
+"functions_b.html":[2,3,0,1],
+"functions_c.html":[2,3,0,2]
 };

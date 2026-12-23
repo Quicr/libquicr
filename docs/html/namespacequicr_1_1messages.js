@@ -255,5 +255,7 @@ var namespacequicr_1_1messages =
     [ "HasByteStreamOperators", "namespacequicr_1_1messages.html#a2da4a046b0eee1b17b56d0d6bfaaca7b", null ],
     [ "KeyType", "namespacequicr_1_1messages.html#a4d8942518885e5fd10c79163a4a252c2", null ],
     [ "kFilterTypes", "namespacequicr_1_1messages.html#a18e320826ba9e10853880725efbe6a6a", null ],
+    [ "kPaddingDatagramType", "namespacequicr_1_1messages.html#a7a32391776a52ab003d664c0c8120e95", null ],
+    [ "kPaddingStreamType", "namespacequicr_1_1messages.html#ab496961d155ef47f8967be99e3f524d5", null ],
     [ "ParameterValueType", "namespacequicr_1_1messages.html#a8e6b5cf030fdca204344a81b3068dff2", null ]
 ];

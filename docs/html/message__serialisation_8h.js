@@ -52,5 +52,7 @@ var message__serialisation_8h =
     [ "operator>>", "message__serialisation_8h.html#ae78e3eef982a2a3edf55d49e492ca762", null ],
     [ "operator>>", "message__serialisation_8h.html#a6423118997d700fcf689f4db7b75f0a8", null ],
     [ "ParseExtensions", "message__serialisation_8h.html#a065becf1d1dab36ef24a8edaf454a294", null ],
-    [ "SerializeExtensions", "message__serialisation_8h.html#a3a4c1c3b781067c9919ebb577a7903e5", null ]
+    [ "SerializeExtensions", "message__serialisation_8h.html#a3a4c1c3b781067c9919ebb577a7903e5", null ],
+    [ "kPaddingDatagramType", "message__serialisation_8h.html#a7a32391776a52ab003d664c0c8120e95", null ],
+    [ "kPaddingStreamType", "message__serialisation_8h.html#ab496961d155ef47f8967be99e3f524d5", null ]
 ];

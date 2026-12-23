@@ -1,5 +1,8 @@
 var NAVTREEINDEX10 =
 {
+"structquicr_1_1messages_1_1SubscriptionFilter.html#a4f42b66e4f6441de78d566919e65e6d0":[2,0,0,1,6,3],
+"structquicr_1_1messages_1_1SubscriptionFilter.html#a58ecefd2d53f327a9e9def17836017e5":[2,0,0,1,6,0],
+"structquicr_1_1messages_1_1SubscriptionFilter.html#aa7f77d0f2d0f0c79d72750c918f93d92":[2,0,0,1,6,2],
 "structquicr_1_1messages_1_1Token.html":[2,0,0,1,5],
 "structquicr_1_1messages_1_1Token.html#a3b218680248662d91e2e73fa2a3976d8":[2,0,0,1,5,3],
 "structquicr_1_1messages_1_1Token.html#a4cac451bfb342703c2f8fcfa07962f9f":[2,0,0,1,5,0],
@@ -246,8 +249,5 @@ var NAVTREEINDEX10 =
 "structquicr__token.html#a24305e256e3b0890d872d9336eca1665":[2,0,41,0],
 "structquicr__token.html#ab0ffa0ef6d86169e0cf4ef4656e8ccd6":[2,0,41,1],
 "structquicr__track__filter.html":[2,0,42],
-"structquicr__track__filter.html#a665f3136a913e0b47e5b3dcc7b42277b":[2,0,42,2],
-"structquicr__track__filter.html#aa1c37c479c8343e1164a175321c642f0":[2,0,42,1],
-"structquicr__track__filter.html#af748991392ff7bfb4b75d4b0293c96e8":[2,0,42,0],
-"structquicr__track__namespace__list.html":[2,0,43]
+"structquicr__track__filter.html#a665f3136a913e0b47e5b3dcc7b42277b":[2,0,42,2]
 };

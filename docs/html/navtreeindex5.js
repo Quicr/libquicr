@@ -1,6 +1,5 @@
 var NAVTREEINDEX5 =
 {
-"functions_c.html":[2,3,0,2],
 "functions_d.html":[2,3,0,3],
 "functions_e.html":[2,3,0,4],
 "functions_enum.html":[2,3,4],
@@ -46,8 +45,8 @@ var NAVTREEINDEX5 =
 "functions_type.html":[2,3,3],
 "functions_u.html":[2,3,0,20],
 "functions_v.html":[2,3,0,21],
-"functions_vars.html":[2,3,2,0],
 "functions_vars.html":[2,3,2],
+"functions_vars.html":[2,3,2,0],
 "functions_vars_b.html":[2,3,2,1],
 "functions_vars_c.html":[2,3,2,2],
 "functions_vars_d.html":[2,3,2,3],
@@ -74,8 +73,8 @@ var NAVTREEINDEX5 =
 "functions_w.html":[2,3,0,22],
 "functions_z.html":[2,3,0,23],
 "functions_~.html":[2,3,0,24],
-"globals.html":[3,1,0,0],
 "globals.html":[3,1,0],
+"globals.html":[3,1,0,0],
 "globals_defs.html":[3,1,4],
 "globals_eval.html":[3,1,3],
 "globals_func.html":[3,1,1],
@@ -127,12 +126,14 @@ var NAVTREEINDEX5 =
 "message__serialisation_8h.html#a57b2eb48f476807fbac9c5663efb4756a4140a8ba302ed9ad7f5d0f3015f5e847":[3,0,1,0,2,2,12,0],
 "message__serialisation_8h.html#a57b2eb48f476807fbac9c5663efb4756ac96b132b1a845859a6552dce8498ece6":[3,0,1,0,2,2,12,1],
 "message__serialisation_8h.html#a6423118997d700fcf689f4db7b75f0a8":[3,0,1,0,2,2,28],
+"message__serialisation_8h.html#a7a32391776a52ab003d664c0c8120e95":[3,0,1,0,2,2,31],
 "message__serialisation_8h.html#a7b247d7c5de3e1c911637c987988199c":[3,0,1,0,2,2,14],
 "message__serialisation_8h.html#a7b247d7c5de3e1c911637c987988199ca13a2341e23ed9075fcea4772e0877fd3":[3,0,1,0,2,2,14,0],
 "message__serialisation_8h.html#a7b247d7c5de3e1c911637c987988199ca7da97c8b4f1e1c505644466e805daa7a":[3,0,1,0,2,2,14,1],
 "message__serialisation_8h.html#a8e238ff7823cd9f9556bac7ed58ef197":[3,0,1,0,2,2,20],
 "message__serialisation_8h.html#aa984a7bd270cc7da43ec0dc42f8fba25":[3,0,1,0,2,2,16],
 "message__serialisation_8h.html#ab1333be1b8fe1f9ef08b0f904d5855cc":[3,0,1,0,2,2,21],
+"message__serialisation_8h.html#ab496961d155ef47f8967be99e3f524d5":[3,0,1,0,2,2,32],
 "message__serialisation_8h.html#adeb042429fdb44d781a41476cd618987":[3,0,1,0,2,2,18],
 "message__serialisation_8h.html#adf09576b80e8a870693fc24054d807b6":[3,0,1,0,2,2,11],
 "message__serialisation_8h.html#adf09576b80e8a870693fc24054d807b6a3352e03d28fa765d4ae7e325abde8494":[3,0,1,0,2,2,11,7],
@@ -248,6 +249,5 @@ var NAVTREEINDEX5 =
 "namespacequicr.html#a9b7e9e4fcb27ccceb5ee3f1c9e044664ac3309ae94fd4732976b2623cf4ec896b":[1,0,0,70,0],
 "namespacequicr.html#aa07166aa768461756733cf6376284bbe":[1,0,0,83],
 "namespacequicr.html#abebcbd33b1815f03b9cd08ad29da9cbf":[1,0,0,95],
-"namespacequicr.html#ad46ea743613bf9413226312dcf75ddbc":[1,0,0,94],
-"namespacequicr.html#addc5b4757eb7e5a3545d99b2c2516a06":[1,0,0,82]
+"namespacequicr.html#ad46ea743613bf9413226312dcf75ddbc":[1,0,0,94]
 };

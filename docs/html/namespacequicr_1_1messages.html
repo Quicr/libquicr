@@ -532,6 +532,12 @@ Variables</h2></td></tr>
 <tr class="memitem:a527846c7a5d6180b5389caa214ed6f1f"><td class="memTemplParams" colspan="2">template&lt;class T &gt; </td></tr>
 <tr class="memitem:a527846c7a5d6180b5389caa214ed6f1f"><td class="memTemplItemLeft" align="right" valign="top">concept&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacequicr_1_1messages.html#a527846c7a5d6180b5389caa214ed6f1f">ByteParameter</a></td></tr>
 <tr class="separator:a527846c7a5d6180b5389caa214ed6f1f"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ab496961d155ef47f8967be99e3f524d5"><td class="memItemLeft" align="right" valign="top">constexpr std::uint64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacequicr_1_1messages.html#ab496961d155ef47f8967be99e3f524d5">kPaddingStreamType</a> = 0x132B3E28</td></tr>
+<tr class="memdesc:ab496961d155ef47f8967be99e3f524d5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Type of a padding stream, whose remaining bytes the receiver discards (draft-18 §11.5.1).  <a href="namespacequicr_1_1messages.html#ab496961d155ef47f8967be99e3f524d5">More...</a><br /></td></tr>
+<tr class="separator:ab496961d155ef47f8967be99e3f524d5"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a7a32391776a52ab003d664c0c8120e95"><td class="memItemLeft" align="right" valign="top">constexpr std::uint64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacequicr_1_1messages.html#a7a32391776a52ab003d664c0c8120e95">kPaddingDatagramType</a> = 0x132B3E29</td></tr>
+<tr class="memdesc:a7a32391776a52ab003d664c0c8120e95"><td class="mdescLeft">&#160;</td><td class="mdescRight">Type of a padding datagram, which the receiver discards (draft-18 §11.5.2).  <a href="namespacequicr_1_1messages.html#a7a32391776a52ab003d664c0c8120e95">More...</a><br /></td></tr>
+<tr class="separator:a7a32391776a52ab003d664c0c8120e95"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a8e6b5cf030fdca204344a81b3068dff2"><td class="memTemplParams" colspan="2">template&lt;typename T &gt; </td></tr>
 <tr class="memitem:a8e6b5cf030fdca204344a81b3068dff2"><td class="memTemplItemLeft" align="right" valign="top">concept&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacequicr_1_1messages.html#a8e6b5cf030fdca204344a81b3068dff2">ParameterValueType</a></td></tr>
 <tr class="separator:a8e6b5cf030fdca204344a81b3068dff2"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -3892,6 +3898,54 @@ template&lt;typename T &gt; </div>
 <div class="line">    }</div>
 </div><!-- fragment -->
 <p>Filter kinds searched by <a class="el" href="namespacequicr_1_1messages.html#a60564b2ff75987d5a018e1e275e32e28">ContainsAnyFilter()</a> and <a class="el" href="namespacequicr_1_1messages.html#aeda2bc141771426abdc924d4ebde5372">ResolveFilter()</a>, in precedence order. </p>
+
+</div>
+</div>
+<a id="a7a32391776a52ab003d664c0c8120e95"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7a32391776a52ab003d664c0c8120e95">&#9670;&nbsp;</a></span>kPaddingDatagramType</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">constexpr std::uint64_t quicr::messages::kPaddingDatagramType = 0x132B3E29</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Type of a padding datagram, which the receiver discards (draft-18 §11.5.2). </p>
+
+</div>
+</div>
+<a id="ab496961d155ef47f8967be99e3f524d5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab496961d155ef47f8967be99e3f524d5">&#9670;&nbsp;</a></span>kPaddingStreamType</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">constexpr std::uint64_t quicr::messages::kPaddingStreamType = 0x132B3E28</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Type of a padding stream, whose remaining bytes the receiver discards (draft-18 §11.5.1). </p>
 
 </div>
 </div>
