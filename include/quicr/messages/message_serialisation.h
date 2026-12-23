@@ -105,6 +105,12 @@ namespace quicr::messages {
         kFetchHeader = 0x05 ///< FETCH stream header.
     };
 
+    /// Type of a padding stream, whose remaining bytes the receiver discards (draft-18 §11.5.1).
+    constexpr std::uint64_t kPaddingStreamType = 0x132B3E28;
+
+    /// Type of a padding datagram, which the receiver discards (draft-18 §11.5.2).
+    constexpr std::uint64_t kPaddingDatagramType = 0x132B3E29;
+
     /**
      * Possible ways of communicating subgroup ID in stream headers.
      */

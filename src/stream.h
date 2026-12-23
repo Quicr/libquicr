@@ -129,6 +129,9 @@ namespace quicr {
         /// Indicates if new stream, on read set to false
         bool rx_is_new{ true };
 
+        /// True once the stream type says it carries padding, whose bytes are discarded as they arrive
+        bool rx_is_padding{ false };
+
         /**
          * Guards `rx_data`
          *

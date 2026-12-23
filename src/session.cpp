@@ -2065,6 +2065,13 @@ namespace quicr {
         }
         stream->rx_is_new = false;
 
+        // Padding carries nothing, and what arrives is dropped so it does not hold the stream's receive window.
+        if (stream->rx_is_padding) {
+            std::lock_guard _(stream->rx_mutex);
+            stream->rx_data.Clear();
+            return false;
+        }
+
         // Every bidirectional stream is a request, and the peer sends the session's control
         // messages on one unidirectional stream. Both carry control messages rather than data.
         const bool is_ctrl_stream = is_request_stream || stream->GetStreamId() == connection->GetRxControlStreamId();
@@ -2195,6 +2202,13 @@ namespace quicr {
         // This might be incoming control stream arriving.
         if (static_cast<ControlMessageType>(*stream_type) == ControlMessageType::kSetup) {
             connection->SetRxControlStreamId(stream_id);
+            return true;
+        }
+
+        if (*stream_type == messages::kPaddingStreamType) {
+            QUICR_LOGGER_DEBUG(
+              logger_, "Padding stream conn_id: {} stream_id: {}, discarding", connection->GetID(), stream_id);
+            stream.rx_is_padding = true;
             return true;
         }
 
@@ -2605,6 +2619,10 @@ namespace quicr {
             return;
         }
 
+        if (stream->rx_is_padding) {
+            return;
+        }
+
         const auto handler_ptr = stream->rx_handler.lock();
         if (handler_ptr == nullptr) {
             QUICR_LOGGER_WARN(logger_, "Received stream closed for unknown handler");
@@ -2755,6 +2773,10 @@ namespace quicr {
         for (int i = 0; i < kReadLoopMax; i++) {
             auto data = quic_transport_->Dequeue(connection);
             if (data && !data->empty() && data->size() > 3) {
+                if (BytesSpan type_cursor{ *data }; TryDecodeUintV(type_cursor) == messages::kPaddingDatagramType) {
+                    continue;
+                }
+
                 auto msg_type = data->front();
 
                 // Message type needs to be either datagram header types or status types.
