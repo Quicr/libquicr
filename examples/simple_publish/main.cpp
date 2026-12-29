@@ -43,7 +43,7 @@ try {
     std::getline(std::cin, config.connect_uri);
 
     quicr::SessionManager session_mgr;
-    auto weak_session = session_mgr.AddTransport(config, SimpleClientCallbacks::Create());
+    auto weak_session = session_mgr.Connect(config, SimpleClientCallbacks::Create());
 
     auto session = weak_session.lock();
     if (!session) {
@@ -90,7 +90,7 @@ try {
     auto handler =
       quicr::PublishTrackHandler::Create(ftn, quicr::TrackMode::kStream, 127, 127, 5000, quicr::messages::Location{});
 
-    session_mgr.AddHandler(session, handler);
+    session->PublishTrack(handler);
 
     std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
 
@@ -125,6 +125,8 @@ try {
         handler->PublishObject(headers, data);
         headers.group_id++;
     }
+
+    session->UnpublishTrack(handler);
 
     std::cerr << "Done publishing! Goodbye" << std::endl;
 

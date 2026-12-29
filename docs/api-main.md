@@ -9,8 +9,8 @@ queries.
 \ref quicr::SessionManager owns transports and their \ref quicr::Session
 objects. Configure a client with \ref quicr::ClientConfig or a server with
 \ref quicr::ServerConfig, provide the corresponding session callbacks, and
-register track or namespace handlers through
-\ref quicr::SessionManager::AddHandler.
+register track or namespace handlers through the corresponding
+\ref quicr::Session operation.
 
 \ref quicr::SubscribeTrackHandler receives objects and subscription status.
 \ref quicr::PublishTrackHandler publishes objects and reports publication
