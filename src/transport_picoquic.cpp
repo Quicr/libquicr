@@ -2030,7 +2030,6 @@ PicoQuicTransport::SendStreamBytes(const std::shared_ptr<PicoQuicConnection>& co
     QUICR_LOGGER_TRACE(logger, "SendStreamBytes conn_id: {} stream_id: {} bytes_len: {}", conn_id, stream_id, max_len);
 
     uint32_t data_len = 0; /// Length of data to follow the 4 byte length
-    size_t offset = 0;
     int is_still_active = 0;
 
     CheckCallbackDelta(stream);
@@ -2121,15 +2120,12 @@ PicoQuicTransport::SendStreamBytes(const std::shared_ptr<PicoQuicConnection>& co
     }
 
     data_len = stream_ctx.tx_object->size() - stream_ctx.tx_object_offset;
-    offset = stream_ctx.tx_object_offset;
 
-    if (data_len > max_len) {
-        stream_ctx.tx_object_offset += max_len;
+    const bool object_done = data_len <= max_len;
+
+    if (!object_done) {
         data_len = max_len;
         is_still_active = 1;
-
-    } else {
-        stream_ctx.tx_object_offset = 0;
     }
 
     if (!is_still_active && !stream_ctx.tx_data->empty())
@@ -2150,11 +2146,12 @@ PicoQuicTransport::SendStreamBytes(const std::shared_ptr<PicoQuicConnection>& co
     }
 
     // Write data
-    std::memcpy(buf, stream_ctx.tx_object->data() + offset, data_len);
+    std::memcpy(buf, stream_ctx.tx_object->data() + stream_ctx.tx_object_offset, data_len);
 
-    if (stream_ctx.tx_object_offset == 0 && stream_ctx.tx_object != nullptr) {
-        // Zero offset at this point means the object was fully sent
+    if (object_done) {
         stream_ctx.ResetTxObject();
+    } else {
+        stream_ctx.tx_object_offset += data_len;
     }
 }
 
