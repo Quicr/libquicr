@@ -124,7 +124,7 @@ try {
         std::string str;
         std::cerr << "Enter a name for the track: ";
         std::cin >> str;
-        return quicr::FullTrackName{ ns, quicr::AsOwnedBytes(str) };
+        return quicr::FullTrackName{ ns, std::as_bytes(std::span{ str }) };
     }(track_namespace);
 
     auto handler = SimpleSubscribeTrackHandler::Create(ftn, 127);

@@ -20,22 +20,6 @@
 using json = nlohmann::json; // NOLINT
 using namespace std::chrono_literals;
 
-namespace {
-    std::string ToString(const quicr::FullTrackName& ftn)
-    {
-        std::string str;
-        const std::regex pattern("[<>:\"/\\|?*]+");
-        const auto& entries = ftn.name_space.GetEntries();
-        for (const auto& entry : entries) {
-            str += std::regex_replace(std::string(entry.begin(), entry.end()), pattern, "_") + '_';
-        }
-
-        str += std::string(ftn.name.begin(), ftn.name.end());
-
-        return str;
-    }
-}
-
 namespace base64 {
     // From https://gist.github.com/williamdes/308b95ac9ef1ee89ae0143529c361d37;
 
@@ -138,7 +122,7 @@ class RecordingTrackHandler : public quicr::SubscribeTrackHandler
     {
         std::filesystem::create_directory(dir);
 
-        const std::string name_str = ::ToString(full_track_name);
+        const std::string name_str = full_track_name.to_string();
 
         data_file_.open(dir / (name_str + ".dat"), std::ios::binary | std::ios::trunc);
         if (!data_file_.is_open()) {
@@ -204,16 +188,19 @@ class RecordingTrackHandler : public quicr::SubscribeTrackHandler
         data_file_ << std::string(data.begin(), data.end());
 
         std::vector<std::string> ns_entries;
-        for (const auto& entry : ftn.name_space.GetEntries()) {
-            ns_entries.push_back(base64::Encode({ entry.begin(), entry.end() }));
+        for (const auto& entry : ftn.name_space().entries()) {
+            ns_entries.push_back(base64::Encode({ reinterpret_cast<const char*>(entry.data()),
+                                                  reinterpret_cast<const char*>(entry.data()) + entry.size() }));
         }
 
-        const std::string name_str = ToString(GetFullTrackName());
-        const std::string data_filename = name_str + ".dat";
+        const std::string name_str{ reinterpret_cast<const char*>(ftn.name().data()),
+                                    reinterpret_cast<const char*>(ftn.name().data()) + ftn.name().size() };
+
+        const std::string data_filename = ftn.to_string() + ".dat";
 
         json j;
         j["nameSpace"] = ns_entries;
-        j["trackName"] = base64::Encode(std::string(ftn.name.begin(), ftn.name.end()));
+        j["trackName"] = base64::Encode(name_str);
         j["objectID"] = hdr.object_id;
         j["groupID"] = hdr.group_id;
         j["subGroupID"] = hdr.subgroup_id;
@@ -393,15 +380,15 @@ try {
 
     const quicr::FullTrackName track_name{
         quicr::example::MakeTrackNamespace(result["namespace"].as<std::string>(), '/'),
-        quicr::AsOwnedBytes(result["name"].as<std::string>()),
+        std::as_bytes(std::span{ result["name"].as<std::string>() }),
     };
 
     const std::filesystem::path data_dir = result["data_dir"].as<std::string>();
     std::shared_ptr<quicr::TrackHandler> handler;
     std::optional<ReplayCapture> replay_capture;
     if (replay) {
-        std::ifstream moq_file(data_dir / (::ToString(track_name) + ".moq"));
-        std::ifstream data_file(data_dir / (::ToString(track_name) + ".dat"), std::ios::binary);
+        std::ifstream moq_file(data_dir / (track_name.to_string() + ".moq"));
+        std::ifstream data_file(data_dir / (track_name.to_string() + ".dat"), std::ios::binary);
         if (!moq_file.is_open() || !data_file.is_open()) {
             throw std::runtime_error("Failed to open capture files");
         }

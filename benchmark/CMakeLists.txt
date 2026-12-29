@@ -8,7 +8,6 @@ CPMAddPackage("gh:google/benchmark@1.9.5")
 add_executable(quicr_benchmark
     data_storage.cpp
     extensions.cpp
-    hash.cpp
     priority_queue.cpp
     stream_buffer.cpp
     uintvar.cpp

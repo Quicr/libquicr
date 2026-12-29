@@ -62,7 +62,10 @@ target_sources(quicr PRIVATE
     transport.cpp
 )
 
-target_link_libraries(quicr PRIVATE
+target_link_libraries(quicr
+  PUBLIC
+    moq::name
+  PRIVATE
     timeq::timeq
     picoquic-core
     picoquic-log

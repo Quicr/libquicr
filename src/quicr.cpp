@@ -232,6 +232,15 @@ struct quicr_publish_response
 
 namespace {
     template<>
+    quicr_byte_span_t ToCType<quicr_byte_span_t, std::span<const std::byte>>(const std::span<const std::byte>& bytes)
+    {
+        return {
+            .data = reinterpret_cast<const std::uint8_t*>(bytes.data()),
+            .size = bytes.size(),
+        };
+    }
+
+    template<>
     quicr_byte_span_t ToCType<quicr_byte_span_t, BytesSpan>(const BytesSpan& bytes)
     {
         return {
@@ -771,6 +780,27 @@ namespace {
     }
 
     template<>
+    std::span<const std::byte> ToCppType<std::span<const std::byte>, quicr_byte_span_t>(const quicr_byte_span_t& bytes)
+    {
+        if (!bytes.data && bytes.size != 0) {
+            throw std::invalid_argument("Byte span data is null");
+        }
+
+        return std::as_bytes(std::span{ bytes.data, bytes.size });
+    }
+
+    template<>
+    std::vector<std::byte> ToCppType<std::vector<std::byte>, quicr_byte_span_t>(const quicr_byte_span_t& bytes)
+    {
+        if (!bytes.data && bytes.size != 0) {
+            throw std::invalid_argument("Byte span data is null");
+        }
+
+        auto view = std::as_bytes(std::span{ bytes.data, bytes.size });
+        return { view.begin(), view.end() };
+    }
+
+    template<>
     BytesSpan ToCppType<BytesSpan, quicr_byte_span_t>(const quicr_byte_span_t& bytes)
     {
         if (!bytes.data && bytes.size != 0) {
@@ -1129,7 +1159,9 @@ namespace {
             .track_namespace =
               redirect->track_namespace ? ToCppType<TrackNamespace>(*redirect->track_namespace) : TrackNamespace{},
             .track_name =
-              redirect->track_name ? std::optional<Bytes>{ ToCppType<Bytes>(*redirect->track_name) } : std::nullopt,
+              redirect->track_name
+                ? std::optional<std::vector<std::byte>>{ ToCppType<std::vector<std::byte>>(*redirect->track_name) }
+                : std::nullopt,
           });
     }
 
@@ -3166,14 +3198,14 @@ extern "C"
             }
 
             *track_namespace = nullptr;
-            std::vector<BytesSpan> cpp_entries;
+            std::vector<std::span<const std::byte>> cpp_entries;
             cpp_entries.reserve(count);
             for (std::size_t i = 0; i < count; ++i) {
-                cpp_entries.push_back(ToCppType<BytesSpan>(entries[i]));
+                cpp_entries.push_back(ToCppType<std::span<const std::byte>>(entries[i]));
             }
 
             auto result = std::make_unique<quicr_track_namespace_t>();
-            result->impl = TrackNamespace{ std::span<const BytesSpan>{ cpp_entries } };
+            result->impl = TrackNamespace{ cpp_entries };
             *track_namespace = result.release();
             return QUICR_STATUS_OK;
         });
@@ -3186,7 +3218,7 @@ extern "C"
 
     size_t quicr_track_namespace_count(const quicr_track_namespace_t* track_namespace)
     {
-        return track_namespace ? track_namespace->Get().GetEntries().size() : 0;
+        return track_namespace ? track_namespace->Get().entries().size() : 0;
     }
 
     quicr_status_t quicr_track_namespace_entry(const quicr_track_namespace_t* track_namespace,
@@ -3198,7 +3230,7 @@ extern "C"
                 return QUICR_STATUS_INVALID_ARGUMENT;
             }
 
-            const auto& entries = track_namespace->Get().GetEntries();
+            const auto& entries = track_namespace->Get().entries();
             if (index >= entries.size()) {
                 return QUICR_STATUS_INVALID_ARGUMENT;
             }
@@ -3219,7 +3251,7 @@ extern "C"
 
             *full_track_name = nullptr;
             auto result = std::make_unique<quicr_full_track_name_t>();
-            result->impl = FullTrackName{ track_namespace->Get(), ToCppType<Bytes>(track_name) };
+            result->impl = FullTrackName{ track_namespace->Get(), ToCppType<std::span<const std::byte>>(track_name) };
             *full_track_name = result.release();
             return QUICR_STATUS_OK;
         });
@@ -3232,7 +3264,7 @@ extern "C"
 
     size_t quicr_full_track_name_namespace_count(const quicr_full_track_name_t* full_track_name)
     {
-        return full_track_name ? full_track_name->Get().name_space.GetEntries().size() : 0;
+        return full_track_name ? full_track_name->Get().name_space().entries().size() : 0;
     }
 
     quicr_status_t quicr_full_track_name_namespace_entry(const quicr_full_track_name_t* full_track_name,
@@ -3244,7 +3276,7 @@ extern "C"
                 return QUICR_STATUS_INVALID_ARGUMENT;
             }
 
-            const auto& entries = full_track_name->Get().name_space.GetEntries();
+            const auto& entries = full_track_name->Get().name_space().entries();
             if (index >= entries.size()) {
                 return QUICR_STATUS_INVALID_ARGUMENT;
             }
@@ -3256,8 +3288,7 @@ extern "C"
 
     quicr_byte_span_t quicr_full_track_name_track_name(const quicr_full_track_name_t* full_track_name)
     {
-        return full_track_name ? ToCType<quicr_byte_span_t>(BytesSpan{ full_track_name->Get().name })
-                               : quicr_byte_span_t{};
+        return full_track_name ? ToCType<quicr_byte_span_t>(full_track_name->Get().name()) : quicr_byte_span_t{};
     }
 
     void quicr_transport_config_init(quicr_transport_config_t* config)

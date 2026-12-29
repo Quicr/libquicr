@@ -82,7 +82,7 @@ TestServer::PublishReceived(const std::shared_ptr<quicr::Session>& session,
     // Is anyone interested in this prefix?
     for (const auto& [prefix, weak_session] : namespace_subscribers_) {
         if (const auto subscriber = weak_session.lock();
-            subscriber && prefix.HasSamePrefix(publish_attributes.track_full_name.name_space)) {
+            subscriber && prefix.has_same_prefix(publish_attributes.track_full_name.name_space())) {
             const auto delivery_timeout = publish_attributes.delivery_timeout.value_or(0ull);
             auto handler = std::make_shared<TestPublishTrackHandler>(publish_attributes.track_full_name,
                                                                      quicr::TrackMode::kStream,

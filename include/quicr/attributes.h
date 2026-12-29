@@ -170,7 +170,7 @@ namespace quicr {
     {
         std::string uri;
         TrackNamespace track_namespace;
-        std::optional<Bytes> track_name;
+        std::optional<std::vector<std::byte>> track_name;
         std::optional<std::uint64_t> request_id;
     };
 

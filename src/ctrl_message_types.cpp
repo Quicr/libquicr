@@ -19,6 +19,15 @@ namespace quicr::messages {
         return buffer;
     }
 
+    Bytes& operator<<(Bytes& buffer, const std::span<const std::byte>& bytes)
+    {
+        buffer << static_cast<std::uint64_t>(bytes.size()); // length of byte span
+        buffer.insert(buffer.end(),
+                      reinterpret_cast<const std::uint8_t*>(bytes.data()),
+                      reinterpret_cast<const std::uint8_t*>(bytes.data()) + bytes.size());
+        return buffer;
+    }
+
     Bytes& operator<<(Bytes& buffer, const UintVar& varint)
     {
         buffer.insert(buffer.end(), varint.begin(), varint.end());
@@ -54,6 +63,19 @@ namespace quicr::messages {
             throw ProtocolViolationException("Length-prefixed value exceeds remaining bytes");
         }
         value.assign(buffer.begin(), std::next(buffer.begin(), size));
+        return buffer.subspan(value.size());
+    }
+
+    BytesSpan operator>>(BytesSpan buffer, std::vector<std::byte>& value)
+    {
+        uint64_t size = 0;
+        buffer = buffer >> size;
+        if (size > buffer.size()) {
+            throw ProtocolViolationException("Length-prefixed value exceeds remaining bytes");
+        }
+
+        auto byte_buffer = std::as_bytes(buffer);
+        value.assign(byte_buffer.begin(), std::next(byte_buffer.begin(), size));
         return buffer.subspan(value.size());
     }
 
@@ -220,13 +242,10 @@ namespace quicr::messages {
         }
         return buffer;
     }
-}
-namespace quicr {
-    using namespace quicr::messages;
 
     Bytes& operator<<(Bytes& buffer, const TrackNamespace& ns)
     {
-        const auto& entries = ns.GetEntries();
+        const auto& entries = ns.entries();
 
         buffer << UintVar(entries.size());
         for (const auto& entry : entries) {
@@ -245,7 +264,7 @@ namespace quicr {
             throw std::invalid_argument("TrackNamespace requires a number of entries in the range of [0, 32]");
         }
 
-        std::vector<Bytes> entries(size);
+        std::vector<std::vector<std::byte>> entries(size);
         for (auto& entry : entries) {
 
             buffer = buffer >> entry;

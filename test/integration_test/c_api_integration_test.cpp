@@ -919,7 +919,7 @@ TEST_CASE("C fetch, namespace, and track-status handlers interoperate with the C
     fetch_data.headers.payload_length = 3;
     fetch_data.payload = { 1, 2, 3 };
     relay.server->SetFetchResponseData({ fetch_data });
-    relay.server->AddKnownPublishedNamespace(quicr::TrackNamespace(std::vector<std::string>{ "c-api", "known" }));
+    relay.server->AddKnownPublishedNamespace(quicr::TrackNamespace{ "c-api", "known" });
     relay.server->SetTrackStatusResponse(quicr::TrackStatusResponse{
       .largest_location = quicr::messages::Location{ 1, 2 },
     });
@@ -1248,10 +1248,7 @@ TEST_CASE("C server callbacks accept fetch and namespace requests from a C clien
         const auto cpp_session = cpp_manager.AddTransport(config, callbacks).lock();
         REQUIRE(cpp_session != nullptr);
         REQUIRE(ready.wait_for(TestTimeout()) == std::future_status::ready);
-        const quicr::FullTrackName joining_name{
-            quicr::TrackNamespace(std::vector<std::string>{ "c-api" }),
-            std::vector<std::uint8_t>{ 's', 'e', 'r', 'v', 'e', 'r' },
-        };
+        const quicr::FullTrackName joining_name{ { "c-api" }, "server" };
         const auto joining = JoiningSubscribeHandler::Create(joining_name);
         cpp_manager.AddHandler(cpp_session, joining);
         REQUIRE(server_context.subscribe_received.Wait());

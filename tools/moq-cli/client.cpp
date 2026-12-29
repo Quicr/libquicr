@@ -408,27 +408,27 @@ class MyClient : public quicr::Session::Callbacks
             if (!announce_armed_) {
                 QUICR_LOGGER_INFO(qclient_vars::logger,
                                   "Received subscribe for a track that is not currently published: {}",
-                                  track_full_name.NameStr());
+                                  track_full_name.to_string());
                 return quicr::Unexpected<quicr::Error<quicr::RequestErrorCode>>(quicr::RequestErrorCode::kDoesNotExist,
                                                                                 "Track does not exist");
             }
 
-            if (track_full_name.name_space != announce_namespace_) {
+            if (track_full_name.name_space() != announce_namespace_) {
                 QUICR_LOGGER_INFO(qclient_vars::logger,
                                   "Subscribe for {} does not match --pub_namespace, track does not exist",
-                                  track_full_name.NamespaceStr());
+                                  track_full_name.to_string());
                 return quicr::Unexpected<quicr::Error<quicr::RequestErrorCode>>(quicr::RequestErrorCode::kDoesNotExist,
                                                                                 "Track does not exist");
             }
 
             auto track_it =
               std::find_if(announce_tracks_.begin(), announce_tracks_.end(), [&](const AnnounceTrack& track) {
-                  return track.full_track_name.name == track_full_name.name;
+                  return std::ranges::equal(track.full_track_name.name(), track_full_name.name());
               });
             if (track_it == announce_tracks_.end()) {
                 QUICR_LOGGER_INFO(qclient_vars::logger,
                                   "Subscribe for {} does not match --pub_name, track does not exist",
-                                  track_full_name.NameStr());
+                                  track_full_name.to_string());
                 return quicr::Unexpected<quicr::Error<quicr::RequestErrorCode>>(quicr::RequestErrorCode::kDoesNotExist,
                                                                                 "Track does not exist");
             }
@@ -460,8 +460,8 @@ class MyClient : public quicr::Session::Callbacks
 
         QUICR_LOGGER_INFO(qclient_vars::logger,
                           "Subscribe matched namespace {} name {}, publishing track",
-                          track_full_name.NamespaceStr(),
-                          track_full_name.NameStr());
+                          track_full_name.to_string(),
+                          track_full_name.to_string());
 
         try {
             // Answer this subscribe. PublishTrack() would open a new PUBLISH, which the peer rejects
@@ -512,7 +512,7 @@ class MyClient : public quicr::Session::Callbacks
       const quicr::TrackNamespace& track_namespace,
       [[maybe_unused]] const quicr::PublishNamespaceAttributes& publish_namespace_attributes) override
     {
-        auto th = quicr::TrackHash({ track_namespace, {} });
+        auto th = quicr::TrackHash({ track_namespace, "" });
         QUICR_LOGGER_INFO(qclient_vars::logger, "Received announce for namespace_hash: {}", th.track_namespace_hash);
         return {};
     }
@@ -592,7 +592,7 @@ class MyClient : public quicr::Session::Callbacks
       const quicr::FullTrackName& track_full_name) override
     {
         const auto largest_location = GetLargestAvailable(track_full_name);
-        QUICR_LOGGER_INFO(qclient_vars::logger, "Track status requested track: {}", track_full_name.NameStr());
+        QUICR_LOGGER_INFO(qclient_vars::logger, "Track status requested track: {}", track_full_name.to_string());
 
         return quicr::TrackStatusResponse{
             .largest_location = largest_location,
@@ -1090,8 +1090,8 @@ DoSubgroupTest(const quicr::FullTrackName& full_track_name,
 
     std::shared_ptr<MyPublisherNamespaceHandler> announce_ns;
     if (use_announce) {
-        announce_ns = MyPublisherNamespaceHandler::Create(full_track_name.name_space);
-        client->ArmAnnounce(full_track_name.name_space,
+        announce_ns = MyPublisherNamespaceHandler::Create(full_track_name.name_space());
+        client->ArmAnnounce(full_track_name.name_space(),
                             session,
                             stop,
                             { MyClient::AnnounceTrack{ full_track_name, track_handler, false } });
@@ -1701,7 +1701,7 @@ main(int argc, char* argv[])
                               th.track_namespace_hash);
 
             session->SubscribeNamespace(MySubscribeNamespaceHandler::Create(
-              prefix_ns.name_space, quicr::SubscribeNamespaceHandler::Mode::kTracks));
+              prefix_ns.name_space(), quicr::SubscribeNamespaceHandler::Mode::kTracks));
         }
 
         if (enable_pub) {
