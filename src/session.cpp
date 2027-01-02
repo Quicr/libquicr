@@ -3948,7 +3948,21 @@ namespace quicr {
                       SubscribeResponse response = result.value();
 
                       if (!response.is_publisher_initiated) {
-                          self->SendSubscribeOk(stream, request_id, th.track_fullname_hash, response);
+                          // Advertise the alias of the publish handler bound to this request. A handler bound
+                          // with a custom alias publishes objects with that alias, so SUBSCRIBE_OK must not
+                          // fall back to the track full name hash in that case.
+                          auto track_alias = th.track_fullname_hash;
+                          {
+                              std::lock_guard lock(state_mutex_);
+                              if (const auto request = FindRequest({ stream->GetConnectionID(), request_id })) {
+                                  if (const auto handler = GetRequestHandler(request)) {
+                                      if (const auto publish_handler = handler->Get<PublishTrackHandler>()) {
+                                          track_alias = publish_handler->GetTrackAlias().value_or(track_alias);
+                                      }
+                                  }
+                              }
+                          }
+                          self->SendSubscribeOk(stream, request_id, track_alias, response);
                       }
 
                       if (!new_group_request_id.has_value()) {

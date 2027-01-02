@@ -68,6 +68,9 @@ TestClient::SubscribeReceived(const std::shared_ptr<Session>& session,
                                                    subscribe_attributes.priority,
                                                    5000,
                                                    { 0, 0 });
+    if (subscribe_track_alias_.has_value()) {
+        pub_handler->SetTrackAlias(*subscribe_track_alias_);
+    }
     session->BindPublisherTrack(request, pub_handler, false);
 
     if (subscribe_received_) {

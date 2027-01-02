@@ -3232,6 +3232,47 @@ TEST_CASE("Integration - Client serves a subscribe from SubscribeReceived")
     CHECK_EQ(subscribe_handler->GetReceivedObjects().front().data, payload);
 }
 
+TEST_CASE("Integration - SubscribeReceived advertises a custom publisher track alias")
+{
+    auto session_mgr = MakeTestSessionManager();
+    auto server = MakeTestServer(session_mgr);
+
+    std::promise<std::shared_ptr<Session>> server_session_promise;
+    auto server_session_future = server_session_promise.get_future();
+    server->SetSessionEstablishedPromise(std::move(server_session_promise));
+
+    auto [session, callbacks] = MakeTestClient(session_mgr);
+    REQUIRE(server_session_future.wait_for(kDefaultTimeout) == std::future_status::ready);
+    const auto server_session = server_session_future.get();
+    REQUIRE(server_session != nullptr);
+
+    constexpr std::uint64_t kCustomAlias = 0x5A5A5A5AULL;
+    const FullTrackName ftn{ TrackNamespace(std::vector<std::string>{ "client", "custom-alias" }), { 9 } };
+    REQUIRE_NE(TrackHash(ftn).track_fullname_hash, kCustomAlias);
+
+    std::promise<std::shared_ptr<PublishTrackHandler>> subscribe_received_promise;
+    auto subscribe_received_future = subscribe_received_promise.get_future();
+    callbacks->SetSubscribeReceivedPromise(std::move(subscribe_received_promise));
+    callbacks->SetSubscribeTrackAlias(kCustomAlias);
+
+    const auto subscribe_handler = TestSubscribeHandler::Create(ftn, 3, std::nullopt);
+    server_session->SubscribeTrack(subscribe_handler);
+
+    REQUIRE(subscribe_received_future.wait_for(kDefaultTimeout) == std::future_status::ready);
+    const auto publish_handler = subscribe_received_future.get();
+    REQUIRE(publish_handler->GetTrackAlias().has_value());
+    CHECK_EQ(*publish_handler->GetTrackAlias(), kCustomAlias);
+    REQUIRE(WaitFor([&] { return subscribe_handler->GetStatus() == SubscribeTrackHandler::Status::kOk; }));
+    REQUIRE(subscribe_handler->GetReceivedTrackAlias().has_value());
+    CHECK_EQ(*subscribe_handler->GetReceivedTrackAlias(), kCustomAlias);
+
+    const Bytes payload{ 4, 5, 6 };
+    const ObjectHeaders headers{ .group_id = 0, .object_id = 0, .payload_length = payload.size() };
+    REQUIRE_EQ(publish_handler->PublishObject(headers, payload), PublishTrackHandler::PublishObjectStatus::kOk);
+    REQUIRE(WaitFor([&] { return subscribe_handler->GetReceivedCount() == 1; }));
+    CHECK_EQ(subscribe_handler->GetReceivedObjects().front().data, payload);
+}
+
 class TestFetchTrackHandler final : public FetchTrackHandler
 {
   public:
