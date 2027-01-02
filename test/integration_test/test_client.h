@@ -73,6 +73,9 @@ namespace quicr_test {
             subscribe_received_ = std::move(promise);
         }
 
+        // Optional explicit track alias for the publish handler bound in SubscribeReceived.
+        void SetSubscribeTrackAlias(std::optional<std::uint64_t> track_alias) { subscribe_track_alias_ = track_alias; }
+
         quicr::Reply<quicr::SubscribeResponse, quicr::RequestErrorCode> SubscribeReceived(
           const std::shared_ptr<quicr::Session>& session,
           const quicr::RequestInfo& request,
@@ -126,6 +129,7 @@ namespace quicr_test {
         std::optional<std::promise<quicr::TrackNamespace>> publish_namespace_received_;
         std::optional<std::promise<quicr::FullTrackName>> publish_received_;
         std::optional<std::promise<std::shared_ptr<quicr::PublishTrackHandler>>> subscribe_received_;
+        std::optional<std::uint64_t> subscribe_track_alias_;
         std::optional<std::promise<std::uint64_t>> publish_namespace_status_changed_;
         std::shared_ptr<quicr::SubscribeTrackHandler> last_publish_received_sub_handler_;
     };
